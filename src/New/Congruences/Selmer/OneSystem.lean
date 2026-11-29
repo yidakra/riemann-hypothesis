@@ -289,15 +289,16 @@ and let `S` be a finite set of primes of `E`. There is one matrix `A` over `Λ`,
 by a finite type `k`, such that for every `ev : Λ → O'` and every `O'`-module `B` killed by `m`, if
 `G'` acts trivially on `B ^ n` through `ev ρ`, the Selmer module of `ev ρ` in `B ^ n` is isomorphic
 to the kernel of `ev A` on `B ^ k`. -/
-theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
+theorem exists_matrix_selmerModule_coordinates (ρ : Gal(Ω/E) → Matrix n n Λ)
     (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m] (hS : S.Finite)
     (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) :
-    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k Λ),
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k Λ)
+      (coord : Gal(Ω/E) → n → k),
       ∀ (O' : Type) [CommRing O'] (ev : Λ →+* O') (B : Type) [AddCommGroup B] [Module O' B],
         (∀ b : B, m • b = 0) →
         (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
-        Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
-          matrixKernel (A.map ev) B) := by
+        ∃ u : selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
+          matrixKernel (A.map ev) B, ∀ w g i, (u.symm w).val g i = w.val (coord g i) := by
   -- The cocycles factor through one finite quotient `𝒢` of `Gal(Ω/E)`, and `A` is the matrix of
   -- the equations that define the Selmer module among the functions on `𝒢`.
   obtain ⟨G'', h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' m hS
@@ -308,7 +309,7 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
   -- The equations: the cocycle rule, vanishing on inertia outside `S`, and the relations `L`.
   let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
     cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
-  refine ⟨R × n, 𝒢 × n, inferInstance, relationMatrix π R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
+  refine ⟨R × n, 𝒢 × n, inferInstance, relationMatrix π R, (fun g i ↦ (π g, i)), fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
   let Sel := selmerModule (fun g ↦ (ρ g).map ev) S (mapRel ev '' L) B
   let Ker : Submodule O' (𝒢 × n → B) := matrixKernel ((relationMatrix π R).map ev) B
   -- The members of `Sel` are additive on `G'`, so they vanish on `G''` and are functions on `𝒢`.
@@ -346,7 +347,21 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
       change z (π g).out = z g
       rw [hg'', h_inv z hz]
     exact ⟨_, (h_mem _).2 (by rwa [h_pull]), h_pull⟩
-  exact ⟨((Submodule.equivMapOfInjective pull h_inj Ker).trans (.ofEq _ Sel h_map)).symm⟩
+  exact ⟨((Submodule.equivMapOfInjective pull h_inj Ker).trans (.ofEq _ Sel h_map)).symm, fun _ _ _ ↦ rfl⟩
+
+/-- Forget the coordinate formula of the finite-quotient evaluation. -/
+theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
+    (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m] (hS : S.Finite)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) :
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k Λ),
+      ∀ (O' : Type) [CommRing O'] (ev : Λ →+* O') (B : Type) [AddCommGroup B] [Module O' B],
+        (∀ b : B, m • b = 0) →
+        (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
+        Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
+          matrixKernel (A.map ev) B) := by
+  obtain ⟨r, k, hk, A, _, hA⟩ := exists_matrix_selmerModule_coordinates ρ G' m hS L
+  exact ⟨r, k, hk, A, fun O' _ ev B _ _ hm ht ↦
+    (hA O' ev B hm ht).elim (fun u _ ↦ ⟨u⟩)⟩
 
 /-- The matrices `ψ_x(g) ρ(g)` over `O'`, where `ψ_x(g)` is the value of
 `ψ_X(g) = universalChar h g` at the point `x` and `ρ(g)` is mapped by `e`. The function `ψ_x` need
@@ -452,14 +467,15 @@ variable {ℓ M : ℕ} [NeZero ℓ] {h : σ → Gal(Ω/E) →* Multiplicative (Z
 
 /-- One polynomial matrix gives the point-twisted cocycle equations for all coefficient
 modules killed by the level, with arbitrary specializations of the polynomial parameters. -/
-theorem exists_matrix_pointTwist_equiv (h_char_const : ∀ j : σ, IsLocallyConstant (h j))
+theorem exists_matrix_pointTwist_coordinates (h_char_const : ∀ j : σ, IsLocallyConstant (h j))
     (hρ : IsLocallyConstant (reduceModPow ℓ M ρ)) (hS : S.Finite)
     (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
-    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O)),
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O))
+      (coord : Gal(Ω/E) → n → k),
       ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O')
         (B : Type) [AddCommGroup B] [Module O' B], (∀ b : B, (ℓ ^ M) • b = 0) →
-        Nonempty (selmerModule (pointTwist h x e ρ) S (mapRel e '' L) B ≃ₗ[O']
-          matrixKernel (A.map (eval₂Hom e x)) B) := by
+        ∃ u : selmerModule (pointTwist h x e ρ) S (mapRel e '' L) B ≃ₗ[O']
+          matrixKernel (A.map (eval₂Hom e x)) B, ∀ w g i, (u.symm w).val g i = w.val (coord g i) := by
   -- On the open subgroup `G'` the characters `h j` are trivial, and so is `ρ` modulo `ℓ ^ M`.
   let G' : OpenSubgroup Gal(Ω/E) := ⟨(⨅ j : σ, (h j).ker) ⊓ (reduceModPow ℓ M ρ).ker, by
     change IsOpen (((⨅ j : σ, (h j).ker : Subgroup Gal(Ω/E)) : Set Gal(Ω/E)) ∩ _)
@@ -467,8 +483,8 @@ theorem exists_matrix_pointTwist_equiv (h_char_const : ∀ j : σ, IsLocallyCons
     exact (isOpen_iInter_of_finite fun j ↦ (h_char_const j).isOpen_fiber 1).inter
       (hρ.isOpen_fiber 1)⟩
   let ρX (g : Gal(Ω/E)) : Matrix n n (MvPolynomial σ O) := universalChar (R := O) h g • (ρ g).map C
-  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_selmerModule_equiv ρX G' (ℓ ^ M) hS (mapRel C '' L)
-  refine ⟨r, k, inferInstance, A, fun O' _ e x B _ _ hm ↦ ?_⟩
+  obtain ⟨r, k, _, A, coord, hA⟩ := exists_matrix_selmerModule_coordinates ρX G' (ℓ ^ M) hS (mapRel C '' L)
+  refine ⟨r, k, inferInstance, A, coord, fun O' _ e x B _ _ hm ↦ ?_⟩
   -- At `X = x` the matrices `ρX g` and the relations are those of `Sel(x)`.
   have h_twist (g : Gal(Ω/E)) : (ρX g).map (eval₂Hom e x) = pointTwist h x e ρ g := by
     ext i j
@@ -480,6 +496,18 @@ theorem exists_matrix_pointTwist_equiv (h_char_const : ∀ j : σ, IsLocallyCons
   obtain ⟨hg_char, hg_red⟩ := Subgroup.mem_inf.1 hg
   rw [h_twist, pointTwist_smul_eq_self_of_annihilated (Subgroup.mem_iInf.1 hg_char)
     (MonoidHom.mem_ker.1 hg_red) x e hm]
+
+/-- Forget the coordinate formula of the finite-quotient evaluation. -/
+theorem exists_matrix_pointTwist_equiv (h_char_const : ∀ j : σ, IsLocallyConstant (h j))
+    (hρ : IsLocallyConstant (reduceModPow ℓ M ρ)) (hS : S.Finite)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O)),
+      ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O')
+        (B : Type) [AddCommGroup B] [Module O' B], (∀ b : B, (ℓ ^ M) • b = 0) →
+        Nonempty (selmerModule (pointTwist h x e ρ) S (mapRel e '' L) B ≃ₗ[O']
+          matrixKernel (A.map (eval₂Hom e x)) B) := by
+  obtain ⟨r, k, hk, A, _, hA⟩ := exists_matrix_pointTwist_coordinates h_char_const hρ hS L
+  exact ⟨r, k, hk, A, fun O' _ e x B _ _ hm ↦ (hA O' e x B hm).elim (fun u _ ↦ ⟨u⟩)⟩
 
 /-- Let `ℓ ≠ 0` and `q` be natural numbers, let `h j : Gal(Ω/E) → ℤ / q` be finitely many locally
 constant homomorphisms, and let `ρ` be a representation of `Gal(Ω/E)` by matrices over `O` that is
