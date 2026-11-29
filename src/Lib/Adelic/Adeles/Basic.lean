@@ -191,7 +191,6 @@ def evalAt : 𝔸f E →+* LocField w := evalRingHom (fun v ↦ LocField v) w
 
 @[simp] lemma evalAt_apply (x : 𝔸f E) : evalAt w x = x w := rfl
 
-set_option synthInstance.maxHeartbeats 200000 in
 /-- The map sending a in E_w to the finite adele with component a at w and 0 elsewhere, a ring
 homomorphism that does not preserve 1. -/
 def singleAdele : LocField w →ₙ+* 𝔸f E where
@@ -974,6 +973,12 @@ lemma adeleMap_adeleMap [NumberField L] :
 @[simp]
 lemma adeleMap_id : ∀ x : 𝔸f K, adeleMap (RingHom.id K) x = x :=
   denseRange_algebraMap_finAdele.eq fun x : K ↦ by simp
+
+/-- The Galois action on finite adeles by ring endomorphisms. -/
+noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (𝔸f L →+* 𝔸f L) where
+  toFun σ := adeleMap (σ : L →+* L)
+  map_one' := RingHom.ext (adeleMap_id (K := L))
+  map_mul' σ τ := RingHom.ext fun x ↦ (adeleMap_adeleMap (σ : L →+* L) (τ : L →+* L) x).symm
 
 omit [NumberField K] in
 /-- For an embedding `f: K →+* L`, every finite place of `K` has a place of `L` above it. -/

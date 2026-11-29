@@ -709,17 +709,10 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
     fun δ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (adeleMap_algebraMap (σ : E' →+* E') ((δ : Matrix n n E') a b)).symm)),
     fun γ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦ by
-      have h_std : (((stdSpace E n).embFin γ : Gf E n) : Matrix n n (𝔸f E)) =
-          (γ : Matrix n n E).map (algebraMap E (𝔸f E)) := by
-        change (((stdSpace E n).ratEmbed γ).2 : Matrix n n (𝔸f E)) = _
-        dsimp only [Space.ratEmbed, Space.toRatCoords, stdSpace, G.toUnitary,
-          MonoidHom.comp_apply, MulEquiv.symm_trans_apply, MulEquiv.coe_toMonoidHom,
-          MulEquiv.coe_mk, Equiv.coe_fn_symm_mk]
-        simp only [U.map, U.conj, inv_one, one_mul, mul_one]
-        rfl
-      change algebraMap E' (𝔸f E') (algebraMap E E' ((γ : Matrix n n E) a b)) =
-        adeleMap (algebraMap E E') ((((stdSpace E n).embFin γ : Gf E n) : Matrix n n (𝔸f E)) a b)
-      rw [h_std, Matrix.map_apply, adeleMap_algebraMap])),
+      change algebraMap E' (𝔸f E') (algebraMap E E' _) =
+        adeleMap (algebraMap E E') (((stdSpace E n).embFin γ).val.val a b)
+      rw [stdSpace_embFin]
+      exact (adeleMap_algebraMap (algebraMap E E') _).symm)),
     fun γ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦ σ.commutes ((γ : Matrix n n E) a b))),
     fun g ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (adeleMap_adeleMap _ _ _).trans (congrArg (fun f ↦ adeleMap f _) hσ_alg))),
@@ -729,21 +722,13 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
     have h_entry (a b : n) : adeleMap (σ : E' →+* E') ((g : Matrix n n (𝔸f E')) a b) =
         (g : Matrix n n (𝔸f E')) a b :=
       congr_fun₂ (congrArg (fun h : Gf E' n ↦ (h : Matrix n n (𝔸f E'))) hg) a b
-    have h_desc (a b : n) : (g : Matrix n n (𝔸f E')) a b ∈ (finAdeleIncl E E').range :=
-      mem_range_finAdeleIncl_of_adeleMap_eq hσ (h_entry a b)
-    choose M hM using h_desc
-    obtain ⟨k, -, hk⟩ := mem_range_map (adeleMap_star (algebraMap E E')) (adeleMap_injective _)
-      isUnit_one _ (M := M) (ext hM)
-    exact ⟨k, hk⟩
+    exact exists_map_eq_of_entries (adeleMap_star (algebraMap E E')) (adeleMap_injective _)
+      isUnit_one _ g fun a b ↦ mem_range_finAdeleIncl_of_adeleMap_eq hσ (h_entry a b)
   · -- Galois descent for rational points, entry by entry.
     have h_entry (a b : n) : σ ((δ : Matrix n n E') a b) = (δ : Matrix n n E') a b :=
       congr_fun₂ (congrArg (fun h : U (1 : Matrix n n E') ↦ (h : Matrix n n E')) hδ) a b
-    have h_desc (a b : n) : (δ : Matrix n n E') a b ∈ (algebraMap E E').range :=
-      mem_range_algebraMap_of_fixed_of_prime hσ (h_entry a b)
-    choose M hM using h_desc
-    obtain ⟨γ, -, hγ⟩ :=
-      mem_range_map _ (algebraMap E E').injective isUnit_one _ (M := M) (ext hM)
-    exact ⟨γ, hγ⟩
+    exact exists_map_eq_of_entries _ (algebraMap E E').injective isUnit_one _ δ
+      fun a b ↦ mem_range_algebraMap_of_fixed_of_prime hσ (h_entry a b)
 
 /-- The twisted norm for `galoisGf σ` of a twisted conjugate `x⁻¹ * e δ * σ x` of a rational point
 `δ` over `E'` is the conjugate by `x` of `e` applied to the twisted norm of `δ` for `ω`. -/
@@ -1046,16 +1031,12 @@ lemma New.twisted_trace_identity {E E' n : Type} [Field E] [CMType E] [Field E']
   -- The trace formula over `E` (untwisted) and over `E'` (twisted by `σ`, as an automorphism).
   let τ : U 1 ≃* U 1 := by
     apply ω.toMulEquiv (mapEnd (map_star_CM ↑σ⁻¹)) <;> ext <;> simp [ω, U.map]
-  have hσ_l : ((σ⁻¹ : Gal(E'/E)) : E' →+* E').comp (σ : E' →+* E') = RingHom.id E' :=
-    RingHom.ext fun x ↦ AlgEquiv.symm_apply_apply σ x
-  have hσ_r : (σ : E' →+* E').comp ((σ⁻¹ : Gal(E'/E)) : E' →+* E') = RingHom.id E' :=
-    RingHom.ext fun x ↦ AlgEquiv.apply_symm_apply σ x
+  have cancel (s : Gal(E'/E)) : (galoisGf (n := n) s⁻¹).comp (galoisGf s) = MonoidHom.id _ :=
+    MonoidHom.ext fun x ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
+      DFunLike.congr_fun (map_mul_eq_one galAdeleHom (inv_mul_cancel s))
+        ((x : Matrix n n (𝔸f E')) a b)))
   let θ : Gf E' n ≃* Gf E' n :=
-    (galoisGf σ).toMulEquiv (galoisGf σ⁻¹)
-      (MonoidHom.ext fun x ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
-        (adeleMap_adeleMap _ _ _).trans (by rw [hσ_l, adeleMap_id]; rfl))))
-      (MonoidHom.ext fun x ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
-        (adeleMap_adeleMap _ _ _).trans (by rw [hσ_r, adeleMap_id]; rfl))))
+    (galoisGf σ).toMulEquiv (galoisGf σ⁻¹) (cancel σ) (by simpa using cancel σ⁻¹)
   have hK_E : K.comap baseChangeGf ≤ stdLevel E n := fun _ h ↦ baseChangeGf_mem_stdLevel.1 (hK h)
   obtain ⟨c, hc, h_forms, h_level, h_tr⟩ :=
     (stdSpace E n).isSampleTotal_twisted_trace κ 1 continuous_id hK_E (L.comap_mono hL)
