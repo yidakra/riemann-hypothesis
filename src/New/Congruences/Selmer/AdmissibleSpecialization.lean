@@ -173,6 +173,40 @@ theorem isLeast_length_finiteLevelPoint {O O' σ r k : Type} [CommRing O] [CommR
   rw [← show f (ℓ ^ M : MvPolynomial σ O) = ℓ ^ M by simp [f]]
   exact isLeast_length_matrixKernel A (ℓ ^ M) f (by simp [f, NeZero.ne])
 
+open TensorProduct in
+open scoped Classical in
+/-- After factoring an admissible point through a group-ring algebra, the length of the fiber
+of the polynomial row module is the minimum valuation of its integral augmented minors. -/
+theorem isLeast_length_groupRing_fiber
+    {O O' R σ r k : Type} [CommRing O] [CommRing O'] [CommRing R] [DVR O'] [CharZero O']
+    [Fintype σ] [Fintype k] {q ℓ M : ℕ} [NeZero q] [NeZero ℓ]
+    (A : Matrix r k (MvPolynomial σ O)) (π : LevelGroupRing O σ q ℓ M →+* R)
+    (e : O →+* O') (x : σ → O') (hx : ∀ j, algebraMap O' (QuotSpan (ℓ ^ M : O')) (1 + x j) ^ q = 1)
+    (χ : R →+* QuotSpan (ℓ ^ M : O')) (hχ : χ.comp π = finiteLevelPointMap e x hx) :
+    let D := QuotSpan (ℓ ^ M : O')
+    let ev := π.comp (finiteLevelPolynomialMap O σ q ℓ M)
+    letI := ev.toAlgebra
+    let Q := R ⊗[MvPolynomial σ O] ((k → MvPolynomial σ O) ⧸ rowLattice A (ℓ ^ M))
+    letI := χ.toAlgebra
+    IsLeast ((fun P : MvPolynomial σ O ↦ addVal O' (eval₂ e x P)) '' maximalMinors A (ℓ ^ M))
+      (length D (D ⊗[R] Q)) := by
+  intro D ev
+  let _ := ev.toAlgebra
+  intro Q
+  let _ := χ.toAlgebra
+  let v := finiteLevelPolynomialMap O σ q ℓ M
+  let ψ := finiteLevelPointMap e x hx
+  let a : MvPolynomial σ O := ℓ ^ M
+  let u := AlgebraTensorModule.congr (LinearEquiv.refl D D) (quotientRowLatticeBaseChange R A a)
+  let w := quotientRowLatticeBaseChange D (A.map ev) (ev a)
+  have he : length D (D ⊗[R] Q) =
+      length D ((k → D) ⧸ rowLattice ((A.map ev).map χ) (χ (ev a))) := (u.trans w).length_eq
+  have hm : (A.map ev).map χ = (A.map v).map ψ :=
+    congrArg (fun f : LevelGroupRing O σ q ℓ M →+* D ↦ (A.map v).map f) hχ
+  have ha : χ (ev a) = ψ (v a) := DFunLike.congr_fun hχ (v a)
+  rw [he, hm, ha, ← Module.length_eq_of_surjective (S := O') Ideal.Quotient.mk_surjective]
+  exact isLeast_length_finiteLevelPoint A e x hx
+
 open scoped Classical in
 /-- A single matrix over the finite-level group ring computes the integral Selmer length at every
 admissible DVR point. The quotient is formed over `O' / ℓ ^ M` and its length is taken over `O'`. -/
