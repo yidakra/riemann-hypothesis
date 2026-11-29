@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.FittingIdeal.BaseChange
+
 public import New.Congruences.Selmer.OneSystem
 public import New.Congruences.Selmer.MatrixSelmerClasses
 public import New.Congruences.Selmer.RowPresentation
@@ -79,6 +81,93 @@ theorem PeriodGroupRing.toGroupRing_universalChar {G D : Type} [Monoid G] [CommR
       PeriodGroupRing.groupElement D σ q (fun j ↦ (h j g).toAdd) :=
   PeriodGroupRing.toGroupRing_prod D σ q _
 
+section ScalarExtension
+
+open scoped Classical
+
+omit [Fintype σ] in
+private theorem level_eq_zero_of_groupRingMap {R : Type} [CommRing R]
+    (π : LevelGroupRing O σ q ℓ M →+* R) : (ℓ ^ M : R) = 0 := by
+  let D := QuotSpan (ℓ ^ M : O)
+  have hz : (ℓ ^ M : D) = 0 := by
+    simpa [D, nsmul_eq_mul] using nsmul_quot_eq_zero (a := (ℓ ^ M : O)) dvd_rfl (1 : D)
+  simpa only [map_pow, map_natCast, map_zero] using congrArg (π.comp (algebraMap D _)) hz
+
+/-- Evaluation at the images of the group-ring coordinates gives the mapped twist. -/
+private theorem pointTwist_groupRingMap [NeZero q] {R : Type} [CommRing R]
+    (π : LevelGroupRing O σ q ℓ M →+* R)
+    (h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)) (ρ : Gal(Ω/E) →* Matrix n n O)
+    (g : Gal(Ω/E)) :
+    let x := fun j ↦ PeriodGroupRing.toGroupRing (QuotSpan (ℓ ^ M : O)) σ q (X j)
+    pointTwist h (fun j ↦ π (x j)) (π.comp (levelCoefficientMap O σ q ℓ M)) ρ g =
+      π.mapMatrix (finiteLevelTwist ℓ M h ρ g) := by
+  intro x
+  have hc := PeriodGroupRing.toGroupRing_universalChar (D := QuotSpan (ℓ ^ M : O)) h g
+  simp only [universalChar, map_prod, map_pow, map_add, map_one] at hc
+  have hχ : (∏ j, (1 + π (x j)) ^ (h j g).toAdd.val) =
+      π (PeriodGroupRing.groupElement (QuotSpan (ℓ ^ M : O)) σ q (fun j ↦ (h j g).toAdd)) := by
+    simpa [x] using congrArg π hc
+  let e := levelCoefficientMap O σ q ℓ M
+  change pointTwist h _ _ ρ g = π.mapMatrix
+    (PeriodGroupRing.groupElement (QuotSpan (ℓ ^ M : O)) σ q (fun j ↦ (h j g).toAdd) • e.mapMatrix (ρ g))
+  rw [pointTwist, eval_universalChar, hχ]
+  simp [RingHom.mapMatrix_apply, Matrix.map_smul', Matrix.map_map, e]
+
+variable [NeZero ℓ] [NeZero q]
+  {h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)} {ρ : Gal(Ω/E) →* Matrix n n O}
+  (hh : ∀ j, IsLocallyConstant (h j)) (hρ : IsLocallyConstant (reduceModPow ℓ M ρ))
+  {S : Set (FinPlace E)} (hS : S.Finite) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
+
+include hh hρ hS
+
+/-- One polynomial matrix works simultaneously for all DVR points and all maps out of the
+finite-level group ring. Its scalar-extended row quotient represents the equations for each
+target module, and its maximal minors generate the zeroth Fitting ideal after base change. -/
+theorem exists_groupRingMap_selmerCocycle_presentation :
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O)),
+      (∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (f : O →+* O') (x : σ → O'),
+        IsLeast ((fun P ↦ addVal O' (eval₂ f x P)) '' maximalMinors A (ℓ ^ M))
+          (length O' (selmerAtPoint ℓ M h ρ S L f x))) ∧
+      ∀ (R : Type) [CommRing R] (π : LevelGroupRing O σ q ℓ M →+* R),
+        let ev := π.comp (finiteLevelPolynomialMap O σ q ℓ M)
+        letI := ev.toAlgebra
+        let Q := R ⊗[MvPolynomial σ O] ((k → MvPolynomial σ O) ⧸ rowLattice A (ℓ ^ M))
+        let e := π.comp (levelCoefficientMap O σ q ℓ M)
+        let τ := π.mapMatrix.toMonoidHom.comp (finiteLevelTwist ℓ M h ρ)
+        Module.Finite R Q ∧
+        TauCeti.fittingIdeal R Q 0 = Ideal.map ev (Ideal.span (maximalMinors A (ℓ ^ M))) ∧
+        ∀ (B : Type) [AddCommGroup B] [Module R B],
+          Nonempty (selmerModule τ S (mapRel e '' L) B ≃ₗ[R] (Q →ₗ[R] B)) := by
+  classical
+  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_pointTwist_equiv hh hρ hS L
+  refine ⟨r, k, inferInstance, A, ?_, ?_⟩
+  · intro O' _ _ _ f x
+    obtain ⟨u⟩ := hA O' f x _ (nsmul_quot_eq_zero (a := (ℓ ^ M : O')) dvd_rfl)
+    have hlen : length O' (selmerAtPoint ℓ M h ρ S L f x) = _ := u.length_eq
+    rw [hlen, ← show eval₂Hom f x (ℓ ^ M : MvPolynomial σ O) = ℓ ^ M by simp]
+    exact isLeast_length_matrixKernel A (ℓ ^ M) (eval₂Hom f x) (by simp [NeZero.ne])
+  · intro R _ π ev
+    let _ := ev.toAlgebra
+    intro Q e τ
+    refine ⟨inferInstance, ?_, ?_⟩
+    · exact (TauCeti.fittingIdeal_baseChange (S := R)
+        (M := (k → MvPolynomial σ O) ⧸ rowLattice A (ℓ ^ M)) 0).trans
+        (congrArg (Ideal.map ev) (fittingIdeal_zero_quotient_rowLattice A (ℓ ^ M)))
+    intro B _ _
+    let x (j : σ) := π (PeriodGroupRing.toGroupRing (QuotSpan (ℓ ^ M : O)) σ q (X j))
+    have heval : ev = eval₂Hom e x := comp_eval₂Hom _ _ π
+    have hlevel := level_eq_zero_of_groupRingMap π
+    obtain ⟨u⟩ := hA R e x B
+      (fun b ↦ by rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_pow, hlevel, zero_smul])
+    have hτ : pointTwist h x e ρ = τ := funext (pointTwist_groupRingMap π h ρ)
+    rw [hτ, ← heval] at u
+    let v := matrixKernelEquivHomRowLattice (A.map ev) (ev (ℓ ^ M)) B
+      (fun b ↦ by simp [hlevel])
+    let w := quotientRowLatticeBaseChange R A (ℓ ^ M)
+    exact ⟨(u.trans v).trans (w.symm.arrowCongr (LinearEquiv.refl R B))⟩
+
+end ScalarExtension
+
 open scoped Classical in
 /-- The same polynomial matrix controls the Selmer lengths at all points and, at the group-ring
 parameters, presents a module whose maps to `B` give the twisted cocycles with coefficients in
@@ -99,42 +188,8 @@ theorem exists_groupRing_selmerCocycle_presentation [NeZero ℓ] [NeZero q]
       TauCeti.fittingIdeal R Q 0 = Ideal.map ev (Ideal.span (maximalMinors A (ℓ ^ M))) ∧
       ∀ (B : Type) [AddCommGroup B] [Module R B],
         Nonempty (selmerModule (finiteLevelTwist ℓ M h ρ) S (mapRel e '' L) B ≃ₗ[R] (Q →ₗ[R] B)) := by
-  classical
-  intro R e
-  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_pointTwist_equiv hh hρ hS L
-  refine ⟨r, k, inferInstance, A, ?_, ?_⟩
-  · intro O' _ _ _ f x
-    obtain ⟨u⟩ := hA O' f x _ (nsmul_quot_eq_zero (a := (ℓ ^ M : O')) dvd_rfl)
-    have hlen : length O' (selmerAtPoint ℓ M h ρ S L f x) = _ := u.length_eq
-    rw [hlen, ← show eval₂Hom f x (ℓ ^ M : MvPolynomial σ O) = ℓ ^ M by simp]
-    exact isLeast_length_matrixKernel A (ℓ ^ M) (eval₂Hom f x) (by simp [NeZero.ne])
-  · intro ev
-    let _ := ev.toAlgebra
-    intro Q
-    let uQ := quotientRowLatticeBaseChange R A (ℓ ^ M)
-    refine ⟨?_, ?_⟩
-    · rw [TauCeti.fittingIdeal_congr uQ, fittingIdeal_zero_quotient_rowLattice,
-        Ideal.map_span, image_maximalMinors]
-      rfl
-    intro B _ _
-    let Xᵣ (j : σ) := PeriodGroupRing.toGroupRing (QuotSpan (ℓ ^ M : O)) σ q (X j)
-    have hlevel : (ℓ ^ M : R) = 0 := by
-      have hzero : (ℓ ^ M : QuotSpan (ℓ ^ M : O)) = 0 := by
-        rw [← map_natCast (Ideal.Quotient.mk (Ideal.span {(ℓ ^ M : O)})) ℓ, ← map_pow]
-        exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
-      simpa using congrArg (algebraMap (QuotSpan (ℓ ^ M : O)) R) hzero
-    obtain ⟨u⟩ := hA R e Xᵣ B
-      (fun b ↦ by rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_pow, hlevel, zero_smul])
-    have hτ (g : Gal(Ω/E)) : pointTwist h Xᵣ e ρ g = finiteLevelTwist ℓ M h ρ g := by
-      rw [pointTwist, eval_universalChar]
-      have hchar := PeriodGroupRing.toGroupRing_universalChar (D := QuotSpan (ℓ ^ M : O)) h g
-      simp only [universalChar, map_prod, map_pow, map_add, map_one] at hchar
-      rw [show (∏ j, (1 + Xᵣ j) ^ (h j g).toAdd.val) = _ from hchar]
-      rfl
-    rw [← funext hτ]
-    let v := matrixKernelEquivHomRowLattice (A.map ev) (ev (ℓ ^ M)) B
-      (fun b ↦ by simp [ev, hlevel])
-    exact ⟨(u.trans v).trans (uQ.symm.arrowCongr (LinearEquiv.refl R B))⟩
+  obtain ⟨r, k, _, A, hlen, hmap⟩ := exists_groupRingMap_selmerCocycle_presentation hh hρ hS L
+  exact ⟨r, k, inferInstance, A, hlen, (hmap _ (RingHom.id _)).2⟩
 
 /-- With a scalar normalizing element and coboundary-stable local conditions, maps from one
 finitely generated group-ring module recover the Selmer classes in continuous H¹. Its zeroth Fitting ideal

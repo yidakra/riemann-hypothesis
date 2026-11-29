@@ -122,4 +122,48 @@ def SelmerDatum.tiedGroupRingEquivClasses (T : SelmerDatum ℓ S₀ g₀ O n)
     · exact mem_obeying.1 hloc _ ⟨f, hf, rfl⟩
     · exact mem_obeying.1 htie _ ⟨f, hf, rfl⟩
 
+open Module MvPolynomial IsDiscreteValuationRing TensorProduct
+
+/-- A finite module over the tied quotient represents the continuous Selmer classes for every
+coefficient module. Its zeroth Fitting ideal is the image of integral polynomials whose minimum
+valuation computes the normalized point lengths, including away from the tied line. -/
+theorem SelmerDatum.exists_tiedGroupRing_selmerClass_presentation (T : SelmerDatum ℓ S₀ g₀ O n)
+    (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hIJ : I ⊆ J)
+    (hV : ∀ g, V i g → reduceModPow ℓ M T.ρ g = 1) :
+    let R := LevelGroupRing O J (ℓ ^ N) ℓ M ⧸ tiedLevelIdeal M hJ I i
+    let π := Ideal.Quotient.mk (tiedLevelIdeal M hJ I i)
+    let e := π.comp (levelCoefficientMap O J (ℓ ^ N) ℓ M)
+    let h := fun j : J ↦ (d j).1.character
+    let τ := π.mapMatrix.toMonoidHom.comp (finiteLevelTwist ℓ M h T.ρ)
+    let hτ : IsLocallyConstant ⇑τ := (isLocallyConstant_finiteLevelTwist
+      (fun j : J ↦ (hJ.isAuxPrimeDataAt j j.property).isLocallyConstant)
+      (T.isLocallyConstant M)).comp π.mapMatrix
+    let S : Set (FinPlace E) := unionWithConj T.places J
+    let L := T.localRelations ∪ tieRelations I d i
+    ∃ (Q : Type) (_ : AddCommGroup Q) (_ : Module R Q) (_ : Module.Finite R Q)
+      (F : Set (MvPolynomial J O)),
+      (∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (f : O →+* O') (x : J → O'),
+        IsLeast ((fun P ↦ addVal O' (eval₂ f x P)) '' F)
+          (length O' (selmerAtPoint ℓ M h T.ρ S (L ∪ {Finsupp.single T.γ 1}) f x))) ∧
+      TauCeti.fittingIdeal R Q 0 =
+        Ideal.map (π.comp (finiteLevelPolynomialMap O J (ℓ ^ N) ℓ M)) (Ideal.span F) ∧
+      ∀ (B : Type) [AddCommGroup B] [Module R B],
+        letI : TopologicalSpace (n → B) := ⊥
+        letI : DiscreteTopology (n → B) := ⟨rfl⟩
+        let W := matrixSelmerCocycles τ hτ B S (mapRel e '' L)
+        Nonempty (W.map (matrixDiscreteModule τ hτ B).π₁ ≃ₗ[R] (Q →ₗ[R] B)) := by
+  intro R π e h τ hτ S L
+  obtain ⟨r, k, _, A, hlen, hmap⟩ := exists_groupRingMap_selmerCocycle_presentation
+    (fun j : J ↦ (hJ.isAuxPrimeDataAt j j.property).isLocallyConstant) (T.isLocallyConstant M)
+    (Finset.finite_toSet (unionWithConj T.places J)) (L ∪ {Finsupp.single T.γ 1})
+  obtain ⟨hfin, hfit, hHom⟩ := hmap R π
+  refine ⟨_, _, _, hfin, _, hlen, hfit, ?_⟩
+  intro B _ _ W
+  obtain ⟨u⟩ := hHom B
+  have hrels : mapRel e '' (L ∪ {Finsupp.single T.γ 1}) =
+      (mapRel e '' L) ∪ {Finsupp.single T.γ 1} := by simp [mapRel_single]
+  change selmerModule τ S (mapRel e '' (L ∪ {Finsupp.single T.γ 1})) B ≃ₗ[R] _ at u
+  rw [hrels] at u
+  exact ⟨(T.tiedGroupRingEquivClasses hJ hIJ hV B).symm.trans u⟩
+
 end New.Selmer
