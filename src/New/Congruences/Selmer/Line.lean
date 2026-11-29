@@ -3,7 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.FieldTheory.Galois.Profinite
 public import Lib.General.NumberTheory.CoefficientInclusion
-public import New.Congruences.Selmer.PeriodSupport
+public import New.Congruences.Selmer.LevelGroupRingFitting
 public import New.Congruences.Selmer.TiedLineFitting
 public import New.Congruences.Selmer.Untied
 public import Lib.General.Algebra.BlockFittingBound
@@ -300,16 +300,19 @@ theorem exists_sharp_line_minor_of_eval_bound
             eval₂ e x P ∣ p.eval₂ e y *
               (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
   intro lam S L₀ a
-  obtain ⟨r, k, _, A, hperiod, hmin⟩ := PeriodSupport.tied_period_support_and_sharp_minors
-    hp hN (T.isLocallyConstant M) (S := S) (finite_toSet _) T.classRelations
+  obtain ⟨r, k, _, A, hperiod, hlen⟩ :=
+    PeriodSupport.tied_isLeast_levelGroupRingRowFittingIdeal
+      hp hN (T.isLocallyConstant M) (S := S) (finite_toSet _) T.classRelations
   refine ⟨r, k, inferInstance, A, hperiod, fun O' _ _ _ e y hnorm ↦ ?_⟩
   intro x D ev ψ
-  obtain ⟨P, hP, hval⟩ := (hmin O' e x).1
+  have hmin := (hlen O' e x).2
+  obtain ⟨P, hP, hval⟩ := hmin.1
   change addVal O' (eval₂ e x P) = _ at hval
-  refine ⟨P, hP, fun O'' _ _ _ f z ↦ (hmin O'' f z).2 (Set.mem_image_of_mem _ hP), hval, ?_, ?_⟩
+  have hPfit := maximalMinors_subset_levelGroupRingRowFittingIdeal A hperiod hP
+  refine ⟨P, hP, fun D _ _ _ f z ↦ (hlen D f z).1.2 (Set.mem_image_of_mem _ hPfit), hval, ?_, ?_⟩
   · apply fittingIdeal_row_eq_span_sharp A e x _ hP
     intro G hG
-    exact addVal_le_iff_dvd.mp (hval.trans_le ((hmin O' e x).2 (Set.mem_image_of_mem _ hG)))
+    exact addVal_le_iff_dvd.mp (hval.trans_le (hmin.2 (Set.mem_image_of_mem _ hG)))
   · intro p hp_len
     let Sel (L : Set (Gal(Ω/E) →₀ Matrix n n O)) := selmerAtPoint ℓ M lam T.ρ S L e x
     have hrel : relLength (Sel T.classRelations) (Sel L₀) ≤
