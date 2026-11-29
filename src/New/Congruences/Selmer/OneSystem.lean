@@ -344,6 +344,31 @@ def pointTwist (h : σ → G →* Multiplicative (ZMod q)) (x : σ → O') (e : 
     (ρ : G → Matrix n n O) (g : G) : Matrix n n O' :=
   eval x (universalChar h g) • (ρ g).map e
 
+/-- On coefficients killed by the level, the twist acts trivially wherever the characters and
+the reduced representation are trivial. -/
+lemma pointTwist_smul_eq_self_of_annihilated {ℓ M : ℕ} {h : σ → G →* Multiplicative (ZMod q)}
+    {ρ : G →* Matrix n n O} {g : G} (hg_char : ∀ j, h j g = 1)
+    (hg_red : reduceModPow ℓ M ρ g = 1) (x : σ → O') (e : O →+* O')
+    {B : Type} [AddCommGroup B] [Module O' B] (hm : ∀ b : B, (ℓ ^ M) • b = 0)
+    (b : n → B) : pointTwist h x e ρ g • b = b := by
+  have h_char : eval x (universalChar h g) = 1 := by simp [eval_universalChar, hg_char]
+  -- The reduction of `e (ρ g)` is the image of that of `ρ g` under `O / ℓ ^ M → O' / ℓ ^ M`.
+  let ē : QuotSpan (ℓ ^ M : O) →+* QuotSpan (ℓ ^ M : O') := Ideal.quotientMap _ e (by simp)
+  have h_red : ((ρ g).map e).map (Ideal.Quotient.mk (.span {(ℓ ^ M : O')})) =
+      (reduceModPow ℓ M ρ g).map ē := by
+    ext i j
+    simp [ē, reduceModPow]
+  have htor : Module.IsTorsionBy O' B (ℓ ^ M : O') := fun b ↦ by
+    simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hm b
+  let : Module (QuotSpan (ℓ ^ M : O')) B :=
+    (Module.isTorsionBySet_span_singleton_iff _).2 htor |>.module
+  have hsmul (A : Matrix n n O') :
+      A.map (Ideal.Quotient.mk (.span {(ℓ ^ M : O')})) • b = A • b := by
+    ext i
+    rfl
+  rw [pointTwist, h_char, one_smul, ← hsmul, h_red, hg_red,
+    Matrix.map_one ē ē.map_zero ē.map_one, one_smul]
+
 /-- Let `h j : G → ℤ / q` be finitely many homomorphisms, `ρ` a representation of `G` by matrices
 over `O`, `e : O → O'` a ring homomorphism and `x` a point with coordinates `x j ∈ O'`. If all
 `h j` vanish at `g` and `ρ g` is the identity modulo `ℓ ^ M`, then the twisted matrix
@@ -352,15 +377,7 @@ lemma pointTwist_smul_eq_self {ℓ M : ℕ} {h : σ → G →* Multiplicative (Z
     {ρ : G →* Matrix n n O} {g : G} (hg_char : ∀ j : σ, h j g = 1)
     (hg_red : reduceModPow ℓ M ρ g = 1) (x : σ → O') (e : O →+* O')
     (b : n → QuotSpan (ℓ ^ M : O')) : pointTwist h x e ρ g • b = b := by
-  have h_char : eval x (universalChar h g) = 1 := by simp [eval_universalChar, hg_char]
-  -- The reduction of `e (ρ g)` is the image of that of `ρ g` under `O / ℓ ^ M → O' / ℓ ^ M`.
-  let ē : QuotSpan (ℓ ^ M : O) →+* QuotSpan (ℓ ^ M : O') := Ideal.quotientMap _ e (by simp)
-  have h_red : ((ρ g).map e).map (Ideal.Quotient.mk (.span {(ℓ ^ M : O')})) =
-      (reduceModPow ℓ M ρ g).map ē := by
-    ext i j
-    simp [ē, reduceModPow]
-  rw [pointTwist, h_char, one_smul, ← map_mk_smul, h_red, hg_red,
-    Matrix.map_one ē ē.map_zero ē.map_one, one_smul]
+  exact pointTwist_smul_eq_self_of_annihilated hg_char hg_red x e (nsmul_quot_eq_zero dvd_rfl) b
 
 /-- The module `Sel(x)`: the locally constant cocycles in `(O' / ℓ ^ M) ^ n` for the twist
 `pointTwist h x e ρ` of `ρ` by `ψ_x` that are unramified outside `S` and obey the relations `L`,
@@ -372,6 +389,37 @@ def selmerAtPoint (ℓ M : ℕ) (h : σ → Gal(Ω/E) →* Multiplicative (ZMod 
 
 variable {ℓ M : ℕ} [NeZero ℓ] {h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)}
   {ρ : Gal(Ω/E) →* Matrix n n O}
+
+/-- One polynomial matrix gives the point-twisted cocycle equations for all coefficient
+modules killed by the level, with arbitrary specializations of the polynomial parameters. -/
+theorem exists_matrix_pointTwist_equiv (h_char_const : ∀ j : σ, IsLocallyConstant (h j))
+    (hρ : IsLocallyConstant (reduceModPow ℓ M ρ)) (hS : S.Finite)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O)),
+      ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O')
+        (B : Type) [AddCommGroup B] [Module O' B], (∀ b : B, (ℓ ^ M) • b = 0) →
+        Nonempty (selmerModule (pointTwist h x e ρ) S (mapRel e '' L) B ≃ₗ[O']
+          matrixKernel (A.map (eval₂Hom e x)) B) := by
+  -- On the open subgroup `G'` the characters `h j` are trivial, and so is `ρ` modulo `ℓ ^ M`.
+  let G' : OpenSubgroup Gal(Ω/E) := ⟨(⨅ j : σ, (h j).ker) ⊓ (reduceModPow ℓ M ρ).ker, by
+    change IsOpen (((⨅ j : σ, (h j).ker : Subgroup Gal(Ω/E)) : Set Gal(Ω/E)) ∩ _)
+    rw [Subgroup.coe_iInf]
+    exact (isOpen_iInter_of_finite fun j ↦ (h_char_const j).isOpen_fiber 1).inter
+      (hρ.isOpen_fiber 1)⟩
+  let ρX (g : Gal(Ω/E)) : Matrix n n (MvPolynomial σ O) := universalChar (R := O) h g • (ρ g).map C
+  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_selmerModule_equiv ρX G' (ℓ ^ M) hS (mapRel C '' L)
+  refine ⟨r, k, inferInstance, A, fun O' _ e x B _ _ hm ↦ ?_⟩
+  -- At `X = x` the matrices `ρX g` and the relations are those of `Sel(x)`.
+  have h_twist (g : Gal(Ω/E)) : (ρX g).map (eval₂Hom e x) = pointTwist h x e ρ g := by
+    ext i j
+    simp [ρX, pointTwist, universalChar]
+  rw [← funext h_twist,
+    show mapRel e '' L = mapRel (eval₂Hom e x) '' (mapRel C '' L) by
+      simp [Set.image_image, mapRel_mapRel]]
+  refine hA O' (eval₂Hom e x) B hm fun g hg b ↦ ?_
+  obtain ⟨hg_char, hg_red⟩ := Subgroup.mem_inf.1 hg
+  rw [h_twist, pointTwist_smul_eq_self_of_annihilated (Subgroup.mem_iInf.1 hg_char)
+    (MonoidHom.mem_ker.1 hg_red) x e hm]
 
 /-- Let `ℓ ≠ 0` and `q` be natural numbers, let `h j : Gal(Ω/E) → ℤ / q` be finitely many locally
 constant homomorphisms, and let `ρ` be a representation of `Gal(Ω/E)` by matrices over `O` that is
@@ -386,25 +434,9 @@ theorem exists_matrix_selmerAtPoint_equiv (h_char_const : ∀ j : σ, IsLocallyC
       ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O'),
         Nonempty (selmerAtPoint ℓ M h ρ S L e x ≃ₗ[O']
           matrixKernel (A.map (eval₂Hom e x)) (QuotSpan (ℓ ^ M : O'))) := by
-  -- On the open subgroup `G'` the characters `h j` are trivial, and so is `ρ` modulo `ℓ ^ M`.
-  let G' : OpenSubgroup Gal(Ω/E) := ⟨(⨅ j : σ, (h j).ker) ⊓ (reduceModPow ℓ M ρ).ker, by
-    change IsOpen (((⨅ j : σ, (h j).ker : Subgroup Gal(Ω/E)) : Set Gal(Ω/E)) ∩ _)
-    rw [Subgroup.coe_iInf]
-    exact (isOpen_iInter_of_finite fun j ↦ (h_char_const j).isOpen_fiber 1).inter
-      (hρ.isOpen_fiber 1)⟩
-  let ρX (g : Gal(Ω/E)) : Matrix n n (MvPolynomial σ O) := universalChar (R := O) h g • (ρ g).map C
-  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_selmerModule_equiv ρX G' (ℓ ^ M) hS (mapRel C '' L)
-  refine ⟨r, k, inferInstance, A, fun O' _ e x ↦ ?_⟩
-  -- At `X = x` the matrices `ρX g` and the relations are those of `Sel(x)`.
-  have h_twist (g : Gal(Ω/E)) : (ρX g).map (eval₂Hom e x) = pointTwist h x e ρ g := by
-    ext i j
-    simp [ρX, pointTwist, universalChar]
-  rw [selmerAtPoint, ← funext h_twist,
-    show mapRel e '' L = mapRel (eval₂Hom e x) '' (mapRel C '' L) by
-      simp [Set.image_image, mapRel_mapRel]]
-  refine hA O' (eval₂Hom e x) (QuotSpan (ℓ ^ M : O')) (nsmul_quot_eq_zero dvd_rfl) fun g hg b ↦ ?_
-  obtain ⟨hg_char, hg_red⟩ := Subgroup.mem_inf.1 hg
-  rw [h_twist, pointTwist_smul_eq_self (Subgroup.mem_iInf.1 hg_char) (MonoidHom.mem_ker.1 hg_red)]
+  obtain ⟨r, k, _, A, hA⟩ := exists_matrix_pointTwist_equiv h_char_const hρ hS L
+  exact ⟨r, k, inferInstance, A, fun O' _ e x ↦
+    hA O' e x _ (nsmul_quot_eq_zero dvd_rfl)⟩
 
 /-- Let `ℓ ≠ 0`, let the homomorphisms `h j : Gal(Ω/E) → ℤ / q` and the representation `ρ` over `O`,
 taken modulo `ℓ ^ M`, be locally constant, let `S` be a finite set of primes of `E` and let `L` be
