@@ -275,8 +275,8 @@ private lemma bijective_lerayHirsch_reprBy {k : Type} [Field k] [CharZero k]
   have h_scalar :
       (homReprEquiv c hodgeCoeff).symm (ρ.app c ⟨b j⟩) =
         (homReprEquiv c hodgeCoeff).symm ⟨b j⟩ ≫ ρ :=
-    (AddEquiv.symm_apply_eq _).2 (congrArg (ρ.app c)
-      ((homReprEquiv c hodgeCoeff).apply_symm_apply ⟨b j⟩).symm)
+    (AddEquiv.symm_apply_eq _).2 (by
+      rw [homReprEquiv_comp, (homReprEquiv c hodgeCoeff).apply_symm_apply ⟨b j⟩])
   -- ... and across the product of forms, which is bilinear.
   have h_balanced :
       (abTensor hodgeCoeff).map ρ ≫ exteriorAlg.mulPairing =

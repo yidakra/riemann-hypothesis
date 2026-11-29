@@ -145,13 +145,8 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
   -- unipotent part, whose entries are moved into a compact set by a rational unitriangular matrix.
   -- Adding the rational `q a` moves an adele `a` into the compact set `A`.
-  obtain ⟨A, hA, adele_cover⟩ : ∃ A : Set (𝔸 E), IsCompact A ∧
-      ∀ a : 𝔸 E, ∃ γ ∈ ratAdeles E, γ + a ∈ A :=
-    IsCovolOneLattice.exists_compact_cover (ratAdeles E)
-  have rational_shift (a : 𝔸 E) : ∃ x : E, toAdele x + a ∈ A := by
-    obtain ⟨γ, γ_rat, γ_mem⟩ := adele_cover a
-    obtain ⟨x, rfl⟩ := AddMonoidHom.mem_range.mp γ_rat
-    exact ⟨x, γ_mem⟩
+  obtain ⟨A, hA, rational_shift⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratAdeles E) rfl
   choose q hq using rational_shift
   -- `U(X)` is definite: the rational point `δ a` moves `a` into the compact set `D`.
   obtain ⟨D, hD, definite_cover⟩ : ∃ D : Set (G E (1 : X → ℤˣ)), IsCompact D ∧

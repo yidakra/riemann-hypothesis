@@ -157,9 +157,7 @@ lemma heckeSplit_star (hw : w.IsSplit) (j : ℕ) (hv : v ∈ sphericalAt π w) :
   -- the conjugate transpose inverse; `heckeFun_comp` asks for the facts below.
   let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
     (atPlace w).comp (ofSplitPlace (n := n) hw.star)
-  have h_right_inv : ∀ (g : GL n (LocField w)) (k : localIntGL n w),
-      (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k)⁻¹ =
-        (basicDoubleCoset n w j).indicator 1 g⁻¹ := by simp
+  have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
   have h_finite : HasFiniteCosets (localIntGL n (star w))
     ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
   -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.

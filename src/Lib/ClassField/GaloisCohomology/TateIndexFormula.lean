@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 public import Lib.Speed
 import Lib.ClassField.Places.ProfiniteGalois
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.GroupTheory.Index.Exact
 
@@ -272,13 +273,10 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
   have hT (g : Δ) (i j : Fin (finrank (ZMod l) V)) : T g i j = c.repr (σ g (τ (c j))) i := by
     simp [T]
   -- `ρ` keeps torsion, and the forms `Λ z` kill it, as `ℝ` has no torsion.
-  have h_smul_zero (g : Δ) (x : A) : ∀ a : nonZeroDivisors ℤ, a • x = 0 → a • ρ g x = 0 := by
-    simp_all [← map_smul]
-  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := by
-    rintro y ⟨a, h_smul⟩
-    simpa [Submonoid.smul_def] using congrArg (Λ z) h_smul
-  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) :=
-    ρ.quotient (torsion ℤ A) fun g x ↦ Exists.imp (h_smul_zero g x)
+  have h_torsion_stable (g : Δ) : torsion ℤ A ≤ (torsion ℤ A).comap (ρ g) :=
+    (ρ g).le_comap_torsion
+  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := (Λ z).torsion_le_ker
+  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) := ρ.quotient (torsion ℤ A) h_torsion_stable
   -- So the forms `Λ z` descend to independent forms on `A / torsion`.
   let Λ' (z : Z) : A ⧸ torsion ℤ A →ₗ[ℤ] ℝ := liftQ _ (Λ z) (h_torsion_ker z)
   have indep : LinearIndependent ℝ Λ' := h_indep.of_comp (lcomp ℝ ℝ (mkQ _))

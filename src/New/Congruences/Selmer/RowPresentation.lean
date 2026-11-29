@@ -23,7 +23,16 @@ namespace New.Selmer
 
 open Matrix Module Submodule
 
-variable {R r k : Type*} [CommRing R] [Fintype k] [DecidableEq k]
+variable {O R r k : Type*} [CommRing O] [CommRing R] [Fintype k] [DecidableEq k]
+
+/-- The submodule spanned by the rows of `A` and of the scalar matrix `a • 1`. -/
+def rowLattice (A : Matrix r k O) (a : O) : Submodule O (k → O) :=
+  span O (Set.range (A.fromRows (a • (1 : Matrix k k O))).row)
+
+/-- The scalar rows ensure that every multiple of `a` belongs to the row lattice. -/
+lemma smul_mem_rowLattice (A : Matrix r k O) (a : O) (v : k → O) : a • v ∈ rowLattice A a := by
+  refine span_mono ?_ ((range_vecMulLinear (a • (1 : Matrix k k O))).le ⟨v, by simp⟩)
+  exact Set.range_subset_iff.2 fun j ↦ ⟨.inr j, rfl⟩
 
 /-- Solutions of the row equations with values in a module killed by `a` are linear maps
 from the quotient by the rows of `A` and `a • 1`. -/

@@ -301,13 +301,6 @@ def unfoldStep (W : Y.besselGroup → ℂ) (h : G E ε') : ℂ :=
 variable {d α f Y} {W : Y.besselGroup → ℂ} {Y' : Grading V' N X' (s - 1)}
 
 omit [WeilData E] in
-/-- Row `i` of a graded Gram matrix vanishes outside the column of the dual index
-`Y.stringReversal i`. -/
-lemma gradedGram_apply_eq_zero (Y : Grading V N X s) (M : E) {i k : ι}
-    (hik : Y.stringReversal i ≠ k) : gradedGram Y.indexEquiv M i k = 0 := by
-  simpa [hik] using Y.map_gradedGram_mul_apply (M := M) (RingHom.id E) 1 i k
-
-omit [WeilData E] in
 /-- For weights `d` odd under the string reversal of `Y'`, the Gram matrix of `Hom (V, V')` pairs
 only coordinates of opposite degrees. -/
 lemma hom_J_eq_zero_of_mapDegree_ne_neg (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)

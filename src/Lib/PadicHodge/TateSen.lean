@@ -238,6 +238,14 @@ namespace New.Period
 variable {p : ℕ} [ThePrime p] (Γ : Type*) [Group Γ] [𝒥 : OverGp Γ p] {m n : ℤ} {x : BdR}
   {y : BdRPlus}
 
+/-- A nonzero cyclotomic twist of `ℂ_p` has no nonzero vector fixed near the identity in `Γ`. -/
+lemma eq_zero_of_twist_fixed_nearOne {x : ℂ_[p]} {u : ℤ} (hu : u ≠ 0)
+    (hx : ∀ᶠ g in nearOne Γ, (cyclotomicGp (toGp g) ^ u).val • toGp g • x = x) : x = 0 :=
+  tate_eq_zero_of_cyclotomicGp_twist hu (nhds_one_le_map_nearOne Γ
+    (Filter.eventually_map.mpr (hx.mono fun g hg ↦ by
+      rw [zpow_zero, Units.val_one, one_smul]
+      exact hg)))
+
 /-- Ax–Sen–Tate: if `j : Γ → G_p` has open image, an element of `ℂ_p` fixed by every `j(g)` lies
 in the subfield `K` of `ℚ̄_p` fixed by that image. -/
 lemma exists_mem_localFieldOf_of_forall_smul_eq {x : ℂ_[p]}
@@ -352,13 +360,9 @@ lemma BdR.exists_sub_mem_of_smul_sub_mem (S : Submodule BdRPlus BdR) {x : BdR}
         (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u := by
       simpa [sub_eq_zero, smul_def'] using h_nonunit g
     -- Tate: the residue of `u` is not zero, so `n = 0`. Ax: it then lies in the fixed field.
-    have h_near : ∀ᶠ g : Gp p in Filter.map toGp (nearOne Γ),
-        (cyclotomicGp g ^ n).val • g • thetaBdR u = (cyclotomicGp g ^ (0 : ℤ)).val • thetaBdR u :=
-      Filter.eventually_map.mpr (.of_forall fun g ↦ by simpa using h_res g)
     obtain rfl : n = 0 := by
       by_contra hn
-      exact isUnit_iff.mp u.isUnit
-        (tate_eq_zero_of_cyclotomicGp_twist hn (nhds_one_le_map_nearOne Γ h_near))
+      exact isUnit_iff.mp u.isUnit (eq_zero_of_twist_fixed_nearOne Γ hn (.of_forall h_res))
     have h_res_fixed : ∀ g : Γ, toGp g • thetaBdR u = thetaBdR u := by simpa using h_res
     refine ⟨u, ?_, exists_mem_localFieldOf_of_forall_smul_eq Γ h_res_fixed⟩
     simpa [Units.smul_def, smul_def'] using hu

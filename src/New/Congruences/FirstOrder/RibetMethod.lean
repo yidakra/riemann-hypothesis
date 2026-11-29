@@ -515,6 +515,30 @@ lemma Selmer.map_mul_eq_zero_of_blocks {A r : Type*} [Ring A] [Algebra O A] [Fin
   simp only [hχ, h_ψ, h_η, diagonal_zero, fromBlocks_zero, reindex_apply, submatrix_zero,
     Pi.zero_apply]
 
+/-- If each entry of `B *ᵥ y` is an element of the span of the trace-tied elements plus a
+combination of the `y j` times `ρ₀`, then after `mapRingHom G κ` each entry is an element of
+`Selmer.traceIdeal ρ 𝒥` plus a combination of the images of the `y j` times the image of `ρ₀`. -/
+private lemma Selmer.exists_mem_traceIdeal_of_tied_rows {A n : Type*} [CommRing A]
+    [Algebra A (Y → L)] [Fintype n] (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
+    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
+    (hρ : ∀ (x : Y) (r : O[G]) (i j : σ), ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
+    (𝒥 : Submodule A (Y → L)) (y : n → O[G]) (ρ₀ : O[G]) (B : Matrix n n O[G])
+    (hB_tied : ∀ i : n,
+      ∃ a ∈ span O[G] {w : O[G] | ∀ g : G,
+        (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥},
+      ∃ z ∈ span O[G] (Set.range y), (B *ᵥ y) i = a + z * ρ₀)
+    (i : n) :
+    ∃ a ∈ Selmer.traceIdeal ρ 𝒥, ∃ z ∈ span A[G] (Set.range (mapRingHom G κ ∘ y)),
+      (B.map (mapRingHom G κ) *ᵥ mapRingHom G κ ∘ y) i = a + z * mapRingHom G κ ρ₀ := by
+  obtain ⟨a, ha, z, hz, h_eq⟩ := hB_tied i
+  have h_a : mapRingHom G κ a ∈ Selmer.traceIdeal ρ 𝒥 := Selmer.mem_traceIdeal.2 fun s ↦ by
+    rw [map_mul ρ, trace_mul_comm, ← map_mul ρ]
+    exact Selmer.trace_mul_mem_of_mem_span u κ ρ hρ 𝒥 ha s
+  refine ⟨mapRingHom G κ a, h_a, mapRingHom G κ z, Selmer.map_mem_span_range _ y hz, ?_⟩
+  rw [← map_mul (mapRingHom G κ), ← map_add (mapRingHom G κ), ← h_eq]
+  simp only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum,
+    map_mul (mapRingHom G κ)]
+
 private lemma Selmer.exists_ribet_element_of_tied_rows_aux {A r : Type*} [CommRing A]
     [Algebra A (Y → L)] [Fintype r] [DecidableEq r] {t : ℕ} [NeZero t]
     (blockEquiv : r ⊕ Fin t ≃ σ) (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
@@ -546,16 +570,7 @@ private lemma Selmer.exists_ribet_element_of_tied_rows_aux {A r : Type*} [CommRi
   have h_span (w : O[G]) (hw : w ∈ span O[G] (Set.range y)) :
       ι w ∈ span A[G] (Set.range (ι ∘ y)) :=
     Selmer.map_mem_span_range ι y hw
-  have h_rows (i : N) : ∃ a ∈ 𝔞, ∃ z ∈ span A[G] (Set.range (ι ∘ y)),
-      (B.map ι *ᵥ ι ∘ y) i = a + z * ι ρ₀ := by
-    obtain ⟨a, ha, z, hz, h_eq⟩ := hB_tied i
-    have h_a : ι a ∈ 𝔞 := (mem_𝔞 _).2 fun s ↦ by
-      rw [map_mul ρ, trace_mul_comm, ← map_mul ρ]
-      exact Selmer.trace_mul_mem_of_mem_span u κ ρ hρι 𝒥 ha s
-    refine ⟨ι a, h_a, ι z, h_span z hz, ?_⟩
-    rw [← map_mul ι, ← map_add ι, ← h_eq]
-    simp only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum,
-      map_mul ι]
+  have h_rows := Selmer.exists_mem_traceIdeal_of_tied_rows u κ ρ hρι 𝒥 y ρ₀ B hB_tied
   have h_top : span A {w : A[G] | ∀ k : ℕ,
       (ρ w).charpoly.coeff k ∈ (algebraMap A (Y → L)).range} = ⊤ :=
     top_unique fun w _ ↦ subset_span (h_charpoly w)

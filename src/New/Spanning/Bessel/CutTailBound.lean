@@ -263,7 +263,7 @@ lemma IsBesselFunction.smul_of_invariant {Y : 𝔰.G₁ → EuclideanSpace ℂ I
   · rw [ha_inv s (mem_partialUnitriangularGroup_of_mem_besselU hs), hY.map_unipotent_mul s hs,
     smul_comm]
   · rw [ha_inv (RealPlace.embedH h)
-      (mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem _)),
+      (𝔰.embedH_mem_besselS h),
       hY.map_unitary_mul, ContinuousLinearMap.map_smul_of_tower]
 
 /-- A finite nonzero `q` can be scaled to any natural number by the square of a real number. -/

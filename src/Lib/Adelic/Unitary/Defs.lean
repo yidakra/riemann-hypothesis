@@ -111,6 +111,8 @@ lemma evalAt_singleGL_of_ne {u w : FinPlace E} (h : u ≠ w) (g : GL n (LocField
   -- `evalAt_apply` is left out so that `evalAt u` is pushed through sums as a ring homomorphism.
   simp [singleGL, -evalAt_apply, Matrix.one_apply, h_zero]
 
+/-- Two elements of `GL n (𝔸f E)` are equal if their images under `evalAt u` agree at every finite
+place `u`. -/
 lemma GL_ext_evalAt {a b : GL n (𝔸f E)}
     (h : ∀ u : FinPlace E, a.map (evalAt u) = b.map (evalAt u)) : a = b :=
   Units.ext (matrix_ext_evalAt fun u ↦ congrArg Units.val (h u))
@@ -210,9 +212,11 @@ lemma Gf.coe_mul (g k : Gf E n) : (g * k).val = g.val * k.val := rfl
 @[simp]
 lemma Gf.coe_inv (g : Gf E n) : g⁻¹.val = g.val⁻¹ := rfl
 
+/-- The inclusion of `Gf E n` in `GL n (𝔸f E)` sends `1` to `1`. -/
 @[simp]
 lemma Gf.coe_one : (1 : Gf E n).val = 1 := rfl
 
+/-- The inclusion `(U 1).subtype` of `Gf E n` in `GL n (𝔸f E)` sends `g` to `g.val`. -/
 @[simp]
 lemma Gf.subtype_eq_val (g : Gf E n) :
     DFunLike.coe (F := Gf E n →* GL n (𝔸f E)) (U (1 : Matrix n n (𝔸f E))).subtype g = g.val :=
@@ -228,6 +232,7 @@ lemma Gf.codRestrict_eq_mk {M : Type*} [Monoid M] (f : M →* GL n (𝔸f E))
       ⟨f x, h x⟩ :=
   rfl
 
+/-- Two elements of `Gf E n` are equal if their images in `GL n (𝔸f E)` are equal. -/
 @[ext]
 lemma Gf.val_ext {g k : Gf E n} (h : g.val = k.val) : g = k := Subtype.ext h
 
@@ -391,8 +396,10 @@ lemma mem_stdLevel {g : Gf E n} : g ∈ stdLevel E n ↔ ∀ i j : n, g.val i j 
   refine mem_intGL.trans (and_iff_left_of_imp fun h i j ↦ ?_)
   simpa [← U.inv_val_eq_conjTranspose, ← conjTranspose_apply] using star_mem_Ô (h j i)
 
+/-- The subgroup K_0 = `New.stdLevel` of the finite adelic unitary group is open. -/
 lemma isOpen_stdLevel : (stdLevel E n).IsOpen := (isOpen_intGL isOpen_Ô).preimage_val
 
+/-- The subgroup K_0 = `New.stdLevel` of the finite adelic unitary group is compact. -/
 lemma isCompact_stdLevel : IsCompact (stdLevel E n : Set (Gf E n)) :=
   (isCompact_intGL isCompact_Ô).preimage_val (isClosed_unitaryGroupOf _)
 

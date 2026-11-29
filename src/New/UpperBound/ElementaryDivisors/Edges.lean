@@ -119,7 +119,7 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
 
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
 `(i, δ)` with `δ < x` such that `t i` does not divide `w ^ δ`. -/
-lemma prod_dvd_pow_sum_card {O I : Type*} [CommRing O] [DecidableRel fun y z : O ↦ y ∣ z]
+lemma prod_dvd_pow_sum_card {O I : Type*} [CommMonoid O] [DecidableRel fun y z : O ↦ y ∣ z]
     [Fintype I] {t : I → O} {w : O} {x : ℕ} (ht : ∀ i : I, t i ∣ w ^ x) :
     ∏ i : I, t i ∣ w ^ ∑ δ ∈ range x, #{i : I | ¬t i ∣ w ^ δ} := by
   -- The least `l` with `t i ∣ w ^ l` is at most the number of `δ < x` with `¬t i ∣ w ^ δ`.

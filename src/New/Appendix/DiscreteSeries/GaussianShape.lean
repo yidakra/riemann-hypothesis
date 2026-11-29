@@ -100,6 +100,7 @@ noncomputable abbrev gapWeightedNormSq (w : n → ℤ) (X : Matrix n n ℂ) : �
   ∑ i : n, ∑ j : n, |w i - w j| * ‖X i j‖ ^ 2
 
 omit [DecidableEq n] in
+/-- The quadratic form `Q_w (X) = gapWeightedNormSq w X` is nonnegative. -/
 lemma gapWeightedNormSq_nonneg (w : n → ℤ) (X : Matrix n n ℂ) : 0 ≤ gapWeightedNormSq w X := by
   positivity
 

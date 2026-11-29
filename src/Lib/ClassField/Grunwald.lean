@@ -185,6 +185,7 @@ private lemma locIdele_mem_idelesUnitOff_of_mem_or_v_eq_one {T : Set (FinPlace E
     rw [locIdele_apply_of_ne (ne_of_mem_of_not_mem hu_T hw).symm x, map_one]
   · exact locIdele_mem_idelesUnitOff hx_unit
 
+omit [Algebra E Ω] in
 /-- Let `S ⊆ T`, let each `w q` be a place outside `T` of prime norm, and let `u` be a place of `S`,
 or a place of non-prime norm at which `x` is a local unit. Then the idele `New.locIdele u x`, whose
 only component different from `1` is `x` at `u`, is a unit outside `T` and a `p`-th power at every

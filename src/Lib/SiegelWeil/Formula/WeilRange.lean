@@ -325,7 +325,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- `f = Core.numInfPlaces E`, while only `O(2 ^ (2 f ∑ t i * card p))` Lagrangians have a given
   -- `t`; the geometric series converges as `2 * card p < card m`.
   obtain ⟨Ω, hΩ, normal⟩ := exists_compact_parabolic_normal_form P
-  obtain ⟨N, hN, hN_cover⟩ := IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
+  obtain ⟨N, hN, hN_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E p p) rfl
   -- The columns of `γ L * k` are orthogonal to `L`.
   choose γ hγ using fun L : Lagrangian S ↦
     exists_isometry_orthogonal P ⟨_, gram_lk _⟩ L.chosenSplitting.gram_kk
@@ -367,9 +368,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`;
   -- `InK L ρ` says this with `ρ` for `δ L`.
   let diagT (L : Lagrangian S) : GL p (𝔸 E) := dyadicDiag fun i ↦ t L i
-  choose b b_mem using fun L ↦ show ∃ a : Matrix p p E,
-      a.map toAdele + (diagT L).val * ν L * (diagT L).valᴴ ∈ N by
-    simpa [ratMatrices] using hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
+  choose b b_mem using fun L ↦ hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
   let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
     P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed ρ⁻¹ ∈ K
   have h_inK (L : Lagrangian S) : InK L (δ L) :=

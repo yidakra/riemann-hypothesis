@@ -203,6 +203,7 @@ def adelicBox (ρ : ℝ) : Set (mixedSpace K × 𝔸f K) :=
   ball (0 : mixedSpace K) ρ ×ˢ ((d.val * ·) ⁻¹' (Ô K : Set (𝔸f K)))
 
 open scoped Classical in
+/-- The box `adelicBox d ρ` is open in `mixedSpace K × 𝔸f K`. -/
 lemma isOpen_adelicBox (ρ : ℝ) : IsOpen (adelicBox d ρ) :=
   isOpen_ball.prod (isOpen_Ô.preimage (continuous_const_mul d.val))
 
@@ -258,6 +259,8 @@ private def principalIdelesToRange :
     principalIdeles K → ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range :=
   Subtype.map (fun b ↦ b.map val val) fun _ ↦ map_val_val_mem_range_of_mem_principalIdeles
 
+/-- The map `principalIdelesToRange` from the principal ideles to the image of `K` in
+`mixedSpace K × 𝔸f K` is injective. -/
 private lemma principalIdelesToRange_injective :
     Function.Injective (principalIdelesToRange (K := K)) :=
   Subtype.map_injective _ (val_injective.prodMap val_injective)

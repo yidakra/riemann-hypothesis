@@ -63,7 +63,7 @@ lemma New.IsBesselFunction.integral_mul_conj_embedH_mul {𝔰 : Shape} {I : Type
     have : StronglyMeasurable W := hW.stronglyMeasurable
     fun_prop
   have h_mem_besselS : RealPlace.embedH s ∈ Shape.Form.besselS :=
-    mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem s)
+    𝔰.embedH_mem_besselS s
   have h_inv (u : (𝔰.middleGram (1 : ℂ)).besselU) (y : 𝔰.G₁) :
       W (u • y) i * conj (W (u • y) j) = W y i * conj (W y j) := by
     simp [Subgroup.smul_def, hW.map_unipotent_mul, mul_mul_mul_comm _ (W y i), mul_conj']

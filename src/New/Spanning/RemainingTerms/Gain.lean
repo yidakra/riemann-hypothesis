@@ -556,6 +556,37 @@ lemma translateByClassReps_mul_classCoord (δ : S.G E) :
     Units.mul_inv, Matrix.mul_one]
   rfl
 
+/-- Let `y` be orthogonal to the frame of `γ` for the split Gram matrix. Then `m y`, with
+`m = S.translateByClassReps c c (γ' * γ⁻¹)`, is orthogonal to the frame of `γ'`, since `m` is an
+isometry that takes the frame of `γ` to that of `γ'`. -/
+private lemma frameImage_mulVec_translateByClassReps_eq_zero {y : 𝔰.BesselIndex → 𝔸f E}
+    (hy : ((frameImage (S.translateByClassReps c c' γ :
+      Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+      (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ y = 0) :
+    ((frameImage (S.translateByClassReps c c' γ' :
+      Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+      (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
+        (S.translateByClassReps c c (γ' * γ⁻¹) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) *ᵥ
+          y = 0 := by
+  set g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) :=
+    (S.translateByClassReps c c' γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E))
+  set g' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) :=
+    (S.translateByClassReps c c' γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E))
+  set m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) :=
+    (S.translateByClassReps c c (γ' * γ⁻¹) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E))
+  set J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
+  have h_frame : frameImage g' = m * frameImage g := by
+    have h_mul : S.translateByClassReps c c (γ' * γ⁻¹) * S.translateByClassReps c c' γ =
+        S.translateByClassReps c c' γ' := by
+      simp [translateByClassReps, mul_assoc]
+    unfold g g' m
+    rw [← frameImage_mul, h_mul]
+  have hm_isometry : mᴴ * J * m = J :=
+    mem_unitaryGroupOf_iff.1 (S.translateByClassReps c c (γ' * γ⁻¹)).property
+  rw [h_frame, mulVec_mulVec, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    ← Matrix.mul_assoc mᴴ, hm_isometry]
+  exact hy
+
 variable [HasPrimitiveRoot5040 E]
 
 /-- The adelic form of `mulVec_sub_mem_colSpan_isotropicFramePair`, in the coordinates of the
@@ -665,17 +696,8 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
     (S.principalLevel_eq_unitaryLevel.le h_one).2
   have h_span : (m - 1) *ᵥ y ∈ colSpan (isotropicFramePair (S.translateByClassReps c c' γ')) :=
     sub_one_mulVec_mem_colSpan_isotropicFramePair hv hy hy_orth
-  have h_frame : frameImage g' = m * frameImage g := by
-    have h_mul : S.translateByClassReps c c (γ' * γ⁻¹) * S.translateByClassReps c c' γ =
-        S.translateByClassReps c c' γ' := by
-      simp [translateByClassReps, mul_assoc]
-    unfold g g' m
-    rw [← frameImage_mul, h_mul]
-  have hm_isometry : mᴴ * J * m = J :=
-    mem_unitaryGroupOf_iff.1 (S.translateByClassReps c c (γ' * γ⁻¹)).property
-  have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 := by
-    rw [h_frame, mulVec_mulVec, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-      ← Matrix.mul_assoc mᴴ, hm_isometry, hy_orth]
+  have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
+    frameImage_mulVec_translateByClassReps_eq_zero hy_orth
   set w : 𝔰.BesselIndex → 𝔸f E := -((S.ideleM⁻¹ • (m - 1)) *ᵥ y) with hw
   have hw_int : w ∈ intVectors (Ô E) 𝔰.BesselIndex := neg_mem (h_cong.mulVec hy_int)
   have hw_span : w ∈ colSpan (isotropicFramePair (S.translateByClassReps c c' γ')) := by

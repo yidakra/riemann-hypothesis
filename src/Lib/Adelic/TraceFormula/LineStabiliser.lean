@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import Lib.Adelic.TraceFormula.LineCount
 public import Lib.Shimura.HeckeTower.HeckeData
@@ -103,12 +104,8 @@ lemma apply_eq_of_inv_mul_mem (hy : y ∈ levelSpace ρ J) {g h : G} (h_mem : g�
 /-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
 lemma mul_mem_doubleCoset_iff_of_mem {g k : G} (hk : k ∈ J) :
     g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J := by
-  simp only [mem_doubleCoset]
-  constructor
-  · rintro ⟨j, hj, l, hl, h_eq⟩
-    exact ⟨j, hj, l * k⁻¹, mul_mem hl (inv_mem hk), by simp [← mul_assoc, ← h_eq]⟩
-  · rintro ⟨j, hj, l, hl, rfl⟩
-    exact ⟨j, hj, l * k, mul_mem hl hk, mul_assoc (j * t) l k⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem_doubleCoset_of_mem_right h hk⟩
+  simpa only [mul_inv_cancel_right] using mul_mem_doubleCoset_of_mem_right h (inv_mem hk)
 
 /-- On a vector fixed by `J`, the operator of `J t J` is the sum over any family `r` in `J t J` that
 meets each coset `j t J` exactly once. -/

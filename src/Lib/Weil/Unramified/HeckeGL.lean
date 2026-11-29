@@ -419,6 +419,13 @@ lemma isHeckeFunction_basicDoubleCoset (j : ℕ) :
   · rw [basicDoubleCoset_eq hg]
     exact isHeckeFunction_doubleCoset (isOpen_localIntGL w) g
 
+/-- The indicator of `basicDoubleCoset n w j` is invariant under right multiplication by
+`GL_n(O_w)`. -/
+lemma indicator_basicDoubleCoset_mul (j : ℕ) (g : GL n (LocField w)) (k : localIntGL n w) :
+    (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k) =
+      (basicDoubleCoset n w j).indicator 1 g :=
+  ((isHeckeFunction_basicDoubleCoset (A := A) j).2 g k k.property).1
+
 /-- The function g ↦ 1_D(g⁻¹), D = `New.basicDoubleCoset` n w j, is invariant under right
 multiplication by GL_n(O_w). -/
 lemma indicator_basicDoubleCoset_mul_inv (j : ℕ) (g : GL n (LocField w)) (k : localIntGL n w) :
@@ -519,10 +526,7 @@ lemma heckeGL_dual {x : W} (hx : x ∈ levelSpace (A := A) π (localIntGL n w))
   classical
   -- Acting by `ϖ⁻¹` on `T_j x` translates the indicator function of `New.basicDoubleCoset` n w j
   -- by `ϖ`, which turns it into `g ↦ 1_D(g⁻¹)`, D = `New.basicDoubleCoset` n w i.
-  have h_right_inv (g : GL n (LocField w)) (k : localIntGL n w) :
-      (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k) =
-        (basicDoubleCoset n w j).indicator 1 g := by
-    simp
+  have h_right_inv := indicator_basicDoubleCoset_mul (A := A) (n := n) (w := w) j
   have h_indicator :
       (fun g : GL n (LocField w) ↦
         (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) ((.scalar n ϖ)⁻¹⁻¹ * g)) =

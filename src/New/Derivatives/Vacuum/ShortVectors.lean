@@ -65,18 +65,9 @@ end Families
 is rational. -/
 lemma QuadField.exists_algebraMap_eq_of_star_eq {d : ℕ} [PrimeSevenModEight d] {a : QuadField d}
     (ha : star a = a) : ∃ q : ℚ, algebraMap ℚ (QuadField d) q = a := by
-  -- The maximal real subfield of the quadratic field `K` does not contain `√-d`, so it is `ℚ`.
-  let R : IntermediateField ℚ (QuadField d) :=
-    (maximalRealSubfield (QuadField d)).toIntermediateField (by simp)
-  have h_mem {x : QuadField d} : x ∈ R ↔ star x = x := mem_maximalRealSubfield_iff_star_eq
-  have h_prime : (Module.finrank ℚ (QuadField d)).Prime := by
-    simp [QuadField.finrank_eq_two, Nat.prime_two]
-  have h_sqrt : QuadField.sqrtNegD d ∉ R := by
-    simp [h_mem, neg_eq_self, Subtype.ext_iff, NeZero.ne]
-  rcases (IntermediateField.isSimpleOrder_of_finrank_prime ℚ (QuadField d) h_prime).eq_bot_or_eq_top
-    R with h_bot | h_top
-  · exact IntermediateField.mem_bot.1 (h_bot.le (h_mem.2 ha))
-  · exact absurd (h_top.ge IntermediateField.mem_top) h_sqrt
+  let aReal : maximalRealSubfield (QuadField d) := ⟨a, mem_maximalRealSubfield_iff_star_eq.2 ha⟩
+  exact ⟨(CMExtension.equivMaximalRealSubfield ℚ (QuadField d)).symm aReal,
+    CMExtension.algebraMap_equivMaximalRealSubfield_symm_apply ℚ (QuadField d) aReal⟩
 
 /-- Let `d` be a prime with `d ≡ 7 mod 8`. If a complex number `z` lies in `quadInt d`, the ring of
 integers of `K = ℚ(√-d)` as a subring of `ℂ`, and is real, then `z` is a rational integer. -/

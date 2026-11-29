@@ -16,6 +16,7 @@ public import Lib.ClassField.Places.ProfiniteGalois
 public import Lib.ClassField.Places.ValuationSubrings
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.LocalFields
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
@@ -566,19 +567,16 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   let k₁ := 𝓞 L ⧸ u.asIdeal
   let : Field k₀ := Ideal.Quotient.field _
   let : Field k₁ := Ideal.Quotient.field _
-  let : Fintype k₀ := Fintype.ofFinite _
-  have card : Fintype.card k₀ = (u.below K).q := by
-    rw [← Nat.card_eq_fintype_card, FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have card : Nat.card k₀ = (u.below K).q := by
+    rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
   -- On the residue field of L the restricted element is the identity.
-  have fixed : frobeniusAlgHom k₀ k₁ ^ k = 1 := by
-    ext x
+  have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
     obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
       Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
     have integral := hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
     have near := hg.2 (algebraMap L F a.val) integral
     rw [smul_algebraMap] at near
-    simp only [AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate, card, AlgHom.one_apply]
-    rw [← map_pow]
+    rw [card, ← map_pow]
     apply Eq.symm
     exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
       change A.valuation (algebraMap L F ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
@@ -586,7 +584,7 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   -- Relative Frobenius has order [k₁ : k₀].
   obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
     rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
-      ← orderOf_frobeniusAlgHom k₀ k₁, orderOf_dvd_iff_pow_eq_one]
+      finrank_dvd_iff_forall_pow_card_eq k₀ k₁ k]
     exact fixed
   exact ⟨m, rfl, by rwa [pow_mul, Ideal.absNorm_pow_inertiaDeg] at hg⟩
 

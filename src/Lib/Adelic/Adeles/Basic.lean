@@ -977,6 +977,11 @@ lemma adeleMap_adeleMap [NumberField L] :
 lemma adeleMap_id : ∀ x : 𝔸f K, adeleMap (RingHom.id K) x = x :=
   denseRange_algebraMap_finAdele.eq fun x : K ↦ by simp
 
+/-- The maps on finite adeles induced by a field isomorphism and its inverse cancel. -/
+lemma adeleMap_ringEquiv_symm_apply_apply [NumberField L] (e : K ≃+* L) (x : 𝔸f K) :
+    adeleMap e.symm.toRingHom (adeleMap e.toRingHom x) = x := by
+  rw [adeleMap_adeleMap, e.symm_toRingHom_comp_toRingHom, adeleMap_id]
+
 /-- The Galois action on finite adeles by ring endomorphisms. -/
 noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (𝔸f L →+* 𝔸f L) where
   toFun σ := adeleMap (σ : L →+* L)

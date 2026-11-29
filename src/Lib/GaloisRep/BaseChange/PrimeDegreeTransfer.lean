@@ -183,10 +183,9 @@ lemma map_heckeSplit_comap {W : Type*} [AddCommGroup W] [Module ℂ W]
     (heckeSplit_comp_baseChangeGf hu hσu (fun y ↦ ?_) hx fun k hk ↦ ?_)
   · -- Through `σ`, the adele `σ⁻¹ (singleAdele u y)` has component `y` at `u`.
     refine ⟨adeleMap ↑σ⁻¹ (singleAdele u y) _, ?_⟩
-    have h_comp : (algebraMap E' E').comp (↑σ⁻¹ : E' →+* E') = RingHom.id E' :=
-      σ.toRingEquiv.comp_symm
-    have h_eval : adeleMap (algebraMap E' E') (adeleMap ↑σ⁻¹ (singleAdele u y)) u = y := by
-      rw [adeleMap_adeleMap, h_comp, adeleMap_id, singleAdele_same]
+    have h_cancel := adeleMap_ringEquiv_symm_apply_apply σ.toRingEquiv.symm (singleAdele u y)
+    have h_eval : adeleMap (algebraMap E' E') (adeleMap ↑σ⁻¹ (singleAdele u y)) u = y :=
+      (congrArg (fun z : 𝔸f E' ↦ z u) h_cancel).trans (singleAdele_same u y)
     rwa [adeleMap_apply (algebraMap E' E') rfl] at h_eval
   · -- Only `u` lies above `u.comap σ` for the map `σ`, so `k = 1`.
     have only_u (v : FinPlace E') (hv_below : v.below E' = u.below E') : v = u :=

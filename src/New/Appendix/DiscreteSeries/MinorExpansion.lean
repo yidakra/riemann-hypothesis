@@ -380,16 +380,12 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
   have hP : IsStarProjection P := isStarProjection_coordProj p
   have hP_star : Pᴴ = P := hP.isSelfAdjoint
   have hsP : Commute s P := commute_diagonal ..
-  have hs_unit : sᴴ * s = 1 := by rw [conjTranspose_signMatrix, signMatrix_mul_self]
   have hV : ‖V‖ ≤ 2 * ‖X‖ := norm_inv_one_add_sub_one_le hg
   have hg_inv : (g : Matrix n n ℂ)⁻¹ = s * (g : Matrix n n ℂ)ᴴ * s := by
     simp [s, ← U.coe_inv (signMatrix_mul_self ε)]
   have hg_star : (g : Matrix n n ℂ)ᴴ = s * (g : Matrix n n ℂ)⁻¹ * s := by
     grind [signMatrix_mul_self]
-  have hsAs : ‖s * A * s‖ = ‖A‖ := by
-    rw [mul_assoc, frobenius_norm_mul_of_unitary hs_unit, ← norm_star, star_eq_conjTranspose,
-      conjTranspose_mul, conjTranspose_signMatrix, frobenius_norm_mul_of_unitary hs_unit,
-      ← star_eq_conjTranspose, norm_star]
+  have hsAs : ‖s * A * s‖ = ‖A‖ := norm_signMatrix_conj ε A
   refine ⟨-((4⁻¹ : ℝ) • (V * (A * V + A) + A * V) * (s * A * s)).trace, ?_, ?_⟩
   · simp [V, s, hg_star, hP_star, blockDiagPart_eq, hsP.eq, trace_mul_comm P,
       ← ofReal_pow, A, X, trace_mul_comm s, signMatrix_mul_self, ← mul_assoc s s,
@@ -405,6 +401,34 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
     have h_rhs : (2 * ‖X‖ * (‖A‖ * 1 + ‖A‖) + ‖A‖ * (2 * ‖X‖)) * ‖A‖ = 6 * ‖X‖ * ‖A‖ ^ 2 := by
       ring
     linarith [mul_nonneg (norm_nonneg X) (sq_nonneg ‖A‖)]
+
+/-- For `X = g - 1` with `‖X‖ ≤ 1 / 2` and `A = [coordProj p, X]`, the off-block-diagonal part
+`A - blockDiagPart ε A` has norm at most `3 * ‖A‖`, and it agrees with the commutator of
+`coordProj p` with `(1 - lowerMask ε (-l) X) * g * (1 - lowerMask ε l X) - 1` up to an error of
+norm at most `8 * ‖X‖ * ‖A‖`. -/
+private lemma norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) (hg : ‖g - 1‖ ≤ 2⁻¹)
+    (p : n → Prop) [DecidablePred p] (hp : ∀ i j, p i → ¬p j → l i < l j) :
+    let A : Matrix n n ℂ := ⁅coordProj p, g - 1⁆
+    ‖A - blockDiagPart ε A‖ ≤ 3 * ‖A‖ ∧
+      ‖⁅coordProj p, (1 - lowerMask ε (-l) (g - 1)) * g * (1 - lowerMask ε l (g - 1)) - 1⁆ -
+        (A - blockDiagPart ε A)‖ ≤ 8 * ‖g - 1‖ * ‖A‖ := by
+  dsimp only
+  set X : Matrix n n ℂ := g - 1
+  set P : Matrix n n ℂ := coordProj p
+  set A : Matrix n n ℂ := ⁅P, X⁆
+  set A_off : Matrix n n ℂ := A - blockDiagPart ε A
+  let u : Matrix n n ℂ := lowerMask ε (-l) X
+  let v : Matrix n n ℂ := lowerMask ε l X
+  have ⟨hB_mask, hC_mask, h_off⟩ :
+      ⁅P, u⁆ = lowerMask ε (-l) A ∧ ⁅P, v⁆ = lowerMask ε l A ∧ A - ⁅P, u⁆ - ⁅P, v⁆ = A_off := by
+    simp +zetaDelta [← ext_iff, blockDiagPart]
+    grind
+  have hB_le : ‖⁅P, u⁆‖ ≤ ‖A‖ := hB_mask ▸ norm_entryMask_le
+  have hC_le : ‖⁅P, v⁆‖ ≤ ‖A‖ := hC_mask ▸ norm_entryMask_le
+  refine ⟨?_, h_off ▸ norm_lie_one_sub_mul_mul_one_sub_sub_le hg norm_entryMask_le
+    norm_entryMask_le hB_le hC_le⟩
+  rw [← h_off]
+  linarith [norm_sub_le_of_le (norm_sub_le_of_le (le_refl ‖A‖) hB_le) hC_le]
 
 /-- Let `l` have gap `h` and let `X = g - 1` have norm less than `1 / 1000`. There is a matrix `y`
 with `l.dsCoeff g = l.flenstedJensen 1 y` such that, for `k ∈ K = maxCompactU ε` and the diagonal
@@ -446,18 +470,8 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
   have hP_compl : IsStarProjection (1 - P) := hP.one_sub
   have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
   have hPk_nonneg : 0 ≤ ‖⁅P, k⁆‖ := norm_nonneg _
-  have ⟨hB_mask, hC_mask, h_off⟩ :
-      ⁅P, u⁆ = lowerMask ε (-l) A ∧ ⁅P, v⁆ = lowerMask ε l A ∧ A - ⁅P, u⁆ - ⁅P, v⁆ = A_off := by
-    simp +zetaDelta [← ext_iff, blockDiagPart]
-    grind
-  have hB_le : ‖⁅P, u⁆‖ ≤ ‖A‖ := hB_mask ▸ norm_entryMask_le
-  have hC_le : ‖⁅P, v⁆‖ ≤ ‖A‖ := hC_mask ▸ norm_entryMask_le
-  have hA_off_le : ‖A_off‖ ≤ 3 * ‖A‖ := by
-    rw [← h_off]
-    linarith [norm_sub_le_of_le (norm_sub_le_of_le (le_refl ‖A‖) hB_le) hC_le]
-  have h_lie : ‖⁅P, y - 1⁆ - A_off‖ ≤ 8 * ‖X‖ * ‖A‖ :=
-    h_off ▸ norm_lie_one_sub_mul_mul_one_sub_sub_le hX_half norm_entryMask_le norm_entryMask_le
-      hB_le hC_le
+  obtain ⟨hA_off_le, h_lie⟩ : ‖A_off‖ ≤ 3 * ‖A‖ ∧ ‖⁅P, y - 1⁆ - A_off‖ ≤ 8 * ‖X‖ * ‖A‖ :=
+    norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) hX_half p hp
   have hPQ : ‖P - Q‖ ≤ ‖⁅P, k⁆‖ := by
     have hP_star : Pᴴ = P := hP.isSelfAdjoint
     have hkPk : k * ⁅P, k⁆ᴴ = P - Q := by simp [Q, mul_sub, ← mul_assoc, hk', hP_star]

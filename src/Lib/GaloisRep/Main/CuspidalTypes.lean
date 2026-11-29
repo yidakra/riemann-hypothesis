@@ -228,6 +228,43 @@ lemma exists_isCuspidalType (N : ℕ) [NeZero N] :
     have hk_entries : ∀ i j : Fin N, v ((mat k - 1) i j) ≤ .exp (-2) := hk.right
     simpa [expUnit_eq_one_iff] using h_small hk_entries
 
+/-- If an open subgroup `H` of `Gf E n` contains every element of `stdLevel E n` that is trivial at
+the places of `S`, and each `w ∈ S` has `w` or `star w` in `B`, then there are exponents `k w` such
+that every element of `stdLevel E n` lying in `localCongruence n w (k w)` at each `w ∈ B` belongs
+to `H`. Indeed, the compact image of `stdLevel E n ∖ H` in the components at `B` misses `1`, hence
+misses a box of neighbourhoods of `1`. -/
+lemma exists_stdLevel_localCongruence_le [IsCMField E] {H : Subgroup (Gf E n)} (hH : H.IsOpen)
+    {S B : Finset (FinPlace E)} (hS : stdLevel E n ⊓ trivialOn n S ≤ H)
+    (hB : ∀ w ∈ S, w ∈ B ∨ star w ∈ B) :
+    ∃ k : B → ℕ, ∀ g ∈ stdLevel E n,
+      (∀ w : B, g.atPlace w.val ∈ localCongruence n w.val (k w)) → g ∈ H := by
+  let comp (g : Gf E n) (w : B) : GL n (LocField w.val) := g.atPlace w
+  have h_closed : IsClosed (comp '' (stdLevel E n \ H)) :=
+    ((isCompact_stdLevel.diff hH).image
+      (continuous_pi fun w : B ↦ continuous_atPlace w.val)).isClosed
+  -- An integral point that is `1` at every place of `B` is `1` at every place of `S`, since `w`
+  -- or `star w` lies in `B`; so it lies in `stdLevel E n ⊓ trivialOn n S ≤ H`.
+  have h_one : 1 ∉ comp '' (stdLevel E n \ H) := by
+    rintro ⟨g, ⟨hg_int, hg_not⟩, hg_one⟩
+    have hg_B (w : FinPlace E) (hw : w ∈ B) : g.atPlace w = 1 := congrFun hg_one ⟨w, hw⟩
+    refine hg_not (hS ⟨hg_int, ?_⟩)
+    suffices hg_S : ∀ w ∈ S, g.atPlace w = 1 by simpa [trivialOn] using hg_S
+    intro w hw
+    rcases hB w hw with hw_B | hw_star
+    · exact hg_B w hw_B
+    · grind [atPlace_star_eq_one_iff]
+  obtain ⟨t, ht, h_box⟩ : ∃ t : (w : B) → Set (GL n (LocField w.val)),
+      (∀ w : B, IsOpen (t w) ∧ (1 : (w : B) → GL n (LocField w.val)) w ∈ t w) ∧
+      Set.univ.pi t ⊆ (comp '' (stdLevel E n \ H))ᶜ :=
+    isOpen_pi_iff'.mp h_closed.isOpen_compl 1 h_one
+  have h_exists_k (w : B) :
+      ∃ m : ℕ, (localCongruence n w.val m : Set (GL n (LocField w.val))) ⊆ t w :=
+    (eventually_localCongruence_subset ((ht w).1.mem_nhds (ht w).2)).exists
+  choose k hk using h_exists_k
+  refine ⟨k, fun g hg h_near ↦ ?_⟩
+  by_contra hg_not
+  exact h_box (fun w _ ↦ hk w (h_near w)) ⟨g, ⟨hg, hg_not⟩, rfl⟩
+
 /-- Let `H` be an open subgroup of the finite adelic unitary group `Gf E n` that contains every
 element of `stdLevel E n` (the stabiliser of the standard lattice) that is trivial at each place of
 `S`, and suppose each `w ∈ S` has `w` or its conjugate in `B`. Then for every `N : 𝓞 E` there is a
@@ -241,39 +278,9 @@ lemma exists_levelGU_invTransposeGL_le [IsCMField E] {H : Subgroup (Gf E n)} (hH
       N ∣ 𝔑 ∧
       (∀ w : FinPlace E, 𝔑 ∈ w.asIdeal ↔ N ∈ w.asIdeal ∨ w ∈ B) ∧
       ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ H := by
-  -- By compactness there are exponents `k w` such that an integral point lying in
-  -- `localCongruence n w (k w)` at every `w ∈ B` belongs to `H`: the compact image of
-  -- `stdLevel ∖ H` in the components at `B` misses `1`, hence misses a box of neighbourhoods of
-  -- `1`.
-  obtain ⟨k, hk⟩ :
-      ∃ k : B → ℕ, ∀ g ∈ stdLevel E n,
-        (∀ w : B, g.atPlace w.val ∈ localCongruence n w.val (k w)) → g ∈ H := by
-    let comp (g : Gf E n) (w : B) : GL n (LocField w.val) := g.atPlace w
-    have h_closed : IsClosed (comp '' (stdLevel E n \ H)) :=
-      ((isCompact_stdLevel.diff hH).image
-        (continuous_pi fun w : B ↦ continuous_atPlace w.val)).isClosed
-    -- An integral point that is `1` at every place of `B` is `1` at every place of `S`, since `w`
-    -- or `star w` lies in `B`; so it lies in `stdLevel E n ⊓ trivialOn n S ≤ H`.
-    have h_one : 1 ∉ comp '' (stdLevel E n \ H) := by
-      rintro ⟨g, ⟨hg_int, hg_not⟩, hg_one⟩
-      have hg_B (w : FinPlace E) (hw : w ∈ B) : g.atPlace w = 1 := congrFun hg_one ⟨w, hw⟩
-      refine hg_not (hS ⟨hg_int, ?_⟩)
-      suffices hg_S : ∀ w ∈ S, g.atPlace w = 1 by simpa [trivialOn] using hg_S
-      intro w hw
-      rcases hB w hw with hw_B | hw_star
-      · exact hg_B w hw_B
-      · grind [atPlace_star_eq_one_iff]
-    obtain ⟨t, ht, h_box⟩ : ∃ t : (w : B) → Set (GL n (LocField w.val)),
-        (∀ w : B, IsOpen (t w) ∧ (1 : (w : B) → GL n (LocField w.val)) w ∈ t w) ∧
-        Set.univ.pi t ⊆ (comp '' (stdLevel E n \ H))ᶜ :=
-      isOpen_pi_iff'.mp h_closed.isOpen_compl 1 h_one
-    have h_exists_k (w : B) :
-        ∃ m : ℕ, (localCongruence n w.val m : Set (GL n (LocField w.val))) ⊆ t w :=
-      (eventually_localCongruence_subset ((ht w).1.mem_nhds (ht w).2)).exists
-    choose k hk using h_exists_k
-    refine ⟨k, fun g hg h_near ↦ ?_⟩
-    by_contra hg_not
-    exact h_box (fun w _ ↦ hk w (h_near w)) ⟨g, ⟨hg, hg_not⟩, rfl⟩
+  -- Choose exponents `k w` such that an integral point in `localCongruence n w (k w)` at every
+  -- `w ∈ B` belongs to `H`.
+  obtain ⟨k, hk⟩ := exists_stdLevel_localCongruence_le hH hS hB
   -- A positive power of `∏ w ^ (k w + 1)` is principal, generated by `y`; take `𝔑 = N * y`.
   obtain ⟨m, hm, y, hy⟩ :
       ∃ m ≠ 0, ∃ y : 𝓞 E, (∏ w : B, w.val.asIdeal ^ (k w + 1)) ^ m = span {y} :=

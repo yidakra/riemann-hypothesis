@@ -491,11 +491,10 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
   let y : Matrix n n (𝔸 E) := W.adelicCoords Y
   have a_iso : aᴴ * (stdForm E s * a) = 0 := Space.adelicCoords_gram_eq_zero hX
   have y_orth : aᴴ * (stdForm E s * y) = 0 := Space.adelicCoords_gram_eq_zero hb
-  obtain ⟨C, hC, h_cover⟩ : ∃ C : Set (Matrix n n (𝔸 E)), IsCompact C ∧
-      ∀ c : Matrix n n (𝔸 E), ∃ γ ∈ ratMatrices E n n, γ + c ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n n)
+  obtain ⟨C, hC, h_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n n) rfl
   have h_near (c : Matrix n n (𝔸 E)) : ∃ r : Matrix n n E, c - r.map toAdele ∈ C := by
-    obtain ⟨_, ⟨r, rfl⟩, hr⟩ := h_cover c
+    obtain ⟨r, hr⟩ := h_cover c
     exact ⟨-r, by simpa [Matrix.map_neg, add_comm] using hr⟩
   choose r hr using h_near
   -- The compact set is cut out by the image of `C × C` under the parametrisation `φ`.

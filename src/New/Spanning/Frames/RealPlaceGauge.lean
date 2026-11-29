@@ -593,13 +593,6 @@ attribute [local simp] inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volu
 
 open Fock Set ComplexOrder ProbabilityTheory Complex EuclideanSpace Size
 
-/-- The polydisc of radius `r` in `ι → ℂ` has volume `(π r²) ^ card ι`. -/
-lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 ≤ r) :
-    volume (closedBall (0 : ι → ℂ) r) = ENNReal.ofReal ((π * r ^ 2) ^ card ι) := by
-  rw [MeasureTheory.volume_pi_closedBall _ hr, ofReal_pow (by positivity), ofReal_mul pi_pos.le,
-    ofReal_pow hr, ← NNReal.coe_real_pi, ofReal_coe_nnreal, mul_comm]
-  simp only [Complex.volume_closedBall, Finset.prod_const, Finset.card_univ]
-
 /-- If the rank of `C` plus `d` is at most the number of columns of `C`, then some `d` columns of a
 unitary matrix `Q` lie in the kernel of `C`. -/
 lemma exists_unitary_mul_submatrix_eq_zero {m ι : Type} [Fintype m] [Fintype ι] [DecidableEq ι]
@@ -737,7 +730,7 @@ lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m 
       _ ≤ L * (L * L ^ j) ^ 2 := by grw [D.card_le_univ, hL]
   have hB : volume B = ENNReal.ofReal ((π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n)) := by
     have h_compl : card {i : ι // i ∉ D} = 3 * 𝔰.n := by simp [hcard, D_card]
-    rw [volume_closedBall_pi_complex (by positivity), h_compl]
+    rw [New.volume_closedBall_pi_complex (by positivity), h_compl]
   have const_le : 4 * 3 ^ 144 * R * (π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n) ≤
       (L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
     have h3 : 3 ≤ L := by linarith
@@ -858,12 +851,6 @@ lemma RealPlaceSizes.closedBall_subset_image_commonVectors (hF : RealPlaceSizes 
     hF.norm_sq_mulVec_of_fixed _ w (h_fix _ (.inr rfl) _)]
   linarith
 
-/-- A closed disc of radius `R ≥ 0` in `ℂ` has area `π R²`. -/
-lemma volume_closedBall_eq_ofReal_pi_mul_sq {R : ℝ} (hR : 0 ≤ R) :
-    volume (closedBall (0 : ℂ) R) = ENNReal.ofReal (π * R ^ 2) := by
-  rw [Complex.volume_closedBall, ← ENNReal.ofReal_pow hR, ← ofReal_coe_nnreal, NNReal.coe_real_pi,
-    ← ENNReal.ofReal_mul (by positivity), mul_comm]
-
 /-- For `t > 0`, a set `W ⊆ ℂ` that contains the closed disc of radius `√t / 2` about `0` has
 `(volume W)⁻¹` at most `36 / t`. -/
 lemma inv_volume_le_of_closedBall_subset {W : Set ℂ} {t : ℝ} (ht : 0 < t)
@@ -873,7 +860,7 @@ lemma inv_volume_le_of_closedBall_subset {W : Set ℂ} {t : ℝ} (ht : 0 < t)
         rw [div_pow, sq_sqrt ht.le]
         exact ofReal_le_ofReal (by nlinarith [pi_gt_three])
     _ = volume (closedBall (0 : ℂ) (√t / 2)) :=
-        (volume_closedBall_eq_ofReal_pi_mul_sq (by positivity)).symm
+        (New.volume_closedBall_eq_ofReal_pi_mul_sq (by positivity)).symm
     _ ≤ volume W := measure_mono hW
 
 /-- For `t > 0`, a subset of the disc of radius `2 / √t` in `ℂ` has area at most `36 / t`. -/
@@ -881,7 +868,7 @@ lemma volume_le_of_subset_closedBall {W : Set ℂ} {t : ℝ} (ht : 0 < t)
     (hW : W ⊆ closedBall 0 (2 / √t)) : volume W ≤ (ENNReal.ofReal (t / 36))⁻¹ := by
   calc volume W ≤ volume (closedBall (0 : ℂ) (2 / √t)) := measure_mono hW
     _ = ENNReal.ofReal (π * (2 / √t) ^ 2) :=
-        volume_closedBall_eq_ofReal_pi_mul_sq (by positivity)
+        New.volume_closedBall_eq_ofReal_pi_mul_sq (by positivity)
     _ = ENNReal.ofReal (4 * π / t) := by
         rw [div_pow, sq_sqrt ht.le]
         ring_nf
@@ -1250,7 +1237,8 @@ lemma RealPlaceSizes.depth_eq (hF : RealPlaceSizes 𝔰 ρ s b) (a : Fin 𝔰.ϱ
     ext c
     rw [mem_ball_zero_iff, lt_sqrt (norm_nonneg c), lt_div_iff₀ h_pos, mem_ofPred_eq]
   have h_area : volume (ball (0 : ℂ) √(1 / d)) = ENNReal.ofReal (π / d) := by
-    rw [← addHaar_closedBall_eq_addHaar_ball, volume_closedBall_eq_ofReal_pi_mul_sq (sqrt_nonneg _),
+    rw [← addHaar_closedBall_eq_addHaar_ball,
+      New.volume_closedBall_eq_ofReal_pi_mul_sq (sqrt_nonneg _),
       sq_sqrt (by positivity), mul_one_div]
   rw [h_ball, h_area, ← ofReal_inv_of_pos (by positivity), inv_div]
 

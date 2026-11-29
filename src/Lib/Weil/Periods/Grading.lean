@@ -458,6 +458,12 @@ lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [CommRing R] (f : E →+* R
   simp [gradedGram, Matrix.mul_apply, reindex_equiv Y.indexEquiv, apply_ite f, ← Fin.rev_eq_iff,
     stringReversal, Matrix.one_apply]
 
+/-- Row `i` of a graded Gram matrix vanishes outside the column of the dual index
+`Y.stringReversal i`. -/
+lemma gradedGram_apply_eq_zero (M : E) {i k : ι}
+    (hik : Y.stringReversal i ≠ k) : gradedGram Y.indexEquiv M i k = 0 := by
+  simpa [hik] using Y.map_gradedGram_mul_apply (M := M) (RingHom.id E) 1 i k
+
 /-- The entry a of the row vector y J is y(σa) J(σa, a), with σ the dual index
 `New.Grading.stringReversal`. -/
 lemma vecMul_J_apply (y : ι → 𝔸 E) :

@@ -135,17 +135,14 @@ lemma genIndex_det_gram_eq_of_colLattice_eq {B C : Matrix κ (Fin r) (𝔸f E)} 
     (h_eq : colLattice (Ô E) B = colLattice (Ô E) C) :
     genIndex (Bᴴ * B).det = genIndex (Cᴴ * C).det := by
   -- The bases differ by an integral matrix with integral inverse.
-  obtain ⟨l, hl⟩ : ∃ l : Matrix (Fin r) κ (𝔸f E), l * B = 1 := hB
   obtain ⟨U, hU_int, rfl⟩ : ∃ U : Matrix (Fin r) (Fin r) (𝔸f E),
       IsIntMatrix (Ô E) U ∧ B * U = C :=
     exists_isIntMatrix_mul_eq h_eq.ge
   obtain ⟨V, hV_int, hV⟩ : ∃ V : Matrix (Fin r) (Fin r) (𝔸f E),
       IsIntMatrix (Ô E) V ∧ B * U * V = B :=
     exists_isIntMatrix_mul_eq h_eq.le
-  have hUV : U * V = 1 :=
-    calc U * V = l * B * (U * V) := by rw [hl, Matrix.one_mul]
-      _ = l * (B * U * V) := by rw [Matrix.mul_assoc l, Matrix.mul_assoc B]
-      _ = 1 := by rw [hV, hl]
+  have hUV : U * V = 1 := Matrix.mul_left_cancel_of_mulVec_injective hB.injective_mulVec
+    (by simpa only [← Matrix.mul_assoc, Matrix.mul_one] using hV)
   have h_gram : (B * U)ᴴ * (B * U) = Uᴴ * (Bᴴ * B) * U := by
     simp only [conjTranspose_mul, Matrix.mul_assoc]
   rw [h_gram]
@@ -178,6 +175,21 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
   exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
     (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
 
+/-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
+determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
+independent and `a` is invertible. -/
+lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
+    (a : GL (Fin r) (𝔸f E)) :
+    0 < genIndex ((finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val)).det := by
+  have h_gram : (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) =
+      a.valᴴ * finAdeleMatrix (xᴴ * x) * a.val := by
+    simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
+  have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
+    simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
+      (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
+  rw [h_gram, genIndex_det_conj]
+  exact mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2)
+
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
 of `x a`, where `x` has `r` independent columns over `E` and `a` is invertible over `𝔸f E`. Then
@@ -186,14 +198,8 @@ determinant of such a basis, is positive. -/
 lemma IsLatticeOfRank.discriminant_pos {L : Submodule (Ô E) (κ → 𝔸f E)}
     (hL : IsLatticeOfRank r L) : 0 < discriminant r L := by
   obtain ⟨x, a, hx, rfl⟩ := hL
-  have h_gram : (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) =
-      a.valᴴ * finAdeleMatrix (xᴴ * x) * a.val := by
-    simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
-  have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
-    simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
-      (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
-  rw [discriminant_colLattice hx, h_gram, genIndex_det_conj]
-  exact Real.sqrt_pos.2 (mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2))
+  rw [discriminant_colLattice hx]
+  exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hx a)
 
 /-- For an adelic matrix `B` and an invertible adelic matrix `A`, passing from `B` to `B * A`
 multiplies the square root of the generalised index `genIndex` of the Gram determinant by the

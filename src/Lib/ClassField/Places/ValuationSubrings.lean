@@ -149,6 +149,20 @@ lemma isPlaceOver_below {u : FinPlace L} (hu : IsPlaceOver A u) : IsPlaceOver A 
 lemma centerPrime_liesOver (h : IsPlaceOver A v) : (centerPrime Ω A).LiesOver v.asIdeal :=
   ⟨(ext fun x ↦ mem_centerPrime.trans (h x)).symm⟩
 
+/-- A localization with denominators outside `v` maps into every valuation ring above `v`. -/
+lemma algebraMap_mem_of_isLocalization (h : IsPlaceOver A v) {R : Subalgebra (𝓞 K) K}
+    {M : Submonoid (𝓞 K)} [IsLocalization M R] (hM : M ≤ v.asIdeal.primeCompl) (x : R) :
+    algebraMap R Ω x ∈ A := by
+  -- `x * m = c` with `c` in `𝓞 K` and a denominator `m ∈ M`, which is a unit at `A`.
+  obtain ⟨⟨c, m⟩, hx : x * algebraMap (𝓞 K) R m = algebraMap (𝓞 K) R c⟩ := IsLocalization.surj M x
+  have hm_unit : 1 ≤ A.valuation (algebraMap R Ω (algebraMap (𝓞 K) R m)) :=
+    not_lt.mp fun hm_lt ↦ hM m.prop ((h m).mp hm_lt)
+  have h_le : A.valuation (algebraMap R Ω (x * algebraMap (𝓞 K) R m)) ≤ 1 := by
+    rw [A.valuation_le_one_iff, hx]
+    exact Cohomology.algebraMap_ringOfIntegers_mem A c
+  refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
+  rwa [← map_mul, ← map_mul]
+
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
 lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
@@ -158,11 +172,9 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   have h_mem_iff (y : 𝓞 K) :
       y ∈ v.asIdeal ↔ algebraMap K Ω y = 0 ∨ (algebraMap K Ω y)⁻¹ ∉ A :=
     (h y).symm.trans A.mem_nonunits_iff_or
-  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := by
-    -- A denominator `s ∉ v` has its inverse in `A`, so the fraction `a / s` lies in `A`.
-    rintro _ ⟨a, s, hs, rfl⟩
-    have hs_inv : (algebraMap K Ω s)⁻¹ ∈ A := by simp_all [Ideal.primeCompl]
-    simp_all [mul_mem, algebraMap_ringOfIntegers_mem]
+  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := fun x hx ↦
+    h.algebraMap_mem_of_isLocalization (R := Localization.subalgebra.ofField K _
+      v.asIdeal.primeCompl_le_nonZeroDivisors) le_rfl ⟨x, hx⟩
   -- If the pullback were all of `K`, no nonzero integer would be a nonunit of `A`, so `v = 0`.
   have h_ne : A.comap (algebraMap K Ω) ≠ ⊤ := fun h_top ↦ by
     refine v.ne_bot ((Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_)

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.LocalRing.ResidueField.RootCount
 public import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.Algebra.Order.Star.Int
@@ -1118,13 +1119,9 @@ lemma FrobeniusCycle.totalDegree_polyAction_le (T : FrobeniusCycle N W R) (g : G
   have h_linear (x : Fin k × ZMod N) : (T.polyAction g (X x)).IsHomogeneous 1 := by
     rw [polyAction_X]
     exact .sum _ _ 1 fun b _ ↦ isHomogeneous_C_mul_X _ (b, x.2)
-  have h_term (α : Fin k × ZMod N →₀ ℕ) :
-      (T.polyAction g (monomial α (f.coeff α))).IsHomogeneous (1 * α.degree) := by
-    rw [aeval_unique (T.polyAction g)]
-    exact (isHomogeneous_monomial _ rfl).aeval _ h_linear
-  conv_lhs => rw [f.as_sum, map_sum]
-  exact totalDegree_finsetSum_le fun α hα ↦
-    (h_term α).totalDegree_le.trans ((one_mul _).trans_le (le_totalDegree hα))
+  rw [aeval_unique (T.polyAction g)]
+  exact (MvPolynomial.totalDegree_aeval_le f fun x _ ↦ (h_linear x).totalDegree_le).trans_eq
+    (Nat.mul_one _)
 
 /-- For the variable weights `fun x ↦ depth x - T.defectWeight i a a' x / 3`, the weight of `α` is
 `weight depth α` minus a third of `weight (T.defectWeight i a a') α`. -/

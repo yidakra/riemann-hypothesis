@@ -3,6 +3,7 @@ module
 public import New.Congruences.Selmer.GroupRingPresentation
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
 
 /-!
 # Specialization of the finite-level Selmer group ring
@@ -135,6 +136,28 @@ def quotientRowLatticeModLevel (A : Matrix r k O) (a : O) :
   exact ((quotientRowLatticeBaseChange D A a).symm.restrictScalars O).trans
     ((quotTensorEquivQuotSMul Q I).trans ((I • (⊤ : Submodule O Q)).quotEquivOfEqBot hI))
 
+open IsDiscreteValuationRing in
+/-- For a module killed by `a`, its Matlis dual takes values in the copy of `O / a`
+inside `Frac(O) / O`. -/
+private lemma length_dual_quotSpan_of_annihilated [DVR O] {Q : Type*} [AddCommGroup Q] [Module O Q]
+    {a : O} (ha : a ≠ 0) (hkill : ∀ x : Q, a • x = 0) :
+    length O (Q →ₗ[O] QuotSpan a) = length O Q := by
+  let E := FractionRing O ⧸ LinearMap.range (Algebra.linearMap O (FractionRing O))
+  let S := torsionBySet O E (Ideal.span {a})
+  let e : QuotSpan a ≃ₗ[O] S := quotientEquivTorsionBySet (K := FractionRing O) ha
+  let incl : (Q →ₗ[O] S) →ₗ[O] (Q →ₗ[O] E) := LinearMap.llcomp O Q S E S.subtype
+  have hi : Function.Injective incl := fun _ _ h ↦
+    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h x)
+  have hs : Function.Surjective incl := by
+    intro f
+    refine ⟨f.codRestrict S (fun x ↦ ?_), rfl⟩
+    change f x ∈ torsionBySet O E (Ideal.span {a})
+    rw [torsionBySet_span_singleton_eq, mem_torsionBy_iff, ← map_smul, hkill, map_zero]
+  calc
+    _ = length O (Q →ₗ[O] S) := (LinearEquiv.congrRight (M := Q) e).length_eq
+    _ = length O (Q →ₗ[O] E) := (LinearEquiv.ofBijective incl ⟨hi, hs⟩).length_eq
+    _ = length O Q := length_linearMap_fractionRing_quotient (K := FractionRing O) Q
+
 /-- Over a DVR the kernel on `O / a` has the full integral length of the row quotient
 after reduction modulo `a`. -/
 theorem length_matrixKernel_eq_length_reducedRowQuotient [DVR O] (A : Matrix r k O)
@@ -143,8 +166,9 @@ theorem length_matrixKernel_eq_length_reducedRowQuotient [DVR O] (A : Matrix r k
     length O (matrixKernel A D) =
       length O ((k → D) ⧸ rowLattice (A.map (algebraMap O D)) (algebraMap O D a)) := by
   intro D
-  rw [(quotientRowLatticeModLevel A a).length_eq, length_matrixKernel_eq_length_linearMap]
-  apply length_linearMap_quotSpan ha
+  rw [(quotientRowLatticeModLevel A a).length_eq,
+    (matrixKernelEquivHomRowLattice A a D (smul_quot_eq_zero_of_dvd dvd_rfl)).length_eq]
+  apply length_dual_quotSpan_of_annihilated ha
   intro x
   obtain ⟨v, rfl⟩ := (rowLattice A a).mkQ_surjective x
   exact (Submodule.Quotient.mk_eq_zero _).mpr (smul_mem_rowLattice A a v)

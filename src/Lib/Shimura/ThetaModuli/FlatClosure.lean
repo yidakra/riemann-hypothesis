@@ -679,6 +679,33 @@ lemma IsChartPresentation.ker_le_ker_iff {J B : Type} [CommRing B] {A S : Scheme
       simpa [y', hy_coord, ← hom_eval₂, lift_snd, lift_fst] using hu.ofSection_eq h_in f
     simp [mem_ker, ← h_value, mem_ker.1 hf]
 
+/-- Let `A` be reduced, `z : A ⟶ S`, and let `u` present the chart `c` of the pullback of the line
+bundle `N` to the base change of `A` to the local ring of `S` at `p`. Let the complex points `x` be
+dense in `A`, with finitely many images in `S`. Then a polynomial `f` over the local ring lies in
+the kernel of `u` exactly when `u f` vanishes at every lift of a point `x w` to the base change
+that lies in the chart. -/
+lemma IsChartPresentation.mem_ker_iff_forall_lift {J V : Type} {A S : Scheme} [IsReduced A]
+    {N : LineBundle A J} {z : A ⟶ S} {p : S} {c : J}
+    {u : MvPolynomial J (S.presheaf.stalk p) →+*
+      Γ(pullback z (S.fromSpecStalk p), (N.pull (fst z (S.fromSpecStalk p))).opens c)}
+    (hu : IsChartPresentation (N.pull (fst z (S.fromSpecStalk p))) (snd z (S.fromSpecStalk p)) c u)
+    {x : V → (Spec (CommRingCat.of ℂ) ⟶ A)} (h_dense : IsDenseFamily x)
+    (h_finite : (Set.range (x · ≫ z)).Finite) (f : MvPolynomial J (S.presheaf.stalk p)) :
+    f ∈ ker u ↔ ∀ (w : V) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
+      (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z),
+      LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) →
+        ofSection (u f) (CommRingCat.of ℂ) (lift (x w) (Spec.map ψ) hψ.symm) = 0 := by
+  constructor
+  · intro hf w ψ hψ _
+    simp [mem_ker.1 hf]
+  · -- `u f` and `0` agree at the lifts, so they agree at the point `fromSpec` of the chart.
+    intro h_pts
+    have h_at_fromSpec :
+        ofSection (u f) _ (Spec.map (𝟙 _) ≫ hu.isAffineOpen.fromSpec) = 0 :=
+      (isSeparatingFamily_stalk h_dense h_finite p).pointFn_ext (g := 0) (isRegularOn_ofSection _)
+        (by simp [IsRegularOn]) (fun ⟨w, ψ, hψ⟩ ↦ h_pts w ψ hψ) _ _ (landsIn_fromSpec _ _)
+    rwa [ofSection_map_fromSpec] at h_at_fromSpec
+
 /-- Let `A` and `S` be reduced schemes with `z : A ⟶ S`, and let `u` present the chart `c` of the
 pullback of the line bundle `N` to the base change of `A` to the local ring of `S` at `p`. Let the
 complex points `x (a, v)` be dense in `A`, lie over the complex points `ξ a` of `S` (finitely many
@@ -703,21 +730,6 @@ lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : S
           ⨅ v ∈ {v ∈ Set.range (θ a) | v c ≠ 0}, ker (MvPolynomial.eval (v · / v c)) := by
   have h_finite : (Set.range (x · ≫ z)).Finite :=
     (Set.finite_range ξ).subset (Set.range_subset_iff.2 fun w ↦ ⟨w.1, (h_over w).symm⟩)
-  -- The lifts of the `x w` to the base change separate functions.
-  have h_vanish : f ∈ ker u ↔ ∀ (w : ι × W) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
-      (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z),
-      LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) →
-        ofSection (u f) (CommRingCat.of ℂ) (lift (x w) (Spec.map ψ) hψ.symm) = 0 := by
-    constructor
-    · intro hf w ψ hψ _
-      simp [mem_ker.1 hf]
-    · -- `u f` and `0` agree at the lifts, so they agree at the point `fromSpec` of the chart.
-      intro h_pts
-      have h_at_fromSpec :
-          ofSection (u f) _ (Spec.map (𝟙 _) ≫ hu.isAffineOpen.fromSpec) = 0 :=
-        (isSeparatingFamily_stalk h_dense h_finite p).pointFn_ext (g := 0) (isRegularOn_ofSection _)
-          (by simp [IsRegularOn]) (fun ⟨w, ψ, hψ⟩ ↦ h_pts w ψ hψ) _ _ (landsIn_fromSpec _ _)
-      rwa [ofSection_map_fromSpec] at h_at_fromSpec
   -- At a lift of `x w` in the chart, the value of `u f` is `eval (θ · / θ c)` of the image of `f`.
   have h_value (w : ι × W) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
       (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z)
@@ -732,7 +744,8 @@ lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : S
       LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) ↔
         θ w.1 w.2 c ≠ 0 := by
     simp [(h_coords w c).1]
-  rw [h_vanish]
+  -- The lifts of the `x w` to the base change separate functions.
+  rw [hu.mem_ker_iff_forall_lift h_dense h_finite]
   simp only [Submodule.mem_iInf, Set.mem_ofPred_eq, and_imp, Set.forall_mem_range, mem_ker]
   constructor
   · intro h_pts a ψ hψ v hv

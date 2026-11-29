@@ -133,18 +133,8 @@ variable {E : Type*} [Field E] [NumberField E]
 
 /-- The group of finite adelic vectors `x` such that `d i * x i` is integral at every place `w` not
 dividing `q`, for every index `i`. There is no condition at the places dividing `q`. -/
-def weightedTranslations (q : ℕ) (d : ι → 𝔸f E) : AddSubgroup (ι → 𝔸f E) where
-  carrier := {x : ι → 𝔸f E | ∀ (i : ι) (w : FinPlace E), ↑q ∉ w.asIdeal → v ((d i * x i) w) ≤ 1}
-  add_mem' {x y} hx hy i w hw := by
-    simpa only [Pi.add_apply, mul_add, IsDedekindDomain.FiniteAdeleRing.add_apply,
-      IsDedekindDomain.FiniteAdeleRing.mul_apply] using v.map_add_le (hx i w hw) (hy i w hw)
-  zero_mem' := by
-    simp only [IsDedekindDomain.FiniteAdeleRing.mul_apply, map_mul, Set.mem_ofPred_eq,
-      Pi.zero_apply, IsDedekindDomain.FiniteAdeleRing.zero_apply, map_zero, mul_zero, zero_le,
-      implies_true]
-  neg_mem' := by
-    simp only [IsDedekindDomain.FiniteAdeleRing.mul_apply, map_mul, Set.mem_ofPred_eq,
-      Pi.neg_apply, finAdele_neg_apply, Valuation.map_neg, imp_self, implies_true]
+def weightedTranslations (q : ℕ) (d : ι → 𝔸f E) : AddSubgroup (ι → 𝔸f E) :=
+  weightedIntegralBox (fun w ↦ ↑q ∉ w.asIdeal) d
 
 /-- The group of finite adelic vectors `x` indexed by `ι` such that `d * x i` is integral at every
 place `w` not dividing `q`, for every index `i`. -/

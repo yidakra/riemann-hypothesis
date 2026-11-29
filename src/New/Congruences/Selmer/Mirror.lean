@@ -71,6 +71,7 @@ lemma isTameGeneratorFor_conjGal_inv {E : Type} [Field E]
       simp [← map_cyclotomicCharMod_mul, isComplexConj_cmConj.cyclotomicCharMod_eq_neg_one]
     rw [h_back, ← neg_sub, ← map_sub, hδr, h_inv, neg_neg]
 
+/-- The sum of two characters `f`, `f'` of `X` is evaluated pointwise: `(f + f') u = f u + f' u`. -/
 lemma characterModule_add_apply {X : Type*} [AddCommGroup X] (f f' : CharacterModule X) (u : X) :
     (f + f') u = f u + f' u := rfl
 
@@ -97,6 +98,8 @@ contains `H = T.sahGroup` and the inertia groups at auxiliary primes. -/
 def reductionKerInfConj (M N : ℕ) : Subgroup Gal(Ω/E) :=
   (T.reductionKer M N).toSubgroup ⊓ (T.reductionKer M N).toSubgroup.comap conjGal
 
+/-- An element `g` lies in `T.reductionKerInfConj M N` if and only if both `g` and `conjGal g` lie
+in `T.reductionKer M N`. -/
 lemma mem_reductionKerInfConj {g : Gal(Ω/E)} :
     g ∈ T.reductionKerInfConj M N ↔ g ∈ T.reductionKer M N ∧ conjGal g ∈ T.reductionKer M N :=
   Iff.rfl
@@ -107,6 +110,7 @@ conjugation is continuous. -/
 lemma isOpen_reductionKerInfConj : IsOpen (T.reductionKerInfConj M N : Set Gal(Ω/E)) :=
   (T.reductionKer M N).isOpen.inter ((T.reductionKer M N).isOpen.preimage continuous_conjGal)
 
+/-- The group `H = T.sahGroup` is contained in `T.reductionKerInfConj M N`. -/
 lemma sahGroup_le_reductionKerInfConj : T.sahGroup ≤ T.reductionKerInfConj M N := fun _ hh ↦
   T.mem_reductionKerInfConj.2
   ⟨T.mem_reductionKer_of_mem_sahGroup hh,

@@ -196,6 +196,7 @@ deriving instance IsHaarMeasure, IsMulRightInvariant for haarK
 
 /-! ### Products with a block diagonal matrix -/
 
+/-- A block diagonal matrix `x`, an element of `blockDiagAlg ε`, is its own block diagonal part. -/
 @[simp]
 theorem blockDiagPart_of_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
     blockDiagPart ε x = x := by
@@ -221,6 +222,8 @@ theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε
   simp only [blockDiagPart_eq, Matrix.mul_assoc, (mem_blockDiagAlg_iff_commute.mp hx).eq,
     smul_mul_assoc, add_mul]
 
+/-- The inverse `x⁻¹` (`Matrix.inv`) of an element `x` of `blockDiagAlg ε` lies in
+`blockDiagAlg ε`. -/
 @[simp]
 theorem blockDiagAlg.inv_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
     x⁻¹ ∈ blockDiagAlg ε := Matrix.nonsing_inv_mem hx

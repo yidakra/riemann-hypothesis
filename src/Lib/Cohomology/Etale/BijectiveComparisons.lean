@@ -861,6 +861,25 @@ lemma bijectiveUpTo_of_cech_pred (w : p' ≫ u = v ≫ c.functor.whiskerLeft p) 
     freeAb.hom_ext fun _ _ ↦ rfl
   exact (BijectiveUpTo.congr hp hp' (map_pull_eq_pull_map h_comm)).mpr h_range
 
+/-- Let `v : E' ⟶ c.functor ⋙ E`, with `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. If the
+comparison is bijective along the projection of the fibre of `u` over every point `t x`, then it is
+bijective along the projection of the fibre of `v` over every point `x` of `E A`. -/
+private lemma isBijective_snd_fiber_of_isPullback (t : E ⟶ Y)
+    (h_pb : IsPullback v p' (c.functor.whiskerLeft t) u)
+    (h_fibre : ∀ (A : C) (x : E.obj A),
+      c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x))))))
+    (A : C) (x : E A) :
+    c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
+  have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
+    rw [pointMap_comp x t]
+    exact h_fibre A x
+  let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
+  have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
+    isPullback_fiberProd.paste_vert h_pb
+  exact h_fibre_tx.precomp_of_bijective _
+    (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
+    fun B ↦ (Iso.app _ B).toEquiv.bijective
+
 /-- Let `u : Y' ⟶ c.functor ⋙ Y` and `t : E ⟶ Y`, and let `v : E' ⟶ c.functor ⋙ E`, with
 `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. Suppose that for every point `x` of `E A` the
 comparison is bijective in all degrees along the projection to `c.functor ⋙ reprBy A` of the fibre
@@ -877,17 +896,7 @@ lemma isBijective_of_fibers (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whi
   | zero => simp [BijectiveUpTo]
   | succ r ih =>
     -- The fibre of `v` over `x` is the fibre of `u` over `t x`, by pasting of pull-backs.
-    have h_fib (A : C) (x : E A) :
-        c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
-      have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
-        rw [pointMap_comp x t]
-        exact h_fibre A x
-      let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
-      have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
-        isPullback_fiberProd.paste_vert h_pb
-      exact h_fibre_tx.precomp_of_bijective _
-        (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
-        fun B ↦ (Iso.app _ B).toEquiv.bijective
+    have h_fib := isBijective_snd_fiber_of_isPullback t h_pb h_fibre
     let repr (x : E.Elements) : C ⥤ Type 1 := reprBy x.obj
     let fib (x : E.Elements) : C' ⥤ Type 1 := fiberProd v (whiskerLeft _ (pointMap x.val))
     let q : sigma repr ⟶ E := desc fun x ↦ pointMap x.val

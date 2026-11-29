@@ -643,6 +643,38 @@ private lemma sum_echelonRows_indicator_partialCosets_eq (hϖ : v ϖ.val = exp (
       hg ⟨h_basic, fun c a hc ↦ h_cols c a (hc.trans (Nat.lt_succ_self r))⟩
     simp [mul_assoc, h_shift, hn_fix, hg, hg_succ]
 
+/-- For each row `u` over the residue field there is an element `n u` of the pro-`p` Iwahori
+subgroup `proIwahori` whose off-diagonal entries vanish outside row `r`, and whose row `r` reduces
+to `u` modulo the maximal ideal when `u` lies in `echelonRows r`. -/
+private lemma exists_proIwahori_row_eq (r : Fin N) :
+    ∃ n : (Fin N → ResField w) → GL (Fin N) (LocField w), (∀ u, n u ∈ proIwahori) ∧
+      (∀ u ∈ echelonRows r, (n u).val.map residueOrZero r = u) ∧
+      ∀ u, ∀ i ≠ r, ∀ l ≠ i, (n u).val i l = 0 := by
+  classical
+  -- `M u` is the identity matrix with row `r` replaced by representatives of `u` right of `r`.
+  let M (u : Fin N → ResField w) : Matrix (Fin N) (Fin N) (LocField w) :=
+    of fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).val
+  have hM_tri (u : Fin N → ResField w) :
+      (∀ i k : Fin N, k < i → v (M u i k) < 1) ∧ ∀ i : Fin N, v (M u i i - 1) < 1 := by
+    refine ⟨fun i k hk ↦ ?_, fun i ↦ ?_⟩
+    · simp only [M, of_apply, hk.le, true_or, ↓reduceIte, diagonal_apply_ne _ hk.ne',
+        ZeroMemClass.coe_zero, map_zero, _root_.zero_lt_one]
+    · simp only [M, of_apply, le_refl, true_or, ↓reduceIte, diagonal_apply_eq, Pi.one_apply,
+        OneMemClass.coe_one, sub_self, map_zero, _root_.zero_lt_one]
+  have h_lift (u : Fin N → ResField w) : ∃ g ∈ proIwahori, g.val = M u :=
+    exists_proIwahori_coe_eq (M u)
+      (fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).2) (hM_tri u)
+  choose n hn_mem hn_val using h_lift
+  refine ⟨n, hn_mem, fun u hu ↦ ?_, fun u ↦ by simp +contextual [hn_val, M, eq_comm]⟩
+  obtain ⟨h_one, h_zero⟩ := (mem_echelonRows r).mp hu
+  ext i
+  simp only [hn_val, M, Matrix.map_apply, of_apply, residueOrZero_coe]
+  split_ifs with h
+  · rcases lt_or_eq_of_le (h.resolve_right (not_not.mpr rfl)) with hi | rfl
+    · rw [diagonal_apply_ne _ hi.ne', (IsLocalRing.residue _).map_zero, h_zero i hi]
+    · rw [diagonal_apply_eq, Pi.one_apply, (IsLocalRing.residue _).map_one, h_one]
+  · exact (u i).out_eq
+
 /-- The count of hyperplanes. Let `ϖ` be a uniformiser (`v ϖ = exp (-1)`), `q = w.q`, `x` a vector
 fixed by `GL_N(𝒪_w)` (`localIntGL`), and `T r j = partialHecke ρ r j`, the sum of `ρ g` over the
 cosets in `partialCosets r j`. Let `b` be diagonal with `ϖ` at the index `r` (counted from `0`) and
@@ -661,34 +693,10 @@ lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1)) {x 
   -- lattice of `partialCosets r (j + 1)` occurs once for each `u` that kills it modulo `ϖ`: never
   -- if it contains the basis vector `r`, and `q ^ j` times otherwise.
   set b : GL (Fin N) (LocField w) := diagGL (mulSingle r ϖ)
-  -- `M u` is the identity matrix with row `r` replaced by representatives of `u` right of `r`.
-  let M (u : Fin N → ResField w) : Matrix (Fin N) (Fin N) (LocField w) :=
-    of fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).val
-  have hM_tri (u : Fin N → ResField w) :
-      (∀ i k : Fin N, k < i → v (M u i k) < 1) ∧ ∀ i : Fin N, v (M u i i - 1) < 1 := by
-    refine ⟨fun i k hk ↦ ?_, fun i ↦ ?_⟩
-    · simp only [M, of_apply, hk.le, true_or, ↓reduceIte, diagonal_apply_ne _ hk.ne',
-        ZeroMemClass.coe_zero, map_zero, _root_.zero_lt_one]
-    · simp only [M, of_apply, le_refl, true_or, ↓reduceIte, diagonal_apply_eq, Pi.one_apply,
-        OneMemClass.coe_one, sub_self, map_zero, _root_.zero_lt_one]
-  have h_lift (u : Fin N → ResField w) : ∃ g ∈ proIwahori, g.val = M u :=
-    exists_proIwahori_coe_eq (M u)
-      (fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).2) (hM_tri u)
-  choose n hn_mem hn_val using h_lift
-  have hn_row (u : Fin N → ResField w) (hu : u ∈ echelonRows r) :
-      (n u).val.map residueOrZero r = u := by
-    obtain ⟨h_one, h_zero⟩ := (mem_echelonRows r).mp hu
-    ext i
-    simp only [hn_val, M, Matrix.map_apply, of_apply, residueOrZero_coe]
-    split_ifs with h
-    · rcases lt_or_eq_of_le (h.resolve_right (not_not.mpr rfl)) with hi | rfl
-      · rw [diagonal_apply_ne _ hi.ne', (IsLocalRing.residue _).map_zero, h_zero i hi]
-      · rw [diagonal_apply_eq, Pi.one_apply, (IsLocalRing.residue _).map_one, h_one]
-    · exact (u i).out_eq
+  -- `n u ∈ proIwahori` has row `r` congruent to `u` and the other rows of `1`.
+  obtain ⟨n, hn_mem, hn_row, hn_diag⟩ := exists_proIwahori_row_eq (w := w) r
   have hψ_inv (u : Fin N → ResField w) (z : V) : ψ (ρ (n u)⁻¹ z) = ψ z := by
-    have h_diag : ∀ i ≠ r, ∀ l ≠ i, (n u).val i l = 0 := by
-      simp +contextual [hn_val, M, eq_comm]
-    simpa using (hψ (n u) (hn_mem u) h_diag (ρ (n u)⁻¹ z)).symm
+    simpa using (hψ (n u) (hn_mem u) (hn_diag u) (ρ (n u)⁻¹ z)).symm
   -- The coefficient of the coset of `g` on the two sides.
   have h_coeff (g : GL (Fin N) (LocField w)) :
       ∑ u ∈ echelonRows r, (partialCosets (r + 1) j).indicator 1 (((n u)⁻¹ * b)⁻¹ * g) =
