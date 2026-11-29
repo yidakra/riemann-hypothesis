@@ -2,7 +2,6 @@ module
 
 public import New.Congruences.Selmer.LocalBaseChange
 public import New.Congruences.Selmer.TiedPointSpecialization
-public import New.Congruences.Selmer.Line
 
 /-! # Continuous Selmer classes over the quotient imposing the auxiliary ties -/
 
@@ -16,6 +15,16 @@ open Matrix.Module TiedLocal
 open scoped Classical
 
 section Inertia
+
+/-- The action on the lattice of a Selmer datum `T`, reduced modulo `ℓ ^ M`, is trivial on the
+inertia groups above the places outside `S₀`. -/
+lemma SelmerDatum.reduceModPow_eq_one {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E]
+    [EmbeddedNumberField E] [NumberField.IsCMField E] {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)}
+    {n : Type} [Fintype n] [DecidableEq n] {M : ℕ} {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
+    (T : SelmerDatum ℓ S₀ g₀ O n) {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
+    reduceModPow ℓ M T.ρ g = 1 := by
+  obtain ⟨v, hv, hg_v⟩ := hg
+  simp [reduceModPow, T.unramified g ⟨v, fun h_mem ↦ hv (T.subset h_mem), hg_v⟩]
 
 variable {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
   {ℓ N : ℕ} {ι O : Type} [CommRing O]

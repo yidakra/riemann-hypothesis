@@ -3,7 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.FieldTheory.Galois.Profinite
 public import Lib.General.NumberTheory.CoefficientInclusion
-public import New.Congruences.Selmer.AdmissibleSpecialization
+public import New.Congruences.Selmer.TiedLineFitting
 public import New.Congruences.Selmer.Untied
 public import Lib.General.Algebra.BlockFittingBound
 public import Lib.General.NumberTheory.GaussValuation
@@ -26,7 +26,7 @@ datum or system. For a datum this point is taken on the line `X_{𝔮₀} = Y`, 
 is the first prime and the `s_𝔮` are the slopes of the datum at the other primes.
 
 For a datum, `v(P(x))` is bounded by `v(P⁰(y)) + v(P¹(y))` at the point `x` of the line with
-`Y = y`. Here `P⁰` is the restriction to the line of a minor for the tied module that is sharp at
+`Y = y`. Here `P⁰` is an integral Fitting generator for the tied line module of minimum valuation at
 `0`, so that `v(P⁰(0)) ≤ β_T`, the polynomial `P¹` bounds the failure to be tied, and `y` is generic
 for both.
 
@@ -187,17 +187,6 @@ def BoundsSelmer (ℓ : ℕ) {E : Type} [Field E] [EmbeddedNumberField E]
   ∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (e : O →+* O') (x : σ → O'),
     length O' (selmerAtPoint ℓ M h ρ S L e x) ≤ addVal O' (P.eval₂ e x)
 
-/-- The restriction of a polynomial to the line `X_j = a_j Y`. -/
-def restrictToLine {O σ : Type} [CommRing O] (a : σ → O) (P : MvPolynomial σ O) : O[X] :=
-  MvPolynomial.aeval (fun j : σ ↦ Polynomial.C (a j) * Polynomial.X) P
-
-/-- The value at `y` of the restriction of `P` to the line `X_j = a_j Y` is the value of `P` at the
-point `(a_j y)_j`, with coefficients mapped by `e`. -/
-lemma eval₂_restrictToLine {O O' σ : Type} [CommRing O] [CommRing O'] (a : σ → O)
-    (P : MvPolynomial σ O) (e : O →+* O') (y : O') :
-    (restrictToLine a P).eval₂ e y = P.eval₂ e fun j : σ ↦ e (a j) * y := by
-  induction P using MvPolynomial.induction_on <;> simp_all [restrictToLine]
-
 /-- Let `d` attach a Frobenius element `φ_v` to each prime `v`, and let `P¹ = tiePolynomial ρ I d`
 be the product of the polynomials `det ((1 + Y) ρ(g) - 1)` over `g = φ_v` and its conjugate inverse
 `g = φ_v^{-c}` for `v ∈ I`. If `2 n #I ≤ s₀`, where `n` is the rank of `ρ`, then the Gauss valuation
@@ -246,14 +235,6 @@ namespace SelmerDatum
 variable {ι n : Type} [Fintype n] [DecidableEq n] {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)}
   {J : Finset (FinPlace E)} {M N s₀ : ℕ} {P₀ : FinPlace E} {r : ℚ≥0}
 
-/-- The action on the lattice of a Selmer datum `T`, reduced modulo `ℓ ^ M`, is trivial on the
-inertia groups above the places outside `S₀`. -/
-lemma reduceModPow_eq_one {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
-    reduceModPow ℓ M T.ρ g = 1 := by
-  obtain ⟨v, hv, hg_v⟩ := hg
-  simp [reduceModPow, T.unramified g ⟨v, fun h_mem ↦ hv (T.subset h_mem), hg_v⟩]
-
 open scoped Classical in
 /-- Let `J` be a set of tied primes (`IsTiedPrimes`): auxiliary primes with a first prime `P₀ ∈ J`,
 whose Frobenius element `(d P₀).1.frob` lies in `W`, and with Frobenius elements `φ_w`, tame
@@ -287,6 +268,57 @@ lemma length_tiedSelmer_erase_le {O : Type} [CommRing O] [PadicIntegerRing O ℓ
 
 open scoped Classical in
 /-- A sharp integral minor for the untied module on the line generates its reduced Fitting
+ideal. Its value divides the product of the tie polynomial with any univariate polynomial whose
+valuation bounds the tied length at the given parameter. -/
+theorem exists_sharp_line_minor_of_eval_bound
+    {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
+    (T : SelmerDatum ℓ S₀ g₀ O n) {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+    (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0) (i : ι)
+    (hV : ∀ g, V i g → reduceModPow ℓ M T.ρ g = 1) :
+    let lam := fun v : J ↦ (d v).1.character
+    let S := unionWithConj T.places J
+    let L₀ := T.classRelations ∪ tieRelations (J.erase P₀) d i
+    let a := lineDirection P₀ J d i
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial J O)),
+      ∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (e : O →+* O') (y : O')
+        (hnorm : ∀ α : O', y ∣ α - 1 → (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j),
+        let x := fun v : J ↦ e (a v) * y
+        let D := QuotSpan (ℓ ^ M : O')
+        let ev := finiteLevelPolynomialMap O J (ℓ ^ N) ℓ M
+        let ψ := finiteLevelPointMap e x (line_admissible_of_geom_sum (fun v : J ↦ e (a v)) y hnorm)
+        ∃ P ∈ maximalMinors A (ℓ ^ M),
+          BoundsSelmer ℓ M lam T.ρ S T.classRelations P ∧
+          addVal O' (eval₂ e x P) = length O' (selmerAtPoint ℓ M lam T.ρ S T.classRelations e x) ∧
+          TauCeti.fittingIdeal D ((k → D) ⧸ rowLattice ((A.map ev).map ψ) (ℓ ^ M)) 0 =
+            Ideal.span {algebraMap O' D (eval₂ e x P)} ∧
+          ∀ p : O[X], length O' (selmerOnLine ℓ M T.ρ P₀ J d i e y S L₀) ≤
+              addVal O' (p.eval₂ e y) →
+            eval₂ e x P ∣ p.eval₂ e y *
+              (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
+  intro lam S L₀ a
+  have hlam (v : J) : IsLocallyConstant (lam v) :=
+    (hp.isAuxPrimeDataAt v v.property).isLocallyConstant
+  obtain ⟨r, k, _, A, hmin, _⟩ := exists_groupRing_selmerCocycle_presentation
+    hlam (T.isLocallyConstant M) (S := S) (finite_toSet _) T.classRelations
+  refine ⟨r, k, inferInstance, A, fun O' _ _ _ e y hnorm ↦ ?_⟩
+  intro x D ev ψ
+  obtain ⟨P, hP, hval⟩ := (hmin O' e x).1
+  change addVal O' (eval₂ e x P) = _ at hval
+  refine ⟨P, hP, fun O'' _ _ _ f z ↦ (hmin O'' f z).2 (Set.mem_image_of_mem _ hP), hval, ?_, ?_⟩
+  · apply fittingIdeal_row_eq_span_sharp A e x _ hP
+    intro G hG
+    exact addVal_le_iff_dvd.mp (hval.trans_le ((hmin O' e x).2 (Set.mem_image_of_mem _ hG)))
+  · intro p hp_len
+    let Sel (L : Set (Gal(Ω/E) →₀ Matrix n n O)) := selmerAtPoint ℓ M lam T.ρ S L e x
+    have hrel : relLength (Sel T.classRelations) (Sel L₀) ≤
+        addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y) :=
+      hp.relLength_tied_le hN i (fun _ ↦ T.reduceModPow_eq_one) hV e hnorm S T.classRelations
+    rw [← addVal_le_iff_dvd, addVal_mul, hval, add_comm]
+    change length O' (Sel T.classRelations) ≤ _ + addVal O' (p.eval₂ e y)
+    exact length_le_of_relLength_le hrel hp_len
+
+open scoped Classical in
+/-- A sharp integral minor for the untied module on the line generates its reduced Fitting
 ideal. It divides the product in the line argument for every tied polynomial bound. -/
 theorem exists_sharp_line_minor
     {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
@@ -313,26 +345,12 @@ theorem exists_sharp_line_minor
             eval₂ e x P ∣ (restrictToLine a G).eval₂ e y *
               (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
   intro lam S L₀ a
-  have hlam (v : J) : IsLocallyConstant (lam v) :=
-    (hp.isAuxPrimeDataAt v v.property).isLocallyConstant
-  obtain ⟨r, k, _, A, hmin, _⟩ := exists_groupRing_selmerCocycle_presentation
-    hlam (T.isLocallyConstant M) (S := S) (finite_toSet _) T.classRelations
+  obtain ⟨r, k, _, A, hminor⟩ := T.exists_sharp_line_minor_of_eval_bound hp hN i hV
   refine ⟨r, k, inferInstance, A, fun O' _ _ _ e y hnorm ↦ ?_⟩
-  intro x D ev ψ
-  obtain ⟨P, hP, hval⟩ := (hmin O' e x).1
-  change addVal O' (eval₂ e x P) = _ at hval
-  refine ⟨P, hP, fun O'' _ _ _ f z ↦ (hmin O'' f z).2 (Set.mem_image_of_mem _ hP), hval, ?_, ?_⟩
-  · apply fittingIdeal_row_eq_span_sharp A e x _ hP
-    intro G hG
-    exact addVal_le_iff_dvd.mp (hval.trans_le ((hmin O' e x).2 (Set.mem_image_of_mem _ hG)))
-  · intro G hG
-    let Sel (L : Set (Gal(Ω/E) →₀ Matrix n n O)) := selmerAtPoint ℓ M lam T.ρ S L e x
-    have hrel : relLength (Sel T.classRelations) (Sel L₀) ≤
-        addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y) :=
-      hp.relLength_tied_le hN i (fun _ ↦ T.reduceModPow_eq_one) hV e hnorm S T.classRelations
-    rw [← addVal_le_iff_dvd, addVal_mul, eval₂_restrictToLine, hval, add_comm]
-    change length O' (Sel T.classRelations) ≤ _ + addVal O' (eval₂ e x G)
-    exact length_le_of_relLength_le hrel (hG O' e x)
+  obtain ⟨P, hP, hbound, hval, hfit, hdiv⟩ := hminor O' e y hnorm
+  refine ⟨P, hP, hbound, hval, hfit, fun G hG ↦ hdiv (restrictToLine a G) ?_⟩
+  rw [eval₂_restrictToLine]
+  exact hG O' e _
 
 open scoped Classical in
 /-- Let `O` be the ring of integers of a finite extension of `ℚ_ℓ` and `T` a Selmer datum: a lattice
@@ -370,31 +388,22 @@ lemma exists_boundsSelmer_and_eval_dvd {O : Type} [CommRing O] [PadicIntegerRing
               (P.map (f.comp e)) ∣
             (lineBound.map (f.comp e)).eval (f y) *
               ((tiePolynomial T.ρ (J.erase P₀) d).map (f.comp e)).eval (f y) := by
-  let lam (v : J) : Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N)) := (d v).1.character
-  let S : Set (FinPlace E) := unionWithConj T.places J
-  let L₀ : Set (Gal(Ω/E) →₀ Matrix n n O) := T.classRelations ∪ tieRelations (J.erase P₀) d i
-  let a : J → O := lineDirection P₀ J d i
-  have h_lam (v : J) : IsLocallyConstant (lam v) :=
-    (h_primes.isAuxPrimeDataAt v v.property).isLocallyConstant
-  -- A polynomial `G` for the tied module that is sharp at `0`; `P⁰` is its restriction to the line.
-  obtain ⟨G, hG_sharp, hG_bound⟩ : ∃ G : MvPolynomial J O,
-      addVal O (G.eval₂ (.id O) fun _ ↦ 0) =
-        length O (selmerAtPoint ℓ M lam T.ρ S L₀ (.id O) fun _ ↦ 0) ∧
-      BoundsSelmer ℓ M lam T.ρ S L₀ G :=
-    exists_sharp_polynomial h_lam (T.isLocallyConstant M) (finite_toSet _) L₀ (.id O) fun _ ↦ 0
-  obtain ⟨_, _, _, _, hminor⟩ := T.exists_sharp_line_minor h_primes hN₀ i hV
-  refine ⟨restrictToLine a G, ?_, fun O' _ _ _ e f y hf_reflects hy_val ↦ ?_⟩
-  · have h_zero : (restrictToLine a G).coeff 0 = G.eval₂ (.id O) fun _ ↦ 0 := by
-      simpa using eval₂_restrictToLine a G (.id O) 0
-    rwa [h_zero, hG_sharp, selmerAtPoint_zero]
+  obtain ⟨_, _, _, _, G, _, hmin, _, _⟩ :=
+    T.exists_univariate_module_length_selmerOnLine h_primes hV
+  obtain ⟨p, hp, hzero⟩ := (hmin O (.id O) 0).1
+  obtain ⟨_, _, _, _, hminor⟩ := T.exists_sharp_line_minor_of_eval_bound h_primes hN₀ i hV
+  refine ⟨p, ?_, fun O' _ _ _ e f y hf_reflects hy_val ↦ ?_⟩
+  · change addVal O (p.eval₂ (.id O) 0) = _ at hzero
+    rw [Polynomial.eval₂_at_zero, RingHom.id_apply, selmerOnLine_zero] at hzero
+    exact hzero.trans_le h_tied
   have h_norm (α : O') (hα : y ∣ α - 1) : (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j :=
     pow_dvd_geom_sum f hf_reflects hr hN (hy_val.trans (dvd_iff_ellVal_le.1 (map_dvd f hα)))
   obtain ⟨P, _, hP_bound, _, _, hdiv⟩ := hminor O' e y h_norm
-  have h_dvd := hdiv G hG_bound
+  have h_dvd := hdiv p ((hmin O' e y).2 (Set.mem_image_of_mem _ hp))
   -- The claim is the image of `h_dvd` under `f`.
   refine ⟨P, hP_bound, ?_⟩
   simpa only [map_mul, Polynomial.hom_eval₂, MvPolynomial.eval₂_comp_left, Polynomial.eval_map,
-    MvPolynomial.eval_map, Function.comp_def, RingHom.comp_apply, a] using map_dvd f h_dvd
+    MvPolynomial.eval_map, Function.comp_def, RingHom.comp_apply] using map_dvd f h_dvd
 
 /-- Let `P` bound, at all points `x`, the length of the Selmer module `Sel(x)` modulo `ℓ ^ M` of the
 twist of `T` at `x`, unramified outside `S ∪ J ∪ J̄` and with the relations `T.classRelations`

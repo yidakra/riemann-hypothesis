@@ -146,6 +146,21 @@ end GroupRing
 
 end New.Selmer.SelmerLine
 
+namespace New.Selmer
+
+/-- The restriction of a polynomial to the line `X_j = a_j Y`. -/
+def restrictToLine {O σ : Type} [CommRing O] (a : σ → O) (P : MvPolynomial σ O) : Polynomial O :=
+  SelmerLine.substitute a P
+
+/-- The value at `y` of the restriction of `P` to the line `X_j = a_j Y` is the value of `P` at the
+point `(a_j y)_j`, with coefficients mapped by `e`. -/
+lemma eval₂_restrictToLine {O O' σ : Type} [CommRing O] [CommRing O'] (a : σ → O)
+    (P : MvPolynomial σ O) (e : O →+* O') (y : O') :
+    (restrictToLine a P).eval₂ e y = P.eval₂ e fun j : σ ↦ e (a j) * y := by
+  induction P using MvPolynomial.induction_on <;> simp_all [restrictToLine, SelmerLine.substitute]
+
+end New.Selmer
+
 namespace New.Selmer.TiedLocal
 
 open SelmerLine
