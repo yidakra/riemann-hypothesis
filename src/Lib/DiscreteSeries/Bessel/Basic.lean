@@ -450,6 +450,11 @@ def unipotentOf (q : 𝔰.UnipotentParams) : 𝔰.G₁ :=
 the other basis vectors. -/
 abbrev embedH (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : (𝔰.middleGram (1 : ℂ)).G := (toBesselH 𝔰 1 h : 𝔰.G₁)
 
+variable (𝔰) in
+/-- For `h` in `U(κ)`, the image `embedH h` lies in `besselS`. -/
+lemma _root_.New.Shape.embedH_mem_besselS (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : embedH h ∈ besselS :=
+  mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem h)
+
 /-- Left multiplication by `embedH h`, the unitary matrix that acts by h on the span of the `x_i`
 and fixes the other basis vectors, preserves the L² operator norm. -/
 lemma norm_embedH_mul {u : 𝔰.G₁} (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :

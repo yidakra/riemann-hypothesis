@@ -142,6 +142,7 @@ lemma _root_.IsPrimitiveRoot.map_of_neZero_natCast {R S : Type*} [CommRing R] [I
     simpa [map_sum, map_pow, d, pow_orderOf_eq_one] using h_sum
   exact NeZero.ne (N : S) (by rw [← Nat.div_mul_cancel h_dvd, Nat.cast_mul, h_zero, zero_mul])
 
+/-- An `N`-th root of unity `x` in `Ω` with `A.valuation (x - 1) < A.valuation N` is `1`. -/
 private lemma root_eq_one_of_val_sub_lt {x : Ω} (hx : x ^ N = 1)
     (h_val_lt : A.valuation (x - 1) < A.valuation N) : x = 1 := by
   -- The binomial expansion of x ^ (N + 1) gives N * (x - 1) = -(x - 1)^2 * b.
@@ -387,6 +388,7 @@ def rootPowHom :
     -- the powers of a primitive root are all the `N`-th roots of unity
     by simpa [intCast_surjective.exists, SetLike.ext_iff] using! hζ.zpowers_eq⟩
 
+/-- The value of `rootPowHom Ω N` at `1` is a primitive `N`-th root of unity. -/
 lemma isPrimitiveRoot_rootPowHom_one : IsPrimitiveRoot ((rootPowHom Ω N).val 1).toMul N := by
   obtain ⟨h_inj, -⟩ := (rootPowHom Ω N).property
   exact IsPrimitiveRoot.iff_orderOf.mpr ((addOrderOf_injective _ h_inj 1).trans (by simp))

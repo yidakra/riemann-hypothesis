@@ -483,24 +483,14 @@ open Matrix Polynomial New GaloisRep Period Variety Finset Module IsLocalization
 
 open scoped NumberField
 
-/-- If `R` is the localization of `𝓞 E` at a set `M` of denominators prime to `w`, then `R` is
-integral at every place `A` of `Ω` above `w`. -/
-lemma New.Variety.algebraMap_mem_of_isLocalization {E : Type} [Field E]
-    [Algebra E Ω] {R : Subalgebra (𝓞 E) E} {M : Submonoid (𝓞 E)} [IsLocalization M R]
-    {w : FinPlace E} (hM : M ≤ w.asIdeal.primeCompl) {A : ClosurePlace} (hA : IsPlaceOver A w)
-    (x : R) :
-    algebraMap (CommRingCat.of R) Ω x ∈ A := by
-  -- `x * m = c` with `c` in `𝓞 E` and a denominator `m ∈ M`, which is a unit at `A`
-  obtain ⟨⟨c, m⟩, hx : x * algebraMap (𝓞 E) R m = algebraMap (𝓞 E) R c⟩ := surj M x
-  have hm_unit : 1 ≤ A.valuation (algebraMap R Ω (algebraMap (𝓞 E) R m)) :=
-    not_lt.mp fun hm_lt ↦ hM m.prop ((hA m).mp hm_lt)
-  have h_le : A.valuation (algebraMap R Ω (x * algebraMap (𝓞 E) R m)) ≤ 1 := by
-    rw [A.valuation_le_one_iff, hx]
-    exact Cohomology.algebraMap_ringOfIntegers_mem A c
-  refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
-  rwa [← map_mul, ← map_mul]
-
 attribute [local instance] Model.smooth Model.proper Model.projective
+
+/-- The smooth proper base of the model is charted over every noetherian base algebra. -/
+@[local instance] private theorem modelBaseIsCharted {E : Type} [Field E] [CMBase E]
+    {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
+    (X : Model (Fin a) d₀ 𝔑 ν R) {k : Type} [CommRing k] [IsNoetherianRing k]
+    [Algebra (CommRingCat.of R) k] : IsCharted X.base k :=
+  ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
 
 /-- Let `X` be a Kuga–Sato tower over `R` with base `Z`, at a neat level (`hN`), with `R` mapping
 into `A` (`hR`). Let `T n` act on `V^n(Z)`, `n ≤ 2 * X.dimension`. Assume (`hT_word`) that for each
@@ -538,7 +528,6 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
     IsNullHecke ν h (b * ∑ L ∈ c.support, ε.symm (c L) • (L.map tauHecke).prod) := by
   have W_reduced := X.isReduced
   have W_smooth i := (X.covering i).smoothOfRelativeDimension_baseChange X.dimension
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- `ε` as the embedding of `ℂ` into the algebraic closure of `ℚ_[ℓ]`, for instance search
   let emb : EmbeddedInQpBar ℓ ℂ := { ε.toRingHom.toAlgebra with }
   -- By the Lefschetz formula it suffices to kill `∑_g (b c(τ))_g λ_h (u_g^* m_α^* x)` for
@@ -608,7 +597,6 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
     (h_crys : ∀ [PadicPlaceEmbedding E A ℓ] (n : ℕ),
       IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n)) :
     JumpsRelAt r A OccursIn (fun τ : E →+* ℂ ↦ if algebraMap E ℂ = τ then J else 0) := by
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   intro place γ s hs u hu h_jump
   -- Jumps. If `h` were no jump, some polynomial `c` with `c(θ) = 1` would have `c(T)` killing all
   -- vectors of weight `h`; then every `b * c(τ)` is `h`-null, against `OccursInWeight`.
@@ -671,7 +659,6 @@ lemma New.Variety.Model.aeval_heckePoly_eq_zero_of_isEigenQuotient {E : Type} [F
     Polynomial.aeval (r s : Matrix (Fin N) (Fin N) (PadicAlgCl ℓ))
       (heckePoly w.val.val.q a fun j : ℕ ↦ ιℓ (θ w j)) = 0 := by
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   obtain ⟨hF_gal, hF_span, hF_hecke, -⟩ := h_eig
   -- the residue characteristic `t` with `N w = t ^ f`, and the congruence relation above `A`
   obtain ⟨t, f, -, ht_mem, ht_prime, hq⟩ := w.val.val.asIdeal.exists_prime_and_absNorm_eq_pow
@@ -749,8 +736,6 @@ lemma New.Variety.Model.isKilledBy_heckePoly_of_isEigenQuotient {E : Type} [Fiel
   have W_reduced := X.isReduced
   have W_smooth i := (X.covering i).smoothOfRelativeDimension_baseChange X.dimension
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   have W_charted i : IsCharted (X.cover i) Ω :=
     ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- the congruence relation above `A`
@@ -798,8 +783,6 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
   -- largest quotient of their sum on which `T` acts by `ιℓ ∘ θ`. Each local clause except the
   -- jumps, which come from `OccursInWeight`, is known for `V^n(Z)` and passes to this quotient.
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- pull-back along the leg `u₁ = X.leg i ⟦1⟧` is injective with image containing the invariants
   choose h_inj h_descent using fun n i ↦ transfer (X.covering i) ℓ n
   replace h_inj : ∀ (n : ℕ) (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E (Fin a))),
@@ -834,7 +817,7 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
   -- Eichler–Shimura away from `ℓ` and at `ℓ`
   refine ⟨⟨r⟩, hr, fun w A hA ↦ ?_⟩
   have hR (x : CommRingCat.of R) : algebraMap (CommRingCat.of R) Ω x ∈ A :=
-    algebraMap_mem_of_isLocalization (hM _ w.prop) hA x
+    hA.algebraMap_mem_of_isLocalization (hM _ w.prop) x
   -- `isCrystalline_and_linearFrob_rel` for the empty relation: the cohomology is crystalline
   have h_crys [PadicPlaceEmbedding E A ℓ] (n : ℕ) :
       IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n) :=

@@ -176,17 +176,8 @@ equals `taylorAtZero P.cmCurve.translatedY ^ e * taylorAtZero P.cmCurve.θ ^ c`.
 private lemma taylorAtZero_monomialSection_eq {P : Parameters} {c e : ℕ} (hce : e * 3 ≤ c) :
     taylorAtZero (P.cmCurve.monomialSection (c - e * 3, 0, e)) =
       taylorAtZero P.cmCurve.translatedY ^ e * taylorAtZero P.cmCurve.θ ^ c := by
-  have hθ : AnalyticAt ℂ P.cmCurve.θ 0 := P.cmCurve.differentiable_theta.analyticAt 0
-  have h_eq : ∀ z : ℂ, z + P.cmCurve.t ∉ P.cmCurve.Λ →
-      P.cmCurve.monomialSection (c - e * 3, 0, e) z =
-        P.cmCurve.θ z ^ c * P.cmCurve.translatedY z ^ e := by
-    intro z hz
-    rw [P.cmCurve.monomialSection_eq (c - e * 3, 0, e) z hz]
-    dsimp only [monomialDeg]
-    rw [zero_mul, add_zero, Nat.sub_add_cancel hce, pow_zero, one_mul]
-  rw [P.cmCurve.taylorAtZero_congr h_eq,
-    taylorAtZero_mul (hθ.fun_pow _) (P.cmCurve.analyticAt_translatedY_zero.fun_pow _),
-    taylorAtZero_pow hθ, taylorAtZero_pow P.cmCurve.analyticAt_translatedY_zero, mul_comm]
+  rw [P.cmCurve.taylorAtZero_monomialSection_eq]
+  simp [monomialDeg, Nat.sub_add_cancel hce, mul_comm]
 
 /-- For a resolution product `F` on `D.twelveSpace` at scale `P.cmPeriod / conj ↑D.piMBar`,
 evaluating `D.twelveTaylor F` cancels the scaling factors to `P.periodFactor D.towerExp` and

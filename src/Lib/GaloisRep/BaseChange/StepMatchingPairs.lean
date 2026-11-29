@@ -195,10 +195,7 @@ lemma heckeSplit_comp_baseChangeGf (hu : u.IsSplit) (hw : (u.below E).IsSplit)
   -- Transport the Hecke operator along `φ : GL n (E_w) → GL n (E'_u)`, `w` the place below `u`.
   -- It is onto since `E_w → E'_u` is, and the preimage of `localIntGL n u` is `localIntGL n w`.
   let φ : GL n (LocField (u.below E)) →* GL n (LocField u) := GeneralLinearGroup.map (locMap _ rfl)
-  have h_right_inv (g : GL n (LocField u)) (k : localIntGL n u) :
-      (basicDoubleCoset n u j).indicator (1 : GL n (LocField u) → ℂ) (g * k) =
-        (basicDoubleCoset n u j).indicator 1 g := by
-    simp
+  have h_right_inv := indicator_basicDoubleCoset_mul (A := ℂ) (n := n) (w := u) j
   have h_finite : HasFiniteCosets (localIntGL n (u.below E))
       ((basicDoubleCoset n (u.below E) j).indicator (1 : GL n (LocField (u.below E)) → ℂ)) := by
     simp

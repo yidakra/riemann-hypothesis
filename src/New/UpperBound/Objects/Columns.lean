@@ -605,12 +605,14 @@ variable {P : Parameters} (D : Data P) (j : ℕ) {w : FinPlace D.E}
 
 /-! ### The primes dividing `π` -/
 
+/-- The integer `D.piN` of E is nonzero. -/
 @[simp] lemma piN_ne_zero : D.piN ≠ 0 := by grind [piN_mul_star, NeZero.natCast_ne]
 
 /-- The finite set of primes w of E dividing π = `D.piN`, the integer of E with π π̄ = N. -/
 def piNPlaces : Finset (FinPlace D.E) :=
   (finite_factors (span_singleton_eq_bot.ne.mpr D.piN_ne_zero)).toFinset
 
+/-- A finite place `w` lies in `D.piNPlaces` if and only if `D.piN` lies in the ideal of `w`. -/
 lemma mem_piNPlaces : w ∈ D.piNPlaces ↔ D.piN ∈ w.asIdeal := by simp [piNPlaces]
 
 /-- Of a place `w` above the prime `D.N` and its conjugate `star w`, exactly one lies in
@@ -655,6 +657,7 @@ def levelX : Subgroup (Gf D.E (D.X j)) :=
     (congruenceGL (Ô D.E ∙ algebraMap (NumberField.RingOfIntegers D.E) (𝔸f D.E) D.piN)
         Sum.inr).subgroupOf (U 1)
 
+/-- The principal level of `D.X j` at `D.piM * D.piN` is contained in `D.levelX j`. -/
 lemma principalLevel_le_levelX : principalLevel (D.X j) (D.piM * D.piN) ≤ D.levelX j := by
   -- Level `piM * π` lies in level `piM` and in level `π`; the latter constrains every row.
   intro g hg
@@ -673,9 +676,11 @@ def lastIndexEquiv : D.Y D.m ≃ D.InitIndex D.m :=
     simp only [BlockIndex.card, card_sum, Fintype.card_fin, card_unique]
     grind [ϱ, n]
 
+/-- The index set `D.X j` has `D.n j` elements. -/
 lemma card_X : card (D.X j) = D.n j := by
   simpa using Nat.sub_add_cancel (by grind [n] : 1 ≤ D.n j)
 
+/-- The index set `D.Y D.m` has `D.n D.m - 1` elements. -/
 lemma card_Y_m : card (D.Y D.m) = D.n D.m - 1 :=
   (card_congr D.lastIndexEquiv).trans (Fintype.card_fin _)
 
@@ -764,6 +769,7 @@ lemma exists_isBranchingMap :
 def branching : Matrix (WeylIndex (D.Y D.m) D.columnsY) (WeylIndex (D.X D.m) D.columnCount) ℤ :=
   D.exists_isBranchingMap.choose
 
+/-- The matrix `D.branching` is a branching map. -/
 lemma isBranchingMap_branching : D.IsBranchingMap D.branching :=
   D.exists_isBranchingMap.choose_spec
 

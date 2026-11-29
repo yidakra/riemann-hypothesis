@@ -5,6 +5,7 @@ import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.Adelic.TraceFormula.TestFunction
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 
 /-!
@@ -86,23 +87,21 @@ lemma TestFunction.integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : 
     (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] : Integrable f.val μ :=
   (isLocallyConstant f).continuous.integrable_of_hasCompactSupport (hasCompactSupport f)
 
-variable [T2Space Y] [T2Space Z]
-
 /-- The product `(y, z) ↦ a y * b z` of two test functions. -/
 def TestFunction.tensor (a : TestFunction Y) (b : TestFunction Z) : TestFunction (Y × Z) :=
   ⟨fun p : Y × Z ↦ a.val p.1 * b.val p.2,
     ((isLocallyConstant a).comp_continuous continuous_fst).mul
       ((isLocallyConstant b).comp_continuous continuous_snd),
-    HasCompactSupport.intro ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact)
-      fun p hp ↦ by
-      rcases not_and_or.1 hp with ha | hb
-      · rw [image_eq_zero_of_notMem_tsupport ha, zero_mul]
-      · rw [image_eq_zero_of_notMem_tsupport hb, mul_zero],
+    ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact).of_isClosed_subset
+      (isClosed_tsupport _) (by
+        simpa only [smul_eq_mul, mul_comm] using TauCeti.tsupport_snd_smul_fst_subset b.val a.val),
     subset_univ _⟩
 
 /-- The product of the test functions `a` and `b` takes the value `a y * b z` at `(y, z)`. -/
 lemma TestFunction.tensor_apply (a : TestFunction Y) (b : TestFunction Z) (y : Y) (z : Z) :
     (tensor a b).val (y, z) = a.val y * b.val z := rfl
+
+variable [T2Space Y] [T2Space Z]
 
 /-- The test function `z ↦ Ψ (y, z)`. -/
 def TestFunction.partialApply (Ψ : TestFunction (Y × Z)) (y : Y) : TestFunction Z :=

@@ -195,6 +195,31 @@ lemma abelianLift_artinAt_eq_toHom_iff_of_tame {ξ : QZChar Gal(Ω/ℚ)} {v : Fi
         rw [(toHom ξ).eq_iff, ← ker, hξ, ← MonoidHom.eq_iff]
     _ ↔ k = (cyclotomicCharMod Ω v.q g).val := by rw [Units.ext_iff, h_cyc]
 
+/-- Let `q` be a uniformiser at the place `placeOver v` of `Ω` over the place `v` of `ℚ` at the
+prime `q`. Then there are a primitive `q`-th root of unity `ζ` with `ζ - 1` in the maximal ideal and
+a unit `η` such that `(ζ - 1) * η` is a `(q - 1)`-th root of `q`. -/
+private lemma exists_zeta_sub_one_mul_pow_eq {v : FinPlace ℚ} [Fact v.q.Prime]
+    (h_unif : IsUniformizer (placeOver v) (v.q : ℚ)) :
+    ∃ ζ η : Ω, IsPrimitiveRoot ζ v.q ∧ (placeOver v).valuation (ζ - 1) < 1 ∧
+      (placeOver v).valuation η = 1 ∧ ((ζ - 1) * η) ^ (v.q - 1) = algebraMap ℚ Ω v.q := by
+  -- At `A` one has `(ζ - 1) ^ (q - 1) * ε = q` with a unit `ε`; let `η` be a `(q - 1)`-th root
+  -- of `ε`.
+  let A : ClosurePlace := placeOver v
+  have h_pos : 0 < v.q - 1 := tsub_pos_of_lt (Fact.out : v.q.Prime).one_lt
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ v.q := HasEnoughRootsOfUnity.prim
+  obtain ⟨ε, hε⟩ : ∃ ε : Aˣ, (ζ - 1) ^ (v.q - 1) * ε = v.q := by
+    have h_lift_eq : algebraMap (𝓞 Ω) Ω hζ.toInteger = ζ := hζ.coe_toInteger
+    simpa [Associated, Subtype.ext_iff, h_lift_eq] using
+      (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
+      ((algebraMap (𝓞 Ω) Ω).codRestrict A (algebraMap_ringOfIntegers_mem A))
+  obtain ⟨η, hη⟩ : ∃ η : Ω, η ^ (v.q - 1) = ε := exists_pow_nat_eq (ε : Ω) h_pos
+  have hη_unit : A.valuation η = 1 := by simpa [h_pos.ne', ← hη] using A.valuation_unit ε
+  have h_root : ((ζ - 1) * η) ^ (v.q - 1) = algebraMap ℚ Ω v.q := by simp [mul_pow, hη, hε]
+  have hζ_cong : A.valuation (ζ - 1) < 1 := by
+    simpa [← hε, pow_lt_one_iff h_pos.ne'] using
+      (mod_cast h_unif.valuationVia_lt_one : A.valuation v.q < 1)
+  exact ⟨ζ, η, hζ, hζ_cong, hη_unit, h_root⟩
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
 private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
@@ -214,23 +239,10 @@ private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq 
   let F : ℚˣ →* Multiplicative QZ := (abelianLift ξ).comp ((artinMap _).comp principalIdele)
   let Floc (w : FinPlace ℚ) (x : ℚˣ) : Multiplicative QZ :=
     abelianLift ξ (artinAt _ w (ideleAt w (principalIdele x)))
-  -- From here on `q` is `v.q`. At a place `A` over `v` one has `(ζ - 1) ^ (q - 1) * ε = q` with a
-  -- unit `ε`. For a `(q - 1)`-th root `η` of `ε`, `(ζ - 1) * η` is a `(q - 1)`-th root of `q`.
-  let A : ClosurePlace := placeOver v
-  have h_unif : IsUniformizer A (v.q : ℚ) := (h_over v).isUniformizer_iff.mpr hq_val
-  have h_pos : 0 < v.q - 1 := tsub_pos_of_lt P.out.one_lt
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ v.q := HasEnoughRootsOfUnity.prim
-  obtain ⟨ε, hε⟩ : ∃ ε : Aˣ, (ζ - 1) ^ (v.q - 1) * ε = v.q := by
-    have h_lift_eq : algebraMap (𝓞 Ω) Ω hζ.toInteger = ζ := hζ.coe_toInteger
-    simpa [Associated, Subtype.ext_iff, h_lift_eq] using
-      (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
-      ((algebraMap (𝓞 Ω) Ω).codRestrict A (algebraMap_ringOfIntegers_mem A))
-  obtain ⟨η, hη⟩ : ∃ η : Ω, η ^ (v.q - 1) = ε := exists_pow_nat_eq (ε : Ω) h_pos
-  have hη_unit : A.valuation η = 1 := by simpa [h_pos.ne', ← hη] using A.valuation_unit ε
-  have h_root : ((ζ - 1) * η) ^ (v.q - 1) = algebraMap ℚ Ω v.q := by simp [mul_pow, hη, hε]
-  have hζ_cong : A.valuation (ζ - 1) < 1 := by
-    simpa [← hε, pow_lt_one_iff h_pos.ne'] using
-      (mod_cast h_unif.valuationVia_lt_one : A.valuation v.q < 1)
+  -- From here on `q` is `v.q`. At the place over `v`, `(ζ - 1) * η` is a `(q - 1)`-th root of `q`
+  -- for a primitive `q`-th root of unity `ζ` and a unit `η` (`exists_zeta_sub_one_mul_pow_eq`).
+  have h_unif : IsUniformizer (placeOver v) (v.q : ℚ) := (h_over v).isUniformizer_iff.mpr hq_val
+  obtain ⟨ζ, η, hζ, hζ_cong, hη_unit, h_root⟩ := exists_zeta_sub_one_mul_pow_eq h_unif
   -- The symbol at `v` of an integer `k` that is a unit at `v` acts on `ζ` as the power `k`.
   have h_tame (k : ℤ) (g : Gal(Ω/ℚ)) (x : ℚˣ) (hu : v.valuation ℚ x = 1) (hx : x.val = k) :
       Floc v x = toHom ξ g ↔ k = (cyclotomicCharMod Ω v.q g).val :=

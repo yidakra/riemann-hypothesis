@@ -115,6 +115,7 @@ def New.HasWeightNormSqLeIf (p : Prop) (κ : Φ → ℕ → ℕ) (F : MatrixPoly
     Prop :=
   ∃ ξ : WeylIndex n κ → ℂ, toPoly (fun _ : Φ ↦ n) κ ξ = F ∧ (p → weylNormSq ξ ≤ b)
 
+omit [DecidableEq n] in
 /-- `F` has weight `κ` and, under `p`, squared norm at most `b` exactly when it has weight `κ` and
 squared norm at most some `c` with `c ≤ b` under `p`. -/
 lemma New.hasWeightNormSqLeIf_iff {p : Prop} {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ _ : Φ, n) ℂ}

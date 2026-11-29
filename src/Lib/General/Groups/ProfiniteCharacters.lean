@@ -74,9 +74,8 @@ lemma Continuous.of_isOpen_ker (f : G →* H) (h_open : f.ker.IsOpen) : Continuo
 namespace New.QZ
 
 /-- Every element of `ℚ/ℤ` has finite order. -/
-lemma isAddTorsion : IsAddTorsion QZ := by
-  rintro ⟨x⟩
-  exact isOfFinAddOrder_iff_exists_rat_eq_div.2 ⟨x, by simp⟩
+lemma isAddTorsion : IsAddTorsion QZ :=
+  AddCircle.isAddTorsion_rat (p := (1 : ℚ))
 
 /-- Every element of `ℚ/ℤ` is the class of a rational number. -/
 lemma mk_surjective : Surjective mk := mk'_surjective (AddSubgroup.zmultiples 1)

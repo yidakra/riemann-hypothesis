@@ -92,6 +92,10 @@ def cellPoint (B : CommAlg OC) {I : Type} [n : Nonempty I] {W : I → Type} [∀
   fst := { Index := I, Cell := W, structureMap := (RingHom.pi y).comp (algebraMap OC B) }
   snd := ⟨ofHom { toRingHom := RingHom.pi y, commutes' := fun _ ↦ rfl }⟩
 
+/-- The untilt of `pFlat`, the zeroth Witt coefficient of `ξ`, divides `p` in `O_C`. -/
+lemma pFlat_untilt_dvd_p : pFlat.untilt ∣ (p : OC) :=
+  (TauCeti.Perfectoid.IsIntegralPerfectoid.associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
+
 namespace PadicTest
 
 /-- The product ring of a p-adic test c is a test ring: reduced, absolutely integrally closed,
@@ -127,7 +131,6 @@ lemma dvd_of_untilt_dvd {x y : c.TiltRing} (h : x.untilt ∣ y.untilt) : x ∣ y
     PreTilt.untilt_natural (Pi.evalRingHom c.Cell i) z
   simpa [h_comp] using pi_dvd_iff.mp h i
 
-open TauCeti.Perfectoid.IsIntegralPerfectoid in
 /-- The tilt of a p-adic test c is a perfect O^♭-algebra without `pFlat`-torsion, in the sense of
 `New.Variety.IsPerfectTorsionFree`. -/
 lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
@@ -136,7 +139,7 @@ lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
   change IsPerfectTorsionFree (.of _ c.TiltRing)
   refine ⟨inferInstance, .of_right_eq_zero_of_smul fun y hy ↦ ?_⟩
   obtain ⟨e, he⟩ : ∃ e : OC, (p : OC) = e * xi.constantCoeff.untilt :=
-    exists_eq_mul_left_of_dvd (associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
+    exists_eq_mul_left_of_dvd pFlat_untilt_dvd_p
   have h_mul (z : c.TiltRing) :
       (p : c.ProdRing) * z.untilt = c.structureMap e * PreTilt.untilt (pFlat • z) := by
     rw [← map_natCast c.structureMap, he, map_mul, ← PreTilt.untilt_natural, mul_assoc, ← map_mul]
@@ -164,7 +167,7 @@ lemma ker_theta :
     calc
       _ = c.structureMap xi.constantCoeff.untilt := PreTilt.untilt_natural ..
       _ ∣ c.structureMap p :=
-        map_dvd _ (associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
+        map_dvd _ pFlat_untilt_dvd_p
       _ ∣ a.constantCoeff.untilt := by
         -- modulo `p`, `a₀♯` is `θ a = 0`
         simpa [mem_ker.mp ha] using WittVector.natCast_dvd_fontaineTheta_sub_untilt a

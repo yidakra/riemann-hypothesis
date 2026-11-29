@@ -131,6 +131,32 @@ structure IsTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2)
     (E : Type 1) [Category.{0} E] (ψ : E ⥤ D) :
     map (restrictAlong ψ) (h D φ S).toTotalH = (h E (ψ ⋙ φ) (ψ ⋙ S)).toTotalH
 
+/-- Let `y₀`, `y₁` pass the degree-one classes `e₀`, `e₁` to `e₀'`, `e₁'` up to the sign
+`(-1) ^ a`, and let `y₂` pass `homClass v` to `homClass v'`. Then `y₀` passes the product of `e₀`,
+`e₁` and `v` to that of `e₀'`, `e₁'` and `v'`, ending at `y₃`: the two signs cancel. It is stated
+for arbitrary classes because, with the actual extension classes, every rewriting step is slow to
+check. -/
+private lemma comp_comp_mk₀_comm_of_sign_comm {D : Type 1} [Category.{0} D] {a : ℕ}
+    {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
+    {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
+    {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
+    (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
+    (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
+    (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
+    comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
+      comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
+  have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
+      (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
+        comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
+    rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
+  have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
+      comp (n • x) z = n • comp x z := by
+    rw [map_zsmul]
+    rfl
+  rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
+    h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
+    ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
+
 /-- Let `N` and `K` be functors with flat values and `ξ` a class in `Ext² (N, K)`. Then `ξ` can
 be tensored with every functor, flat or not, compatibly: there is a family of classes in
 `Ext² (S ⊗ φ^* N, S ⊗ φ^* K)`, for every functor `φ : D ⥤ C` and every `S` on `D`, that commutes
@@ -173,29 +199,9 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
     induction y using DirectSum.induction_on with
     | of a y =>
       -- y passes each extension class with the sign (-1) ^ a (`extClass_sign_comm`), and the two
-      -- signs cancel; it passes the map induced by u by `naturality`.
-      -- The computation is done first for arbitrary classes `e₀, e₁, v` and `e₀', e₁', v'`
-      -- (`h_pass`): with the actual extension classes every rewriting step is slow to check.
-      have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
-          (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
-            comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
-        rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
-      have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
-          comp (n • x) z = n • comp x z := by
-        rw [map_zsmul]
-        rfl
-      have h_pass {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
-          {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
-          {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
-          (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
-          (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
-          (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
-          comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
-            comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
-        rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
-          h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
-          ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
-      exact h_pass (extClass_sign_comm (h_ses_tensor φ h_exact) y)
+      -- signs cancel (`comp_comp_mk₀_comm_of_sign_comm`); it passes the map induced by u by
+      -- `naturality`.
+      exact comp_comp_mk₀_comm_of_sign_comm (extClass_sign_comm (h_ses_tensor φ h_exact) y)
         (extClass_sign_comm (h_ses_tensor φ h_exact₁) y)
         (naturality (abTensor.flip.map (φ.whiskerLeft u)) (DirectSum.of _ a y))
     | zero => simp only [map_zero, AddMonoidHom.zero_apply]

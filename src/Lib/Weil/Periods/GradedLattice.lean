@@ -253,9 +253,8 @@ with grade `-d`; this is stated for its image in the finite adeles. -/
 lemma map_gradedGram_apply_eq_zero [Fintype X]
     (M : E) {i k : ι} (h_ne : -Y.gradeOf i ≠ Y.gradeOf k) :
     (gradedGram Y.indexEquiv M).map (algebraMap E (𝔸f E)) i k = 0 := by
-  -- Row `i` of a graded Gram matrix vanishes outside column `Y.stringReversal i`.
-  simpa [show Y.stringReversal i ≠ k by grind [Y.gradeOf_stringReversal i]] using
-    Y.map_gradedGram_mul_apply (M := M) (algebraMap E (𝔸f E)) 1 i k
+  have hik : Y.stringReversal i ≠ k := by grind [Y.gradeOf_stringReversal i]
+  rw [Matrix.map_apply, Y.gradedGram_apply_eq_zero M hik, map_zero]
 
 /-- The part of degree `0` of a matrix `A`, for the grades of `Y`, commutes with the projection to
 each grade. -/

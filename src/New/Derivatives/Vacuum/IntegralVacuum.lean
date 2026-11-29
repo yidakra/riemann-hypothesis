@@ -380,18 +380,8 @@ def intVacuum : 𝒮 V := P.vacuumScale s ^ card n • V.vacElem
 /-- The additive subgroup of vectors `x` of finite adeles that are integral after multiplication by
 `δ`: all coordinates of `δ x` are integral at the places of `E` in `S`. Here `evalAt w` is the
 component at the place `w`, and `v` is the valuation of the completion at `w`. -/
-def integralAfter (δ : 𝓞 P.K) (S : FinPlace (P.E s) → Prop) : AddSubgroup (n → 𝔸f (P.E s)) where
-  carrier := {x : n → 𝔸f (P.E s) | ∀ (i : n) (w : FinPlace (P.E s)), S w →
-    v (evalAt w (algebraMap P.K (P.E s) δ * x i)) ≤ 1}
-  zero_mem' i w _ := by
-    rw [Pi.zero_apply, mul_zero, (evalAt w).map_zero, v.map_zero]
-    exact zero_le
-  add_mem' hx hy i w hw := by
-    rw [Pi.add_apply, mul_add, (evalAt w).map_add]
-    exact v.map_add_le (hx i w hw) (hy i w hw)
-  neg_mem' hx i w hw := by
-    rw [Pi.neg_apply, mul_neg, (evalAt w).map_neg, Valuation.map_neg]
-    exact hx i w hw
+def integralAfter (δ : 𝓞 P.K) (S : FinPlace (P.E s) → Prop) : AddSubgroup (n → 𝔸f (P.E s)) :=
+  weightedIntegralBox S fun _ ↦ (algebraMap P.K (P.E s) δ : 𝔸f (P.E s))
 
 /-- Standard data at `p`: the span over the ring `embValRing` (the complex numbers that the
 `p`-adic place sends to integers) of the translates of the integral vacuum by the points that `δ`

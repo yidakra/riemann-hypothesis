@@ -266,6 +266,14 @@ lemma ellVal_le_add_iff (hy : ‖y‖ ≤ 1) :
 lemma ellVal_le_iff : ellVal x ≤ c ↔ ℓ ^ (-c.toReal) ≤ ‖x‖ := by
   simpa [ellVal] using ellVal_le_add_iff norm_one.le
 
+/-- An upper bound `c` for the normalised valuation of `x` gives the lower bound
+`exp (-(c * log ℓ))` for its norm. -/
+lemma exp_neg_mul_log_le_norm_of_ellVal_le (h : ellVal x ≤ c) :
+    exp (-(c * log ℓ)) ≤ ‖x‖ := by
+  calc exp (-(c * log ℓ)) = (ℓ : ℝ) ^ (-(c : ℝ)) := by
+        simp [rpow_def_of_pos, NeZero.pos, mul_comm]
+    _ ≤ ‖x‖ := ellVal_le_iff.1 h
+
 /-- The truncated valuation compares norms in reverse order after capping the norm of `y` at one.
 When `‖y‖ ≥ 1` its valuation is zero, so the comparison asks whether `‖x‖ ≥ 1` as well. -/
 lemma ellVal_le_ellVal_iff : ellVal x ≤ ellVal y ↔ min ‖y‖ 1 ≤ ‖x‖ := by

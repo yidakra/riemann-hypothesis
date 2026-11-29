@@ -108,10 +108,8 @@ sends a morphism to its class in Ext^0. -/
 lemma push_homReprEquiv_symm (γ : K ⟶ N) (A : C) (x : (K.obj A)) :
     push (freeAb (reprBy A)) γ 0 (mk₀ ((homReprEquiv A K).symm x)) =
       mk₀ ((homReprEquiv A N).symm (γ A x)) := by
-  have h_natural (f : freeAb.obj (reprBy A) ⟶ K) :
-      homReprEquiv A N (f ≫ γ) = γ.app A (homReprEquiv A K f) := rfl
   have h_comp : (homReprEquiv A K).symm x ≫ γ = (homReprEquiv A N).symm (γ A x) := by
-    simp [AddEquiv.eq_symm_apply, h_natural]
+    simp [AddEquiv.eq_symm_apply, homReprEquiv_comp]
   exact (mk₀_comp_mk₀ _ _).trans (congrArg mk₀ h_comp)
 
 /-- The Yoneda isomorphism Φ(A) ≅ H^0(ℤ[h_A], Φ), as an S-linear map. -/

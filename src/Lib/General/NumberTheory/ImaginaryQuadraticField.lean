@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
+import Lib.General.NumberTheory.FrobeniusOrbits
 public import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
@@ -356,11 +357,8 @@ lemma inertiaDeg_dvd_iff_forall_pow_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) (n : �
     rw [pow_finrank_eq_natCard p, FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
   have h_degree : w.asIdeal.inertiaDeg ℤ = Module.finrank (ZMod p) (𝓞 F ⧸ w.asIdeal) :=
     Nat.pow_right_injective hp.out.two_le ((w.q_eq_pow_inertiaDeg hw).symm.trans h_norm)
-  calc
-    w.asIdeal.inertiaDeg ℤ ∣ n ↔ frobeniusAlgHom (ZMod p) (𝓞 F ⧸ w.asIdeal) ^ n = 1 := by
-      rw [h_degree, ← orderOf_frobeniusAlgHom, orderOf_dvd_iff_pow_eq_one]
-    _ ↔ ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x := by
-      simp [AlgHom.ext_iff, mk_surjective.forall, coe_frobeniusAlgHom]
+  rw [h_degree, finrank_dvd_iff_forall_pow_card_eq (ZMod p) (𝓞 F ⧸ w.asIdeal) n]
+  simp [mk_surjective.forall]
 
 /-- If the finite place `w` lies above the prime `p`, there is an `f` such that the absolute norm
 `w.q` is `p ^ f` and `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when `f ∣ n`. This `f` is

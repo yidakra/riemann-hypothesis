@@ -318,11 +318,11 @@ diagrams `κ τ`, where `r` is the row that the filling `i'` puts into the box. 
 def fillingCharge {κ : Φ → ℕ → ℕ} (w : Φ → ℕ → n' → ℕ) (i' : WeylIndex n' κ) : ℕ :=
   ∑ τ : Φ, ∑ h : Fin (card n'), ∑ j : Fin (κ τ h), ∑ b : Fin h, w τ h ((i' τ).val h j b)
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n'] in
 lemma fillingCharge_zero {κ : Φ → ℕ → ℕ} (i' : WeylIndex n' κ) :
     fillingCharge (0 : Φ → ℕ → n' → ℕ) i' = 0 := by simp [fillingCharge]
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n'] in
 /-- The sum `fillingCharge w i'` of the exponents `w` over the filling `i'` depends only on the
 values `w τ h b` at the heights `h` that occur in `κ τ` (those with `κ τ h ≠ 0`). -/
 lemma fillingCharge_congr {κ : Φ → ℕ → ℕ} {w w' : Φ → ℕ → n' → ℕ}

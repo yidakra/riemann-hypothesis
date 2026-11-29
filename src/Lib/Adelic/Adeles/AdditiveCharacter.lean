@@ -294,6 +294,18 @@ class IsCovolOneLattice (Λ : AddSubgroup B) extends DiscreteTopology Λ, Compac
   /-- Some compact set meets every coset of `Λ`. -/
   exists_compact_cover (Λ) : Λ.IsCocompact
 
+variable {f} in
+/-- If the range of `f` is a covolume-one lattice, there is a compact set into which every point
+can be translated by the image of an element of the source of `f`. -/
+lemma IsCovolOneLattice.exists_compact_cover_of_range (Λ : AddSubgroup B) [IsCovolOneLattice Λ]
+    (hf : f.range = Λ) :
+    ∃ K : Set B, IsCompact K ∧ ∀ x : B, ∃ y : I, f y + x ∈ K := by
+  obtain ⟨K, hK, h_cover⟩ := IsCovolOneLattice.exists_compact_cover Λ
+  refine ⟨K, hK, fun x ↦ ?_⟩
+  obtain ⟨g, hg, hx⟩ := h_cover x
+  obtain ⟨y, rfl⟩ := AddMonoidHom.mem_range.mp (hf.symm ▸ hg)
+  exact ⟨y, hx⟩
+
 variable {E m n f C}
 
 /-- A vector of adeles lies in `ratVectors E n` iff every entry lies in `ratAdeles E`. -/

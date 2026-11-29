@@ -176,6 +176,17 @@ lemma New.isSplit_of_q_prime (hq_prime : w.q.Prime) : w.IsSplit := by
 
 end InertResidue
 
+/-! ## The Frobenius automorphism of a finite field extension -/
+
+/-- The `n`-th power of Frobenius over a finite field fixes every element exactly when the
+extension degree divides `n`. -/
+lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k] [Finite k]
+    [Field L] [Finite L] [Algebra k L] (n : ℕ) :
+    Module.finrank k L ∣ n ↔ ∀ x : L, x ^ Nat.card k ^ n = x := by
+  let : Fintype k := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
+  simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
+
 /-! ## Frobenius on the roots of polynomials over a finite field -/
 
 namespace New

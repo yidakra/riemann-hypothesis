@@ -5,6 +5,7 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 public import Lib.Weil.Periods.DescentVanishing
 import Lib.Adelic.Witt.WittTheorem
 import Lib.Cohomology.Etale.Basic
@@ -173,7 +174,7 @@ lemma New.Exchange.realPairWeil_rotation_polyVector {τ : InfinitePlace E} {N : 
       funext fun k ↦ by simpa [mulVec_diagonal, eq_comm (a := (0 : ℂ))] using r_supp k
     -- a rank one update of the identity
     have c_det : (1 + (conj η - 1) • vecMulVec (star r) r).det = η⁻¹ := by
-      rw [← smul_vecMulVec, vecMulVec_eq Unit, det_one_add_mul_comm]
+      rw [TauCeti.det_one_add_smul_vecMulVec]
       simp [r_unit, eq_inv_of_mul_eq_one_right hη]
     simp [hc, principalMinor_eq_det, mul_vecMulVec, neg_r, c_det]
   rw [realPairWeil_polyVector (hx := by simp) (hy := mulSingle_mem_blockDiagAlg τ c_mem),

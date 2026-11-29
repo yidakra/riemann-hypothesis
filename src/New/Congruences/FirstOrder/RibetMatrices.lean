@@ -141,6 +141,7 @@ noncomputable def rowValue (J : Type) {ι : Type} [Fintype ι] (gen : ι → G) 
     (ι → (MvPolynomial J O)[G]) →ₗ[(MvPolynomial J O)[G]] (MvPolynomial J O)[G] :=
   Fintype.linearCombination (MvPolynomial J O)[G] (MonoidAlgebra.of (MvPolynomial J O) G ∘ gen - 1)
 
+/-- The element `rowValue J gen r` of the row `r` is `∑ i, r i * (gen i - 1)` in `O[X j][G]`. -/
 lemma rowValue_apply {ι : Type} [Fintype ι] (gen : ι → G) (r : ι → (MvPolynomial J O)[G]) :
     rowValue J gen r = ∑ i : ι, r i * (MonoidAlgebra.single (gen i) 1 - 1) :=
   rfl
@@ -151,6 +152,8 @@ noncomputable def evalRowAtChar (J : Type) (ξ : G →* O) (W' ι' : Type) :
   LinearMap.funLeft (MvPolynomial J O) (MvPolynomial J O) inr ∘ₗ
     (polyChar J ξ).toLinearMap.compLeft (W' ⊕ ι')
 
+/-- The entry `i` of `evalRowAtChar J ξ W' ι' w` is the image under `polyChar J ξ` of the entry
+`w (inr i)`. -/
 lemma evalRowAtChar_apply (ξ : G →* O) {W' ι' : Type} (w : W' ⊕ ι' → (MvPolynomial J O)[G])
     (i : ι') :
     evalRowAtChar J ξ W' ι' w i = polyChar J ξ (w (inr i)) :=
@@ -222,6 +225,8 @@ noncomputable def tiedRows {ι : Type} [Fintype ι] (gen : ι → G) (p : O) (τ
     Submodule (MvPolynomial J O)[G] (ι → (MvPolynomial J O)[G]) :=
   comap (rowValue J gen) (tieIdeal u p τ φ ε ρ₀)
 
+/-- A row `r` lies in `tiedRows u gen p τ φ ε ρ₀` if and only if its element `rowValue J gen r`
+lies in the tie ideal `tieIdeal u p τ φ ε ρ₀`. -/
 lemma mem_tiedRows {ι : Type} [Fintype ι] {gen : ι → G} {p : O} {τ φ : J × Bool → G}
     {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]} {r : ι → (MvPolynomial J O)[G]} :
     r ∈ tiedRows u gen p τ φ ε ρ₀ ↔ rowValue J gen r ∈ tieIdeal u p τ φ ε ρ₀ :=

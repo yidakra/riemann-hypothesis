@@ -266,6 +266,16 @@ lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * 
       frobenius_norm_mul_of_unitary hP.two_mul_sub_one_mem_unitary.1]
   linarith
 
+/-- Conjugating by a sign matrix preserves the Frobenius norm. -/
+lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
+    ‖signMatrix ε * A * signMatrix ε‖ = ‖A‖ := by
+  have hs_unit : signMatrix ε ∈ Matrix.unitaryGroup n ℂ :=
+    mem_unitaryGroup_iff'.2 (by
+      rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])
+  have hs_sq := Matrix.frobenius_norm_sq_conj_unitary (signMatrix ε) A hs_unit
+  rw [conjTranspose_signMatrix] at hs_sq
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hs_sq
+
 /-- The diagonal matrix whose entry at `i` is `1` if `p i` holds and `0` otherwise. It is the
 coordinate projection onto the indices satisfying `p`. -/
 def coordProj (p : n → Prop) [DecidablePred p] : Matrix n n ℂ :=

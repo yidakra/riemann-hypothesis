@@ -318,8 +318,7 @@ theorem LeGramFiber.append_vector {E : Matrix ι n₁ ℂ} {v : ι → ℂ} (e :
     have h_real : (star y ⬝ᵥ J *ᵥ y).im = 0 :=
       IsHermitianInvolution.isHermitian.im_star_dotProduct_mulVec_self y
     have h_norm : ((toCol ι ℂ y)ᴴ * J * toCol ι ℂ y) () () = star y ⬝ᵥ J *ᵥ y := by
-      rw [Matrix.mul_assoc, h_col]
-      simp [Matrix.mul_apply, dotProduct]
+      exact congrArg (fun A : Matrix Unit Unit ℂ ↦ A () ()) (gram_replicateCol J y y)
     rw [toCorner_apply, mulVec_mulVec]
     refine Prod.ext rfl (Matrix.ext fun _ _ ↦ ?_)
     simp [gramCoords, skewCoords, h_norm, h_real]

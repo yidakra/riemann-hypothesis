@@ -1135,6 +1135,11 @@ def homReprEquiv (F : C ⥤ Ab) : (freeAb (reprBy A) ⟶ F) ≃+ F A :=
   -- The universal property of `freeAb`, then the Yoneda lemma.
   ⟨(freeAb.homEquiv (reprBy A) F).trans uliftCoyonedaEquiv, by tauto⟩
 
+/-- Under additive Yoneda, postcomposition with `g` acts by the value `g.app A`. -/
+lemma homReprEquiv_comp (f : freeAb (reprBy A) ⟶ M) (g : M ⟶ N) :
+    homReprEquiv A N (f ≫ g) = g.app A (homReprEquiv A M f) :=
+  rfl
+
 /-- The free abelian group ℤ[h_A] on a represented functor is projective. -/
 instance : Projective (freeAb (reprBy A)) where
   factors {E X} f e h_epi := by
@@ -1143,8 +1148,7 @@ instance : Projective (freeAb (reprBy A)) where
     obtain ⟨x, hx⟩ :=
       (AddCommGrpCat.epi_iff_surjective (e.app A)).mp inferInstance (homReprEquiv A X f)
     refine ⟨(homReprEquiv A E).symm x, (homReprEquiv A X).injective ?_⟩
-    change e.app A (homReprEquiv A E ((homReprEquiv A E).symm x)) = _
-    rw [AddEquiv.apply_symm_apply, hx]
+    rw [homReprEquiv_comp, AddEquiv.apply_symm_apply, hx]
 
 /-- The value at `x ∈ N(A)` of a finite sum of maps `N ⟶ F` is the sum of their values. -/
 lemma sum_app_apply {ι : Type*} {A : C} {x : N.obj A} [Fintype ι] {g : ι → (N ⟶ F)} :

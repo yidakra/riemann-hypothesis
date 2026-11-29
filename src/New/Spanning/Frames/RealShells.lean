@@ -463,6 +463,25 @@ lemma isShell_dyadicShell
 
 /-! ### Summation over the shells -/
 
+/-- For `1 ≤ ρ ≤ L`, the powers of `π`, `ρ` and `L` that remain in `formConst_mul_lintegral_le`
+compare: `π ^ k ρ ^ (9999 n) L ^ (8 · 10 ^ 8 n ^ 4) π ^ (2 (k - 5) ϱ)` is at most
+`π ^ ((2 ϱ + 1) k) L ^ (10 ^ 9 n ^ 4)`. -/
+private lemma pi_pow_mul_pow_le (one_le_ρ : 1 ≤ ρ) (one_le_L : 1 ≤ L) (hL : ρ ≤ L) :
+    π ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
+        π ^ (2 * ((𝔰.k - 5) * 𝔰.ϱ)) ≤
+      π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (1000000000 * 𝔰.n ^ 4) := by
+  have one_le_π : 1 ≤ π := one_le_two.trans two_le_pi
+  calc
+    _ ≤ π ^ 𝔰.k * L ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
+        π ^ (2 * (𝔰.k * 𝔰.ϱ)) := by
+      gcongr
+      exact Nat.sub_le ..
+    _ = π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (9999 * 𝔰.n + 2 * (400000000 * 𝔰.n ^ 4)) := by ring
+    _ ≤ π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (1000000000 * 𝔰.n ^ 4) := by
+      gcongr
+      have n_le : 𝔰.n ≤ 𝔰.n ^ 4 := Nat.le_self_pow four_ne_zero 𝔰.n
+      lia
+
 /-- Let `F` be a cut Bessel function, `p`, `q` heads of length `j` for the gauge of size `L`,
 and `1 ≤ t`. Let `φ` lie below the majorant of the form of floor `j` and, if `1 < t`, have a square
 at most `((π ρ ^ 24) ^ k ρ ^ (9999 n) / t ^ s) ^ 2` times the product of norms. Then the normalised
@@ -481,7 +500,6 @@ lemma formConst_mul_lintegral_le [Nonempty I]
         t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
   -- Sum over the dyadic shells with the mass bound `V`, the gain `t⁻¹` and `r = s - 10 ^ 8 n ^ 4`.
   obtain ⟨one_le_ρ, one_le_L⟩ : 1 ≤ ρ ∧ 1 ≤ L := by grind [hF.four_le]
-  have one_le_π : 1 ≤ π := one_le_two.trans two_le_pi
   obtain ⟨r, hr⟩ : ∃ r : ℕ, s = 10 ^ 8 * 𝔰.n ^ 4 + r :=
     exists_add_of_le ((by lia : 10 ^ 8 * 𝔰.n ^ 4 ≤ 10 ^ 10 * 𝔰.n ^ 4).trans hF.mul_pow_four_le_s)
   let V : ℝ := (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)
@@ -515,27 +533,14 @@ lemma formConst_mul_lintegral_le [Nonempty I]
     ac_rfl
   rw [normalize]
   -- `haarRatio`, `card I` and the volumes cancel: it remains to compare powers of `π`, `ρ` and `L`.
-  suffices h_powers :
-      π ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
-          π ^ (2 * ((𝔰.k - 5) * 𝔰.ϱ)) ≤
-        π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (1000000000 * 𝔰.n ^ 4) by
-    have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
-    rw [t_pow]
-    rw [scaledVolumeRatio]
-    generalize hv : volU 𝔰.k / volU 𝔰.r = v
-    have hv_pos : 0 < v := hv ▸ div_pos (volU_pos _) (volU_pos _)
-    simpa (disch := first | positivity | finiteness) [V, ← toReal_le_toReal, toReal_ofReal, field,
-      mul_pow, ← pow_mul] using h_powers
-  calc
-    _ ≤ π ^ 𝔰.k * L ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
-        π ^ (2 * (𝔰.k * 𝔰.ϱ)) := by
-      gcongr
-      exact Nat.sub_le ..
-    _ = π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (9999 * 𝔰.n + 2 * (400000000 * 𝔰.n ^ 4)) := by ring
-    _ ≤ π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (1000000000 * 𝔰.n ^ 4) := by
-      gcongr
-      have n_le : 𝔰.n ≤ 𝔰.n ^ 4 := Nat.le_self_pow four_ne_zero 𝔰.n
-      lia
+  have h_powers := pi_pow_mul_pow_le (𝔰 := 𝔰) one_le_ρ one_le_L hL
+  have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
+  rw [t_pow]
+  rw [scaledVolumeRatio]
+  generalize hv : volU 𝔰.k / volU 𝔰.r = v
+  have hv_pos : 0 < v := hv ▸ div_pos (volU_pos _) (volU_pos _)
+  simpa (disch := first | positivity | finiteness) [V, ← toReal_le_toReal, toReal_ofReal, field,
+    mul_pow, ← pow_mul] using h_powers
 
 /-- Remote positions. Let `F` be a cut Bessel function and `p`, `q` heads of length `j ≤ ϱ` for the
 gauge of size `L ≥ ρ`. Let `1 ≤ t`. Integrate the majorant `formMajorant` over the positions `x`

@@ -675,7 +675,8 @@ lemma encard_le_of_dyadic_box {α : Type*} {B : Set (n → 𝔸 E)} (hB : IsComp
   -- Let `F` be a compact set into which every `v` is moved by a rational vector. Translate the
   -- points `f a` so that all land in `D K`, with `K = box * B + box * F` and `D = dyadicDiag x⁺`,
   -- and count the rational points there on average (`lintegral_encard_rat_points`).
-  obtain ⟨F, hF, h_move⟩ := IsCovolOneLattice.exists_compact_cover (ratVectors E n)
+  obtain ⟨F, hF, h_move⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratVectors E n) rfl
   let box : Set (n → 𝔸 E) := univ.pi fun _ ↦ closedBall 0 1 ×ˢ Ô E
   let K : Set (n → 𝔸 E) := box * B + box * F
   have hK : IsCompact K :=
@@ -686,7 +687,7 @@ lemma encard_le_of_dyadic_box {α : Type*} {B : Set (n → 𝔸 E)} (hB : IsComp
   -- for each shift `v`, add to the points `f a` the rational vector `ξ` that moves `v` into `F`
   have h_count (v : n → 𝔸 E) :
       S.encard ≤ {η : n → E | D⁻¹.val *ᵥ (toAdele ∘ η + v) ∈ K}.encard := by
-    obtain ⟨r, ⟨ξ, rfl⟩, hξ : toAdele ∘ ξ + v ∈ F⟩ := h_move v
+    obtain ⟨ξ, hξ⟩ := h_move v
     refine encard_le_encard_of_injOn (f := fun a ↦ f a + ξ) (fun a ha ↦ ?_)
       ((add_left_injective ξ).comp_injOn h_inj)
     have h_add : toAdele ∘ (f a + ξ) + v = toAdele ∘ f a + (toAdele ∘ ξ + v) := by

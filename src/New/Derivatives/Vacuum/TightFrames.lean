@@ -875,6 +875,28 @@ lemma normalizedShift_prod_comp_of_mem_lattice
 
 end FrameProduct
 
+omit [Fintype n] [DecidableEq n] in
+/-- Let `b δ̄ ∈ C.Λ` for an integer `δ` of `K`, and let the `w j` lie in the lattice `E ∩ αÔ`
+(`finiteImage w j ∈ Ô`). Then the linear forms `resolutionLinearForm (b / P.areaScale) w i` take
+the real image of every vector of `δ̄ 𝔞₀ⁿ` to periods of `C`. -/
+private lemma resolutionLinearForm_realImage_smul_mem {I : Type} [Fintype I] {w : I → P.E s}
+    (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s)) {C : CMLattice P.d} {b : ℂ} {δ : 𝓞 P.K}
+    (ha : b * conj (δ : ℂ) ∈ C.Λ) {γ : n → P.E s} (hγ : γ ∈ idealLattice (P.E s) n)
+    (i : I × n) :
+    resolutionLinearForm (b / P.areaScale) w i
+      (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
+  have h_eq : resolutionLinearForm (b / P.areaScale) w i
+      (realImage (star (algebraMap P.K (P.E s) δ) • γ)) =
+      b * conj (δ : ℂ) * ∑ τ : InfinitePlace (P.E s), Φ τ (γ i.2) * conj (Φ τ (w i.1)) := by
+    rw [resolutionLinearForm_realImage, mul_assoc]
+    congr 1
+    rw [mul_sum]
+    refine sum_congr rfl fun τ _ ↦ ?_
+    rw [Pi.smul_apply, smul_eq_mul, map_mul, ← map_star_CM, P.phi_algebraMap s τ,
+      coe_star_eq_conj, mul_assoc]
+  rw [h_eq]
+  exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
+
 /-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer
 `δ` of `K`, and let `w` be a tight frame of length `M` with multiplicities `m`. Let
 `x i = (r, t, u)` be exponents of degree `r + 2 t + 3 u = m i.1` (`monomialDeg`). Let `C` be a CM
@@ -927,19 +949,6 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
       simp [S]
     rw [hS]
     fun_prop
-  -- The forms `A i` take the real image of `δ̄ 𝔞₀ⁿ` to periods.
-  have h_period (γ : n → P.E s) (hγ : γ ∈ idealLattice (P.E s) n) (i : I × n) :
-      A i (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
-    have h_eq : A i (realImage (star (algebraMap P.K (P.E s) δ) • γ)) =
-        b * conj (δ : ℂ) * ∑ τ : InfinitePlace (P.E s), Φ τ (γ i.2) * conj (Φ τ (w i.1)) := by
-      rw [resolutionLinearForm_realImage, mul_assoc]
-      congr 1
-      rw [mul_sum]
-      refine sum_congr rfl fun τ _ ↦ ?_
-      rw [Pi.smul_apply, smul_eq_mul, map_mul, ← map_star_CM, P.phi_algebraMap s τ,
-        coe_star_eq_conj, mul_assoc]
-    rw [h_eq]
-    exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw.finiteImage_mem i.1)
   have hS_theta :
       IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n) S := by
     have h_form : fockForm (InfinitePlace (P.E s) × n) = B :=
@@ -952,7 +961,9 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
     rw [← normalizedShift_realImage (b := conj (quadGen P.d) • 1) (fun u x ↦ by
       rw [h_traceOne, _root_.smul_apply, one_apply_eq_self, Pi.smul_apply, smul_eq_mul]),
       h_form]
-    exact normalizedShift_prod_comp_of_mem_lattice h_shift A (h_period γ hγ)
+    -- The forms `A i` take the real image of `δ̄ 𝔞₀ⁿ` to periods.
+    exact normalizedShift_prod_comp_of_mem_lattice h_shift A
+      (resolutionLinearForm_realImage_smul_mem hw.finiteImage_mem ha hγ)
   have hN_E : algebraMap P.K (P.E s) δ * star (algebraMap P.K (P.E s) δ) = N :=
     (Φ 1).injective <| by
       rw [map_mul, ← map_star_CM, P.phi_algebraMap s 1, P.phi_algebraMap s 1, coe_star_eq_conj,

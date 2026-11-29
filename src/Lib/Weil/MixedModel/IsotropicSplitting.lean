@@ -1081,17 +1081,16 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
           D.radicalElement y z ∈ V.Γ ∧ D.radicalElement y z * D.radicalElement c b ∈ K := by
   -- Move first `c`, then `b`, into a compact set by rational matrices; `D.radicalElement y z` lies
   -- in `V.Γ` when `V₀.x * y` and `z` are rational.
-  obtain ⟨C, hC, h_coverC⟩ : ∃ C : Set (Matrix n₀ p (𝔸 E)), IsCompact C ∧
-      ∀ x : Matrix n₀ p (𝔸 E), ∃ γ ∈ ratMatrices E n₀ p, γ + x ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n₀ p)
+  obtain ⟨C, hC, h_coverC⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n₀ p) rfl
   obtain ⟨B, hB, h_coverB⟩ : ∃ B : Set (Matrix p p (𝔸 E)), IsCompact B ∧
       ∀ x : Matrix p p (𝔸 E), ∃ γ ∈ ratMatrices E p p, γ + x ∈ B :=
     IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
   let φ (x : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E)) : G E s :=
     D.radicalElement (V₀.x⁻¹.val * x.fst) x.snd
   refine ⟨φ '' C ×ˢ B, (hC.prod hB).image (by fun_prop), fun c b ↦ ?_⟩
-  obtain ⟨γ, ⟨y₀, hy₀⟩, h_memC⟩ : ∃ γ ∈ ratMatrices E n₀ p, γ + V₀.x.val * c ∈ C := h_coverC _
-  obtain rfl : y₀.map toAdele = γ := hy₀
+  obtain ⟨y₀, h_memC⟩ : ∃ a : Matrix n₀ p E, a.map toAdele + V₀.x.val * c ∈ C :=
+    h_coverC _
   let y : Matrix n₀ p (𝔸 E) := V₀.x⁻¹.val * y₀.map toAdele
   obtain ⟨z, hz, h_memB⟩ : ∃ z ∈ ratMatrices E p p,
       z + (toAdele (j : E) • yᴴ * stdForm E s₀ * c + b) ∈ B := h_coverB _

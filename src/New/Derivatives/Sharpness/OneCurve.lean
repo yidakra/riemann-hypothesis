@@ -158,6 +158,7 @@ lemma norm_deriv_le_maxDerivNorm {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeri
   (C.exists_isGreatest_norm_deriv n).elim fun _i hi ↦
     le_csSup hi.bddAbove (Set.mem_image_of_mem _ hg)
 
+/-- The greatest norm `C.maxDerivNorm n` of the `n`-th derivatives at `0` is nonnegative. -/
 lemma maxDerivNorm_nonneg (n : ℕ) : 0 ≤ C.maxDerivNorm (p := p) n :=
   (norm_nonneg _).trans (norm_deriv_le_maxDerivNorm (zero_mem C.integralSeriesRing) n)
 

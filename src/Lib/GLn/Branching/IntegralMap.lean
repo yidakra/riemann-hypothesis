@@ -82,6 +82,7 @@ def _root_.New.SpansBranchingMaps (e₀ e : Φ → ℤ)
         T * weylRep κ e x = weylRep κ₀ e₀ g * T) →
     ∃ a : ℂ, T = a • A
 
+omit [DecidableEq Φ] in
 /-- A polynomial `P` in the entries of the matrices `z τ` which vanishes on the image of
 `M ↦ (u + M - u * U M) * (1 + U M)` is zero everywhere: that map is a submersion at `0`, its
 derivative there being the identity. -/

@@ -141,9 +141,8 @@ lemma p_mul_X : p * Amax.xiDivP = xi :=
 lemma Amax.p_mem_nonZeroDivisors : ↑p ∈ Amax⁰ := by
   -- The zeroth Witt coordinate of `ξ` is nonzero, and Fontaine's map sends `ξ` to zero.
   have h_pair : RingTheory.Sequence.IsWeaklyRegular Ainf [(p : Ainf), xi] := by
-    have h_coeff : xi.coeff 0 ≠ 0 := mt (Witt.p_dvd_iff (a := xi)).mpr not_p_dvd_xi
     exact (WittVector.isRegular_natCast_cons_singleton_of_map_eq_zero xi
-      (mem_nonZeroDivisors_of_ne_zero h_coeff) theta theta_xi).toIsWeaklyRegular
+      (mem_nonZeroDivisors_of_ne_zero constantCoeff_xi_ne_zero) theta theta_xi).toIsWeaklyRegular
   have h_reg : IsSMulRegular (AdjoinRoot (C (p : Ainf) * .X - C xi)) p := by
     simpa only [IsSMulRegular, Algebra.smul_def, map_natCast, ← nsmul_eq_mul] using
       h_pair.isSMulRegular_adjoinRoot_C_mul_X_sub_C

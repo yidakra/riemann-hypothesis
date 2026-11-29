@@ -68,11 +68,10 @@ then the image of `x⁻¹` has norm at most `ℓ ^ c`. -/
 lemma norm_inv_le_exp_of_ellVal_le {ℓ : ℕ} [ThePrime ℓ] {ι : PadicIso ℓ} {x : ℂ} {c : ℝ≥0}
     (h_val : ellVal (ιℓ x : PadicAlgCl ℓ) ≤ c) :
     ‖(ιℓ x⁻¹ : PadicAlgCl ℓ)‖ ≤ exp (c * log ℓ) := by
-  have hℓ : (0 : ℝ) < ℓ := Nat.cast_pos.2 (NeZero.pos ℓ)
-  have h_norm : (ℓ : ℝ) ^ (-(c : ℝ)) ≤ ‖(ιℓ x : PadicAlgCl ℓ)‖ := ellVal_le_iff.1 h_val
-  rw [rpow_neg hℓ.le] at h_norm
-  rw [map_inv₀, norm_inv, mul_comm, ← rpow_def_of_pos hℓ]
-  exact inv_le_of_inv_le₀ (rpow_pos_of_pos hℓ c) h_norm
+  have h_norm := exp_neg_mul_log_le_norm_of_ellVal_le h_val
+  rw [exp_neg] at h_norm
+  rw [map_inv₀, norm_inv]
+  exact inv_le_of_inv_le₀ (exp_pos _) h_norm
 
 section General
 

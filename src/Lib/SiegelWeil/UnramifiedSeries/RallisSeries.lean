@@ -316,6 +316,8 @@ lemma rallisSeries_const (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (c : �
   funext fun _ ↦ tsum_mul_right
 
 omit [WeilData E] in
+/-- If `b ∘ det` is unramified on the set `A` of finite places (`IsUnramifiedOn b n A`), then it is
+unramified on every subset `A'` of `A`. -/
 lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h_sub : A' ⊆ A) :
     IsUnramifiedOn b n A' :=
   fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
