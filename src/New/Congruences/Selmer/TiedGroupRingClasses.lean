@@ -142,6 +142,51 @@ abbrev SelmerDatum.tiedGroupRingClasses (T : SelmerDatum ℓ S₀ g₀ O n)
   letI : DiscreteTopology (n → B) := ⟨rfl⟩
   ↥((matrixSelmerCocycles τ hτ B S (mapRel e '' L)).map (matrixDiscreteModule τ hτ B).π₁)
 
+/-- Sending a normalized solution at an admissible tied point to its continuous cohomology
+class gives an additive equivalence. Both descriptions have the same underlying cochains. -/
+def SelmerDatum.selmerAtPointEquivTiedClasses (T : SelmerDatum ℓ S₀ g₀ O n)
+    (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hIJ : I ⊆ J)
+    (hV : ∀ g, V i g → reduceModPow ℓ M T.ρ g = 1)
+    {O' : Type} [CommRing O'] (f : O →+* O') (x : J → O')
+    (hx : ∀ j, algebraMap O' (QuotSpan (ℓ ^ M : O')) (1 + x j) ^ (ℓ ^ N) = 1)
+    (hs : ∀ v : J, v.val ∈ I → algebraMap O' (QuotSpan (ℓ ^ M : O')) (x v) =
+      algebraMap O' _ (f ((d v).2 i) * x ⟨P₀, hJ.first_mem⟩)) :
+    let D := QuotSpan (ℓ ^ M : O')
+    let χ := tiedPointMap f hJ i x hx hs
+    letI := χ.toAlgebra
+    let h := fun j : J ↦ (d j).1.character
+    selmerAtPoint ℓ M h T.ρ (unionWithConj T.places J) (T.classRelations ∪ tieRelations I d i) f x ≃+
+      T.tiedGroupRingClasses (M := M) hJ I i D := by
+  intro D χ
+  let _ := χ.toAlgebra
+  intro h
+  have hm (g : Gal(Ω/E)) := map_finiteLevelTwist_of_comp_eq h T.ρ
+    (finiteLevelPointMap_comp_finiteLevelPolynomialMap f x hx) g
+  let π := Ideal.Quotient.mk (tiedLevelIdeal M hJ I i)
+  let c := π.comp (levelCoefficientMap O J (ℓ ^ N) ℓ M)
+  let τ := π.mapMatrix.toMonoidHom.comp (finiteLevelTwist ℓ M h T.ρ)
+  let L := T.classRelations ∪ tieRelations I d i
+  let S : Set (FinPlace E) := unionWithConj T.places J
+  have hc : χ.comp c = (algebraMap O' D).comp f := by
+    ext y
+    change finiteLevelPointMap f x hx (levelCoefficientMap O J (ℓ ^ N) ℓ M y) = _
+    simpa [D, finiteLevelPolynomialMap] using
+      DFunLike.congr_fun (finiteLevelPointMap_comp_finiteLevelPolynomialMap f x hx) (MvPolynomial.C y)
+  have heq := selmerModule_toAddSubgroup_eq (B := D) (D := D) (pointTwist h x f T.ρ) τ S
+    (mapRel f '' L) (mapRel c '' L) (funext fun g ↦ (hm g).symm) (by
+      rw [Set.image_image, Set.image_image]
+      apply Set.image_congr
+      intro r _
+      rw [mapRel_mapRel, mapRel_mapRel]
+      exact congrArg (fun a ↦ mapRel a r) hc.symm)
+  have hL : mapRel c '' L = (mapRel c '' (T.localRelations ∪ tieRelations I d i)) ∪
+      {Finsupp.single T.γ 1} := by
+    have hL' : L = (T.localRelations ∪ tieRelations I d i) ∪ {Finsupp.single T.γ 1} :=
+      Set.union_right_comm _ _ _
+    simp [hL', mapRel_single]
+  rw [hL] at heq
+  exact (AddEquiv.addSubgroupCongr heq).trans (T.tiedGroupRingEquivClasses hJ hIJ hV D).toAddEquiv
+
 /-- A finite module over the tied quotient represents the continuous Selmer classes for every
 coefficient module. Its zeroth Fitting ideal is the image of integral polynomials whose minimum
 valuation computes the normalized point lengths. At each admissible point satisfying the ties,

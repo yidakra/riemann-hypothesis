@@ -10,6 +10,45 @@ public import New.Congruences.Selmer.Untied
 
 noncomputable section
 
+namespace New.Selmer
+open Matrix.Module
+
+variable {E R D n B : Type} [Field E] [EmbeddedNumberField E] [CommRing R] [CommRing D]
+  [Algebra R D] [Fintype n] [DecidableEq n] [AddCommGroup B] [Module R B] [Module D B]
+  [IsScalarTower R D B]
+
+/-- Mapping the matrices and relations to a coefficient algebra preserves the Selmer
+equations on a module over that algebra. -/
+theorem selmerModule_map_algebraMap (τ : Gal(Ω/E) → Matrix n n R) (S : Set (FinPlace E))
+    (L : Set (Gal(Ω/E) →₀ Matrix n n R)) :
+    (selmerModule (fun g ↦ (τ g).map (algebraMap R D)) S (mapRel (algebraMap R D) '' L) B).restrictScalars R =
+      selmerModule τ S L B := by
+  have hsmul (A : Matrix n n R) (b : n → B) : A.map (algebraMap R D) • b = A • b := by
+    ext i
+    simp [Matrix.Module.smul_apply, algebraMap_smul]
+  have hrel (f : Gal(Ω/E) →₀ Matrix n n R) (z : Gal(Ω/E) → n → B) :
+      relEval B (mapRel (algebraMap R D) f) z = relEval B f z := by
+    rw [relEval_apply, relEval_apply, mapRel, Finsupp.sum_mapRange_index (by simp)]
+    simp [RingHom.mapMatrix_apply, hsmul]
+  ext z
+  simp only [Submodule.restrictScalars_mem, mem_selmerModule_iff, hsmul, mem_obeying,
+    Set.forall_mem_image, hrel]
+
+/-- The two descriptions of a Selmer solution have identical underlying cochains when the
+matrices and the relations agree over their common coefficient algebra. -/
+theorem selmerModule_toAddSubgroup_eq {R' : Type} [CommRing R'] [Algebra R' D] [Module R' B]
+    [IsScalarTower R' D B] (τ : Gal(Ω/E) → Matrix n n R) (τ' : Gal(Ω/E) → Matrix n n R')
+    (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n R))
+    (L' : Set (Gal(Ω/E) →₀ Matrix n n R'))
+    (hτ : (fun g ↦ (τ g).map (algebraMap R D)) = fun g ↦ (τ' g).map (algebraMap R' D))
+    (hL : mapRel (algebraMap R D) '' L = mapRel (algebraMap R' D) '' L') :
+    (selmerModule τ S L B).toAddSubgroup = (selmerModule τ' S L' B).toAddSubgroup := by
+  rw [← selmerModule_map_algebraMap (D := D) τ S L, ← selmerModule_map_algebraMap (D := D) τ' S L',
+    hτ, hL]
+  rfl
+
+end New.Selmer
+
 namespace New.Selmer.TiedLocal
 
 open MvPolynomial
