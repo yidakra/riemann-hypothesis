@@ -651,6 +651,27 @@ lemma New.Rows.ofMatrix_transvection_snd_mem_principalLevel {E n : Type} [Field 
       (mul_mem (algebraMap (𝓞 E) (Ô E) p).property (h_int i j))
   · simp [h_entry]
 
+/-- Let `Y` be the coordinates at `g` of a rational vector `y`, isotropic for `stdForm E s` and with
+integral finite components, and let `star p = -p`. Then some `t` in `G E s` has rational conjugate
+`g * t * g⁻¹`, finite part of principal level `p`, and at each infinite place `w` the transvection
+`1 - Φ w p Y_w Y_w^* signMatrix s`. -/
+private lemma New.Rows.exists_transvection_of_isotropic {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {g : G E s} {y : n → E}
+    {Y : n → 𝔸 E} {p : 𝓞 E} (hY : (V.move g).vecAtPoint y = Y) (hp : star p = -p)
+    (hy : ∀ i : n, (Y i).2 ∈ Ô E) (iso : star Y ⬝ᵥ stdForm E s *ᵥ Y = 0) :
+    ∃ t : G E s, g * t * g⁻¹ ∈ V.Γ ∧ t.2 ∈ principalLevel n p ∧
+      ∀ w : InfinitePlace E, ((t.1 w : USign s) : Matrix n n ℂ) =
+        1 - Φ w p.val • vecMulVec (fun i ↦ (Y i).1 w) (star fun i ↦ (Y i).1 w) * signMatrix s := by
+  let m : Matrix n n (𝔸 E) := 1 - toAdele p.val • vecMulVec Y (star Y) * stdForm E s
+  have m_unitary : mᴴ * stdForm E s * m = stdForm E s := by
+    simp [m, add_mul, hp, iso, vecMulVec_mul, ← coe_star_ringOfIntegers, star_vecMul, mul_sub,
+      mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec]
+  refine ⟨ofMatrix m m_unitary,
+    (V.mem_move_Gamma g).1 (ofMatrix_transvection_mem_Gamma _ y p.val m_unitary (by rw [hY])),
+    ofMatrix_transvection_snd_mem_principalLevel hy m_unitary rfl, fun w ↦ ?_⟩
+  simp [← ext_iff, m, stdForm, signMatrix, Matrix.one_apply, apply_ite, ite_apply,
+    ← adeleMatrix_fst, vecMulVec_apply]
+
 /-- Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
 `F` on the adelic unitary group `G E s` be left invariant under the rational points `V.Γ` of the
 space `V`. Let it be holomorphic at every translate (`IsAdelicHol`) of a weight `u` with gap `1`
@@ -689,15 +710,7 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
       ← sqrt_inv] using short
   replace hy (i : n) : (Y i).2 ∈ Ô E := hy i
   -- the transvection `t`: `g * t * g⁻¹` is rational and the finite part of `t` has level `p`
-  let m : Matrix n n (𝔸 E) := 1 - toAdele p.val • vecMulVec Y (star Y) * stdForm E s
-  have m_unitary : mᴴ * stdForm E s * m = stdForm E s := by
-    simp [m, add_mul, *, vecMulVec_mul, ← coe_star_ringOfIntegers, star_vecMul, mul_sub,
-      mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec]
-  let t : G E s := ofMatrix m m_unitary
-  have t_rat : g * t * g⁻¹ ∈ V.Γ :=
-    (V.mem_move_Gamma g).1 (ofMatrix_transvection_mem_Gamma _ y p.val m_unitary rfl)
-  have t_cong : t.2 ∈ principalLevel n p :=
-    ofMatrix_transvection_snd_mem_principalLevel hy m_unitary rfl
+  obtain ⟨t, t_rat, t_cong, t_eq⟩ := exists_transvection_of_isotropic (Y := Y) rfl hp hy iso
   have t_fix (h : GInf E s) : F (g * (t.1 * h, 1)) = F (g * (h, 1)) := by
     have t_split : t * ((h, 1) * (1, t.2⁻¹)) = (t.1 * h, 1) := by simp [t.mul_def]
     calc F (g * (t.1 * h, 1)) = F (g * t * g⁻¹ * (g * (h, 1) * (1, t.2⁻¹))) := by
@@ -715,10 +728,6 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
   have size_sum : A * ∑ w, (Φ w p.val).im * ∑ i, ‖(Y i).1 w‖ ^ 2 ≤ 1 := by
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
-  have t_eq (w : InfinitePlace E) : ((t.1 w : USign s) : Matrix n n ℂ) =
-      1 - Φ w p.val • vecMulVec (fun i ↦ (Y i).1 w) (star fun i ↦ (Y i).1 w) * signMatrix s := by
-    simp [← ext_iff, t, m, stdForm, signMatrix, Matrix.one_apply, apply_ite, ite_apply,
-      ← adeleMatrix_fst, vecMulVec_apply]
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
       (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix

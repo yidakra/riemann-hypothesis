@@ -492,6 +492,41 @@ section RelationDescent
 
 open CategoryTheory GrothendieckTopology Sheaf Precoverage CartesianMonoidalCategory AddGrpObj
 
+/-- Let `R` relate points of `W` and of `A`, stable under pull-back and subtraction, with
+`x ≫ f = 0` whenever `x` is related to `0`. If the points of `A` related to some point of `W`
+form a sieve `D` covering `A` for the canonical topology, then there is `F : A ⟶ B` with
+`y ≫ F = x ≫ f` whenever `x` is related to `y`. -/
+private lemma New.Variety.exists_comp_eq_of_rel {S : AlgebraicGeometry.Scheme}
+    {A B W : Over S} [AddObj A] [AddObj B] [AddObj W] (f : W ⟶ B) [IsAdditive f]
+    (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
+    (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
+      R x y → R (T := T') (a ≫ x) (a ≫ y))
+    (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
+      R x y → R x' y' → R (x - x') (y - y'))
+    (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0) (D : Sieve A)
+    (hD : D ∈ canonicalTopology (Over S) A)
+    (hDR : ∀ {T : Over S} (y : T ⟶ A), D.arrows y ↔ ∃ x, R x y) :
+    ∃ F : A ⟶ B, ∀ (T : Over S) (x : T ⟶ W) (y : T ⟶ A), R x y → y ≫ F = x ≫ f := by
+  -- Two points related to the same `y` differ by a point related to `0`.
+  have same_value {T : Over S} (x x' : T ⟶ W) (y : T ⟶ A) (hx : R x y) (hx' : R x' y) :
+      x ≫ f = x' ≫ f := by
+    have h_zero : R (x - x') 0 := by simpa using h_sub hx hx'
+    rw [← sub_eq_zero, ← sub_comp, h_ker _ h_zero]
+  -- The values `x ≫ f`, for a chosen `x` related to `y`, form a compatible family on `D`.
+  let values : Presieve.FamilyOfElements (yoneda.obj B) D.arrows :=
+    fun _ y hy ↦ ((hDR y).1 hy).choose ≫ f
+  have h_compatible : values.Compatible := fun T₁ T₂ U a₁ a₂ y₁ y₂ hy₁ hy₂ h_eq ↦ by
+    have h_rel : R (a₂ ≫ ((hDR y₂).1 hy₂).choose) (a₁ ≫ y₁) := by
+      simpa only [h_eq] using h_nat a₂ ((hDR y₂).1 hy₂).choose_spec
+    simpa [values, ← Category.assoc] using
+      same_value _ _ _ (h_nat a₁ ((hDR y₁).1 hy₁).choose_spec) h_rel
+  obtain ⟨F, hF⟩ : ∃ F : A ⟶ B, ∀ (T : Over S) (y : T ⟶ A) (hy : D.arrows y),
+      y ≫ F = ((hDR y).1 hy).choose ≫ f :=
+    (isSheaf_yoneda_obj B D hD values h_compatible).exists
+  refine ⟨F, fun T x y hxy ↦ ?_⟩
+  have hy : D.arrows y := (hDR y).2 ⟨x, hxy⟩
+  exact (hF T y hy).trans (same_value _ x y ((hDR y).1 hy).choose_spec hxy)
+
 /-- fpqc descent: let f : W → B be a homomorphism of commutative group objects over S and R a
 relation between T-points of W and of A. Suppose R is stable under pull-back and under subtraction,
 and x ≫ f = 0 whenever x is related to 0. If every member of an fpqc cover P of A is related to
@@ -517,23 +552,8 @@ lemma New.Variety.exists_hom_of_rel {S : AlgebraicGeometry.Scheme} {A B W : Over
     mem_toGrothendieck_iff_of_isStableUnderComposition.2
       ⟨P, hP, fun Z g hg ↦ ⟨_, _, 𝟙 _, h_total Z g hg, rfl⟩⟩
   have hD : D ∈ canonicalTopology (Over S) A := le_canonical _ _ ((mem_over_iff _ D).2 hD_fpqc)
-  -- Two points related to the same `y` differ by a point related to `0`.
-  have same_value {T : Over S} (x x' : T ⟶ W) (y : T ⟶ A) (hx : R x y) (hx' : R x' y) :
-      x ≫ f = x' ≫ f := by
-    have h_zero : R (x - x') 0 := by simpa using h_sub hx hx'
-    rw [← sub_eq_zero, ← sub_comp, h_ker _ h_zero]
-  -- The values `hy.choose ≫ f` form a compatible family on `D`.
-  let values : Presieve.FamilyOfElements (yoneda.obj B) D.arrows := fun _ _ hy ↦ hy.choose ≫ f
-  have h_compatible : values.Compatible := fun T₁ T₂ U a₁ a₂ y₁ y₂ hy₁ hy₂ h_eq ↦ by
-    have h_rel : R (a₂ ≫ hy₂.choose) (a₁ ≫ y₁) := by
-      simpa only [h_eq] using h_nat a₂ hy₂.choose_spec
-    simpa [values, ← Category.assoc] using same_value _ _ _ (h_nat a₁ hy₁.choose_spec) h_rel
-  obtain ⟨F, hF⟩ :
-      ∃ F : A ⟶ B, ∀ (T : Over S) (y : T ⟶ A) (hy : ∃ x, R x y), y ≫ F = hy.choose ≫ f :=
-    (isSheaf_yoneda_obj B D hD values h_compatible).exists
-  have hF_spec (T : Over S) (x : T ⟶ W) (y : T ⟶ A) (hxy : R x y) : y ≫ F = x ≫ f := by
-    have hy : ∃ x, R x y := ⟨x, hxy⟩
-    exact (hF T y hy).trans (same_value _ x y hy.choose_spec hxy)
+  -- Points related to the same `y` have the same image under `f`, so these values glue to `F`.
+  obtain ⟨F, hF_spec⟩ := exists_comp_eq_of_rel f R h_nat h_sub h_ker D hD fun _ ↦ Iff.rfl
   refine ⟨F, isAdditive_of_universal ?_, hF_spec⟩
   -- Additivity on the projections `p`, `q` is local on `A × A`: test it on the points at which
   -- `p + q` is related to some `x` and `q` to some `x'`; there `p` is related to `x - x'`.

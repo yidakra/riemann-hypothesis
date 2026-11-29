@@ -211,6 +211,7 @@ lemma smul_eq_self_of_mem_decompGroup_of_mem_closure (ι : Ω →+* PadicAlgCl p
 
 variable (K Γ)
 
+omit [TopologicalSpace Γ] in
 /-- A map `f` from a subgroup of `Gp p` to `Γ` through which the action on `Ω` is compatible with
 the embedding `ι : Ω →+* PadicAlgCl p`, i.e. `ι (f g • x) = g • ι x`, is injective. -/
 private lemma injective_of_emb_smul_eq {H : Subgroup (Gp p)} {f : H → Γ}

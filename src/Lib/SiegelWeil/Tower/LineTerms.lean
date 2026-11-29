@@ -335,9 +335,9 @@ lemma lineTerm_eq_slice (β : Bool) (a : 𝔸 E) :
   have h_point (v : Unit × Unit → 𝔸 E) :
       ((lineTermSplitting A X β).lAdelic * (lineTermBasis W V)⁻¹.valᴴ) *ᵥ (0 ⊕ᵥ v) =
         ((planeSplitting A X).iAdelic * (planeModel W V β).lAdelic) *ᵥ v := by
-    simp [lineTermSplitting, lineTermBasis, Splitting.comp, lAdelic, iAdelic, ← map_inv,
-      ratMap_mul_toAdele, fromCols_map, fromBlocks_conjTranspose, fromCols_mul_fromBlocks,
-      Matrix.mul_assoc, -coe_units_inv]
+    rw [lineTermSplitting, comp_lAdelic]
+    simp [lineTermBasis, ← map_inv, fromBlocks_conjTranspose, fromCols_mul_fromBlocks,
+      -coe_units_inv]
   ext1 f
   simp [lineTerm_eq_comp_zeroTerm, slice, ← h_point, lineTermSplitting, ← zeroTerm_rho_iAdelic,
     ← zeroTerm_comp, -coe_units_inv]

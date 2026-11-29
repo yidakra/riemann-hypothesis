@@ -207,6 +207,83 @@ lemma GaugesDifferLe.hasMatrixSize_sub_one (hr_star : star r.val = r)
     simp [hN, hr_star, ← inverse_star_unit, h_inv, mul_sub, Matrix.sub_mul]
   exact fun a b ↦ adjoint_apply_mem_ofSize h_adj a b fun n _ k ↦ h_col k n
 
+omit [IsHermitianUnit T.splitGram] in
+/-- Let `ϱ = 𝔰.ϱ` be the number of hyperbolic pairs `e_b, e*_b` (indexed by `inl b` and
+`eStar b`), and let `u` lie in `R^(j) = partialUnitriangularGroup j` with `a < j` (`a : Fin 𝔰.ϱ`).
+For any matrix `M` over `𝔰.BesselIndex` and any row map `R : Fin (a + 1) → 𝔰.BesselIndex`,
+multiplying `M` on the right by `u` preserves the determinant of the `(a + 1) × (a + 1)` submatrix
+with rows `R` and columns `e_0, …, e_a` (`d ↦ inl (Fin.castLE a.is_lt d)`). -/
+private lemma det_submatrix_mul_of_mem_partialUnitriangularGroup {u : T.G}
+    (hu : u ∈ partialUnitriangularGroup j) (ha : a.val < j)
+    (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (R : Fin (a + 1) → 𝔰.BesselIndex) :
+    ((M * u.val.val).submatrix R fun d ↦ inl (Fin.castLE a.is_lt d)).det =
+      (M.submatrix R fun d ↦ inl (Fin.castLE a.is_lt d)).det := by
+  -- The block of `M u` factors as `(block of M) * C`, where `C` is the block of `u` on
+  -- `e_0, …, e_a`, which is unitriangular since `u ∈ R^(j)`.
+  let ι : Fin (a + 1) → Fin 𝔰.ϱ := Fin.castLE a.is_lt
+  let f (d : Fin (a + 1)) : 𝔰.BesselIndex := inl (ι d)
+  let C : Matrix (Fin (a + 1)) (Fin (a + 1)) A := u.val.val.submatrix f f
+  have column (m : 𝔰.BesselIndex) (d : Fin (a + 1)) (hm : d ≤ level m) :
+      u.val.val m (inl (ι d)) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) m (inl (ι d)) :=
+    mem_partialUnitriangularGroup.mp hu m _ hm (by simp [ι, ha, level, val_lt_of_le])
+  have det_C : C.det = 1 := det_eq_one_of_unitriangular (lev := id) fun b d hbd ↦
+    (column (inl (ι b)) d hbd).trans (by simp [ι, Matrix.one_apply])
+  have h_block : (M * u.val.val).submatrix R f = M.submatrix R f * C := by
+    have h_f : Function.Injective f := inl_injective.comp (Fin.castLE_injective _)
+    -- Rows other than e_0, …, e_a have level at least d, so the column e_d of u vanishes there.
+    have h_zero (d : Fin (a + 1)) (m : 𝔰.BesselIndex) (hm : m ∉ Set.range f) :
+        u.val.val m (f d) = 0 := by
+      change u.val.val m (inl (ι d)) = 0
+      have h_level : ↑d ≤ level m := by
+        obtain e | (e | e) := m
+        · exact le_of_not_gt fun he ↦ hm ⟨⟨e, Nat.lt_trans he d.is_lt⟩, rfl⟩
+        · exact (ι d).is_lt.le
+        · exact (ι d).is_lt.le.trans (le_level_eStar e)
+      rw [column m d h_level, one_apply_ne fun h_eq ↦ hm ⟨d, h_eq.symm⟩]
+    exact submatrix_mul_of_eq_zero_outside _ _ R f f h_f
+      fun _ d m hm ↦ by rw [h_zero d m hm, mul_zero]
+  exact det_eq_of_eq_mul_det_one C det_C h_block
+
+omit [IsHermitianUnit T.splitGram] in
+/-- Let `ϱ = 𝔰.ϱ` be the number of hyperbolic pairs `e_b, e*_b` (indexed by `inl b` and
+`eStar b`), `s ∈ R^(j) = partialUnitriangularGroup j`, `a < j` (`a : Fin 𝔰.ϱ`), `p : ℕ → Aˣ`, and
+`k : 𝔰.BesselIndex`. With the Weyl element `w_p = weylElem j p` sending `e_d` to `p d • e*_d` for
+`d < j`, the `(a + 1) × (a + 1)` submatrix of `s * w_p` with rows `e*_0, …, e*_(a-1), k` and columns
+`e_0, …, e_a` has determinant `(∏ b ∈ Finset.range (a + 1), p b) * s k (e*_a)`. -/
+private lemma det_submatrix_mul_weylElem (hs : s ∈ partialUnitriangularGroup j) (ha : a.val < j)
+    (k : 𝔰.BesselIndex) :
+    ((s * weylElem j p).val.val.submatrix
+      (fun b : Fin (a + 1) ↦ if b = Fin.last a then k else eStar (Fin.castLE a.is_lt b))
+      (fun d : Fin (a + 1) ↦ inl (Fin.castLE a.is_lt d))).det =
+    (∏ b ∈ Finset.range (a + 1), p b).val *
+      (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) k (eStar a) := by
+  let ι : Fin (a + 1) → Fin 𝔰.ϱ := Fin.castLE a.is_lt
+  let R (b : Fin (a + 1)) : 𝔰.BesselIndex := if b = .last a then k else eStar (ι b)
+  let f (d : Fin (a + 1)) : 𝔰.BesselIndex := inl (ι d)
+  -- Since `w_p` sends `e_d` to `p d • e*_d`, the `(R, f)` block of `s w_p` is `L`.
+  let L : Matrix (Fin (a + 1)) (Fin (a + 1)) A :=
+    of fun b d ↦ s.val.val (R b) (eStar (ι d)) * p d
+  have h_weyl : (s * weylElem j p).val.val.submatrix R f = L := Matrix.ext fun b e ↦ by
+    have he_lt : e.val < j ∧ e.val < 𝔰.ϱ := by lia
+    simp [L, f, Matrix.mul_apply, ι, he_lt, weylElem, weylOn, level]
+  -- The row of s at e*_b agrees with that of 1 outside the columns e*_d, d < b; so L is lower
+  -- triangular, with p b on the diagonal for b < a.
+  have s_row (b d : Fin (a + 1)) (hbd : b ≤ d) :
+      s.val.val (eStar (ι b)) (eStar (ι d)) = if b = d then 1 else 0 := by
+    have hb : (ι b).val < j := (Nat.le_of_lt_succ b.is_lt).trans_lt ha
+    have h_ne (e : Fin 𝔰.ϱ) (he : e < ι b) : (eStar (ι d) : 𝔰.BesselIndex) ≠ eStar e := by
+      simpa using (he.trans_le (show ι b ≤ ι d from hbd)).ne'
+    rw [partialUnitriangularGroup_apply_eStar hs hb _ h_ne]
+    simp [ι, Matrix.one_apply]
+  have L_lower : L.BlockTriangular OrderDual.toDual := fun b d (hbd : b < d) ↦ by
+    simp [L, R, Fin.ne_last_of_lt hbd, s_row b d hbd.le, hbd.ne]
+  have L_diag (b : Fin a) : L b.castSucc b.castSucc = p b := by simp [L, R, s_row]
+  have L_last : L (.last a) (.last a) = s.val.val k (eStar a) * p a := by simp [L, R, ι, castLE]
+  rw [h_weyl, det_of_isLowerTriangular _ L_lower, prod_univ_castSucc, L_last, prod_range_succ,
+    prod_range]
+  simp only [L_diag, Units.val_mul, Units.coe_prod]
+  ring
+
 /-- A bound by Cramer's rule. Let K be a set of isometries of the form (elements of `T.G`) whose
 entries all have size 1, and let a < min j ϱ, where ϱ is the number of hyperbolic pairs e_b, e*_b.
 Let s ∈ R^(j) with s g ∈ K, and let η w_p⁻¹ g ∈ K for some η ∈ R^(j). Then p₀ ⋯ p_a times the i-th
@@ -227,53 +304,14 @@ lemma head_prod_mul_dual_mem_ofSize {S : Size T} {K : Set T.G} {j : ℕ} {p : �
     (s * weylElem j p * η⁻¹).val.val.submatrix R fun d ↦ inl (c d)
   have Z_size : S.HasMatrixSize 7 Z := fun b d ↦ by
     simpa [Z, Matrix.mul_assoc] using (hK hsK).mul (hK hηK).inv (R b) (inl (c d))
-  -- Z = L C, where L is the same block of s w_p (w_p sends e_d to p d e*_d) and C is the block of
-  -- η⁻¹ on e_0, …, e_a. L is lower triangular, C is unitriangular since η⁻¹ ∈ R^(j).
-  let L : Matrix (Fin (a + 1)) (Fin (a + 1)) A := of fun b d ↦ s.val.val (R b) (eStar (c d)) * p d
-  let C : Matrix (Fin (a + 1)) (Fin (a + 1)) A :=
-    η⁻¹.val.val.submatrix (fun b ↦ inl (c b)) fun d ↦ inl (c d)
-  have column (m : 𝔰.BesselIndex) (d : Fin (a + 1)) (hm : d ≤ level m) :
-      η⁻¹.val.val m (inl (c d)) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) m (inl (c d)) :=
-    mem_partialUnitriangularGroup.mp (inv_mem hη) m _ hm (by simp [c, ha, level, val_lt_of_le])
-  have det_C : C.det = 1 := det_eq_one_of_unitriangular (lev := id) fun b d hbd ↦
-    (column (inl (c b)) d hbd).trans (by simp [c, Matrix.one_apply])
-  have Z_eq : Z = L * C := by
-    let f (d : Fin (a + 1)) : 𝔰.BesselIndex := inl (c d)
-    have h_f : Function.Injective f := inl_injective.comp (Fin.castLE_injective _)
-    -- Rows other than e_0, …, e_a have level at least d, so the column e_d of η⁻¹ vanishes there.
-    have h_zero (d : Fin (a + 1)) (m : 𝔰.BesselIndex) (hm : m ∉ Set.range f) :
-        η⁻¹.val.val m (f d) = 0 := by
-      change η⁻¹.val.val m (inl (c d)) = 0
-      have h_level : ↑d ≤ level m := by
-        obtain e | (e | e) := m
-        · exact le_of_not_gt fun he ↦ hm ⟨⟨e, Nat.lt_trans he d.is_lt⟩, rfl⟩
-        · exact (c d).is_lt.le
-        · exact (c d).is_lt.le.trans (le_level_eStar e)
-      rw [column m d h_level, one_apply_ne fun h_eq ↦ hm ⟨d, h_eq.symm⟩]
-    have h_weyl : (s * weylElem j p).val.val.submatrix R f = L := Matrix.ext fun b e ↦ by
-      have he_lt : e.val < j ∧ e.val < 𝔰.ϱ := by lia
-      simp [L, f, Matrix.mul_apply, c, he_lt, weylElem, weylOn, level]
-    change ((s * weylElem j p).val.val * η⁻¹.val.val).submatrix R f = L * C
-    rw [submatrix_mul_of_eq_zero_outside _ _ R f f h_f
-      (fun _ d m hm ↦ by rw [h_zero d m hm, mul_zero]), h_weyl]
-  -- The row of s at e*_b agrees with that of 1 outside the columns e*_d, d < b; so L is lower
-  -- triangular, with p b on the diagonal for b < a.
-  have s_row (b d : Fin (a + 1)) (hbd : b ≤ d) :
-      s.val.val (eStar (c b)) (eStar (c d)) = if b = d then 1 else 0 := by
-    have hb : (c b).val < j := (Nat.le_of_lt_succ b.is_lt).trans_lt ha
-    have h_ne (e : Fin 𝔰.ϱ) (he : e < c b) : (eStar (c d) : 𝔰.BesselIndex) ≠ eStar e := by
-      simpa using (he.trans_le (show c b ≤ c d from hbd)).ne'
-    rw [partialUnitriangularGroup_apply_eStar hs hb _ h_ne]
-    simp [c, Matrix.one_apply]
-  have L_lower : L.BlockTriangular OrderDual.toDual := fun b d (hbd : b < d) ↦ by
-    simp [L, R, Fin.ne_last_of_lt hbd, s_row b d hbd.le, hbd.ne]
-  have L_diag (b : Fin a) : L b.castSucc b.castSucc = p b := by simp [L, R, s_row]
-  have L_last : L (.last a) (.last a) = s.val.val i (eStar a) * p a := by simp [L, R, c, castLE]
-  have det_Z : Z.det = (∏ b ∈ Finset.range (a + 1), p b).val * s.val.val i (eStar a) := by
-    rw [det_eq_of_eq_mul_det_one C det_C Z_eq, det_of_isLowerTriangular _ L_lower,
-      prod_univ_castSucc, L_last, prod_range_succ, prod_range]
-    simp only [L_diag, Units.val_mul, Units.coe_prod]
-    ring
+  -- Drop the right factor `η⁻¹ ∈ R^(j)` (applied with `M = s w_p`, `u = η⁻¹`, and rows `R`), then
+  -- evaluate the lower-triangular `(R, e_0 … e_a)` block of `s w_p`.
+  have det_Z : Z.det = (∏ b ∈ Finset.range (a + 1), p b).val * s.val.val i (eStar a) :=
+    calc Z.det
+      _ = ((s * weylElem j p).val.val.submatrix R fun d ↦ inl (c d)).det :=
+        det_submatrix_mul_of_mem_partialUnitriangularGroup (inv_mem hη) ha _ R
+      _ = (∏ b ∈ Finset.range (a + 1), p b).val * s.val.val i (eStar a) :=
+        det_submatrix_mul_weylElem hs ha i
   rw [← det_Z]
   exact mem_ofSize_mono (det_mem_ofSize Z a.is_lt Z_size)
 

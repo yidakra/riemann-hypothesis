@@ -736,33 +736,16 @@ private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
   rintro rfl
   exact L.out.ne_one ((Nat.coprime_zero_right l).1 hla)
 
-/-- An analogue of Stickelberger's theorem. Let `X` have the Stickelberger property
-`IsStickelbergerBound N e X` (a divisibility for each prime and a congruence for the Stickelberger
-sums), let `cyc ^ e ψ` be odd (its value at the complex conjugation `cmConj` is `-1`), and let
-`e ≠ 0`. Then `4 X²` kills every cocycle `z` in `component l e ψ ν`, the locally constant cocycles
-`Gal(Ω/ℚ) → O/l^ν` for `(cyc ^ e ψ)⁻¹` that vanish at `cmConj` and at the elements of
-`Gal(Ω/ℚ(μ_N))` lying in an inertia group at a place prime to `l` or in `shaLocalSet l ℚ 1`. -/
-lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
-    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1) (he_ne_zero : e ≠ 0)
+/-- Artin's law for the Jacobi sums. Let `σ` be a Frobenius at `B` above a prime `p ≡ 1` modulo
+`N l ^ ν`, and let `a ≡ 1 mod N` be prime to `l`. Then for `z ∈ component l e ψ ν` the
+Stickelberger sum of the `floorDiff a (u / (N l ^ ν))` kills `2 (a ^ e - 1) z σ` in `O / l ^ ν`. -/
+private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a ≡ 1 [MOD N])
+    {p : Primes} (hp : p ≡ 1 [MOD N * l ^ ν]) {B : ClosurePlace}
+    (hB : B.valuation (p : Ω) < 1) {σ : Gal(Ω/ℚ)} (hσ : IsFrob B p σ)
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
-    (4 * X * X) • z = 0 := by
-  -- At a Frobenius `σ` above `p ≡ 1 mod N l ^ ν`, Artin's law for a Jacobi sum shows that the
-  -- Stickelberger sum kills `2 (a ^ e - 1) z σ`, hence `2 X² z σ = 0`. If `4 X² z ≠ 0`, Chebotarev
-  -- gives such a `σ` with `2 X² z σ ≠ 0`.
-  by_contra h_ne
-  -- The character of `z` is `-1` at `cmConj`, so `not_cycloGalGroup_le_openCocycleKer` asks for
-  -- `-2 • 2 X² z ≠ 0`.
-  have h_conj_zero : ((2 * X * X) • z) cmConj = 0 := by
-    simp [apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert cmConj _)]
-  have h_char : ((cyclotomicPowDirichlet l e ψ)⁻¹ cmConj : O) - 1 = -(2 : ℕ) := by norm_num [hc]
-  have h_visible : ¬cycloGalGroup (N * l ^ ν) ≤ openCocycleKer (nsmul_mem hz (2 * X * X)) := by
-    refine not_cycloGalGroup_le_openCocycleKer _ cmConj h_conj_zero ?_ _
-    rwa [h_char, neg_smul, cast_smul_eq_nsmul, smul_smul, neg_ne_zero, ← mul_assoc, ← mul_assoc]
-  obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ ν], B, σ, hB : B.valuation (p : Ω) < 1, hσ : IsFrob B p σ,
-      hzσ : ((2 * X * X) • z) σ ≠ 0, -⟩ :=
-    exists_isFrob_notMem (N * l ^ ν) h_visible h_visible
-  obtain ⟨a, ha, hla, h_dvd⟩ := h_bound.exists_modEq_one_coprime_dvd L.out
-  obtain ⟨b, hX⟩ : ∃ b : ℕ, X = (a ^ e - 1) * (a ^ (e + 1) - 1) * b := h_dvd
+    ((∑ u : (ZMod (N * l ^ ν))ˣ, floorDiff a (ofZMod (N * l ^ ν) u) *
+        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
+      QuotSpan (l ^ ν : O)) * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
   -- The Jacobi sum `J (1 / (N l ^ ν))` is a unit off `p`, and its conjugates have the orders
   -- `μ u = floorDiff a (u / (N l ^ ν))` at `B`.
   obtain ⟨J, hJ⟩ := exists_isJacobiFamily hB a
@@ -790,6 +773,35 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
       μ u = floorDiff a (ofZMod (N * l ^ ν) (u : ZMod (N * l ^ ν))) := by
     simpa [hJ_level.galUnitsRep_apply (h_tors 1) _ _ (ZMod.natCast_zmod_val _).symm, surjInv_eq,
       ← map_nsmul, hJ_level.ordRat_eq (h_tors _)] using (hμ u).symm
+  simpa [h_ord, Algebra.smul_def, map_ofNat] using h_law
+
+/-- An analogue of Stickelberger's theorem. Let `X` have the Stickelberger property
+`IsStickelbergerBound N e X` (a divisibility for each prime and a congruence for the Stickelberger
+sums), let `cyc ^ e ψ` be odd (its value at the complex conjugation `cmConj` is `-1`), and let
+`e ≠ 0`. Then `4 X²` kills every cocycle `z` in `component l e ψ ν`, the locally constant cocycles
+`Gal(Ω/ℚ) → O/l^ν` for `(cyc ^ e ψ)⁻¹` that vanish at `cmConj` and at the elements of
+`Gal(Ω/ℚ(μ_N))` lying in an inertia group at a place prime to `l` or in `shaLocalSet l ℚ 1`. -/
+lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
+    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1) (he_ne_zero : e ≠ 0)
+    {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
+    (4 * X * X) • z = 0 := by
+  -- At a Frobenius `σ` above `p ≡ 1 mod N l ^ ν`, Artin's law for a Jacobi sum shows that the
+  -- Stickelberger sum kills `2 (a ^ e - 1) z σ`, hence `2 X² z σ = 0`. If `4 X² z ≠ 0`, Chebotarev
+  -- gives such a `σ` with `2 X² z σ ≠ 0`.
+  by_contra h_ne
+  -- The character of `z` is `-1` at `cmConj`, so `not_cycloGalGroup_le_openCocycleKer` asks for
+  -- `-2 • 2 X² z ≠ 0`.
+  have h_conj_zero : ((2 * X * X) • z) cmConj = 0 := by
+    simp [apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert cmConj _)]
+  have h_char : ((cyclotomicPowDirichlet l e ψ)⁻¹ cmConj : O) - 1 = -(2 : ℕ) := by norm_num [hc]
+  have h_visible : ¬cycloGalGroup (N * l ^ ν) ≤ openCocycleKer (nsmul_mem hz (2 * X * X)) := by
+    refine not_cycloGalGroup_le_openCocycleKer _ cmConj h_conj_zero ?_ _
+    rwa [h_char, neg_smul, cast_smul_eq_nsmul, smul_smul, neg_ne_zero, ← mul_assoc, ← mul_assoc]
+  obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ ν], B, σ, hB : B.valuation (p : Ω) < 1, hσ : IsFrob B p σ,
+      hzσ : ((2 * X * X) • z) σ ≠ 0, -⟩ :=
+    exists_isFrob_notMem (N * l ^ ν) h_visible h_visible
+  obtain ⟨a, ha, hla, h_dvd⟩ := h_bound.exists_modEq_one_coprime_dvd L.out
+  obtain ⟨b, hX⟩ : ∃ b : ℕ, X = (a ^ e - 1) * (a ^ (e + 1) - 1) * b := h_dvd
   -- In `O / l ^ ν`, the Stickelberger sum `t` divides `(a ^ (e + 1) - 1) X` with quotient `k`, and
   -- `X = (a ^ e - 1) (a ^ (e + 1) - 1) b`; so `k b` times Artin's law gives `2 X² z σ = 0`.
   set t : QuotSpan (l ^ ν : O) := ((∑ u : (ZMod (N * l ^ ν))ˣ,
@@ -798,8 +810,8 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
       QuotSpan (l ^ ν : O)) with ht
   obtain ⟨k, hk⟩ : t ∣ ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * X := by
     simpa [ht] using sum_floorDiff_dvd h_bound hc he_ne_zero ν ha hla
-  have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
-    simpa [ht, h_ord, Algebra.smul_def, map_ofNat] using h_law
+  have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 :=
+    sum_floorDiff_mul_eq_zero hla ha hp hB hσ hz
   have hX_q : (X : QuotSpan (l ^ ν : O)) =
       ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * b := by
     simp [hX, Nat.pos_of_ne_zero (ne_zero_of_coprime hla)]

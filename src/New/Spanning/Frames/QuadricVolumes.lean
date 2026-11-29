@@ -354,7 +354,7 @@ lemma exists_sectionPoint_heisenbergElem_eq (c : A)
     (t : ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) × skewAdjoint A) :
     ∃ μ : A, sectionPoint a c (heisenbergElem (T := T) a t) =
       c • (Pi.single (eStar a) 1 - inclMatrix A Subtype.val *ᵥ t.1 + μ • Pi.single (inl a) 1) := by
-  rw [sectionPoint, heisenbergElem_inv, heisenbergElem_mulVec, Pi.single_eq_same, one_smul,
+  rw [sectionPoint, heisenbergElem_inv, heisenbergElem_mulVec_single_eStar,
     mulVec_neg, ← sub_eq_add_neg]
   exact ⟨_, rfl⟩
 

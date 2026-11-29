@@ -71,9 +71,12 @@ def isometryScale (μ : Fin L → ℝ) (μ' : Fin L' → ℝ) (j : Fin L') : ℝ
 def alternatingSignForm (x y : Fin L → ℝ) : ℝ :=
   ∑ i : Fin L, (-1) ^ (i : ℕ) * (x i * y i)
 
+/-- Multiplying the `i`-th coordinate of `polyVec μ μ' F` by `μ i` gives the
+`i`-th coordinate of `polyVec μ μ' (X * F)`. -/
 lemma mul_polyVec (F : ℝ[X]) (i : Fin L) : μ i * polyVec μ μ' F i = polyVec μ μ' (X * F) i := by
   rw [polyVec, polyVec, eval_mul, eval_X, mul_div_assoc]
 
+/-- Iterated scalar node multiplication corresponds to polynomial multiplication by `X ^ a`. -/
 lemma pow_mul_polyVec (F : ℝ[X]) (a : ℕ) (i : Fin L) :
     μ i ^ a * polyVec μ μ' F i = polyVec μ μ' (X ^ a * F) i := by
   simp [polyVec, mul_div_assoc]
@@ -103,6 +106,7 @@ lemma neg_one_pow_mul_eval_nodal_pos (h : AreOppositeNodes μ μ') (i : Fin L) :
   rw [h_neg]
   exact prod_pos fun j _ ↦ sub_pos.2 (h.lt i j)
 
+/-- Evaluating the nodal polynomial at opposite nodes produces nonzero values. -/
 lemma eval_nodal_ne_zero (h : AreOppositeNodes μ μ') (i : Fin L) : (nodal univ μ').eval (μ i) ≠ 0 :=
   right_ne_zero_of_mul (h.neg_one_pow_mul_eval_nodal_pos i).ne'
 

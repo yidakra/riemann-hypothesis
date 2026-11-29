@@ -257,13 +257,8 @@ lemma heisenbergElem_mem_intGL [IsHermitianUnit T.splitGram]
   have hw_zero : w (inl j) = 0 := by
     simp only [w, inclMatrix_val_mulVec, floorOf.eq_1, Nat.not_le.2 (Nat.lt_succ_self j.val),
       ↓reduceDIte]
-  have h_perp : star w ⬝ᵥ T.splitGram *ᵥ Pi.single (eStar j) 1 = 0 := by
-    rw [mulVec_single_one, splitGram_col (T := T) (eStar j) j.isLt]
-    simpa [oppositeIndex, eStar] using congrArg star hw_zero
-  rw [heisenbergElem_mulVec, h_perp] at hv
-  replace hv : Pi.single (eStar j) 1 + w + μ • Pi.single (inl j) 1 ∈
-      intVectors R 𝔰.BesselIndex := by
-    simpa only [w, μ, sub_zero, Pi.single_eq_same, one_smul, mul_one] using hv
+  rw [heisenbergElem_mulVec_single_eStar] at hv
+  change Pi.single (eStar j) 1 + w + μ • Pi.single (inl j) 1 ∈ intVectors R 𝔰.BesselIndex at hv
   have hμ : μ ∈ R := by
     have h1 := hv (inl j)
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, eStar, reduceCtorEq,

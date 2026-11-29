@@ -841,6 +841,25 @@ lemma comap_localLevel_congruenceLevel_le {H : Subgroup (Gf E n)} {m : Ô E'} {k
     rw [smul_smul, hmk, one_smul, sub_sub_self]
   exact h_mem_of_congr Y hY_int g hg_int h_eq
 
+/-- If the place `u` of `E'` divides the integer `C`, then for every integral adele `e` and every
+natural number `N`, the valuation at `u` of `e u * (N * C)` is less than `1`. -/
+private lemma valuation_mul_natCast_mul_lt_one (e : Ô E') (N : ℕ) {C : ℕ} {u : FinPlace E'}
+    (hCu : (C : 𝓞 E') ∈ u.asIdeal) :
+    v (e.val u) * (v (N : LocField u) * v (C : LocField u)) < 1 := by
+  have hC_lt : v (C : LocField u) < 1 := by
+    have h1 : v ((algebraMap (𝓞 E') (Ô E') (C : 𝓞 E')).val u) < 1 :=
+      reduceAt_eq_zero.1
+        ((reduceAt_algebraMap u (C : 𝓞 E')).trans (algebraMap_ResField_eq_zero.2 hCu))
+    rw [coe_algebraMap_Ô] at h1
+    change v (evalAt u (algebraMap E' (𝔸f E') ((C : 𝓞 E') : E'))) < 1 at h1
+    rwa [RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast, map_natCast] at h1
+  have hN_le : v (N : LocField u) ≤ 1 := by
+    have h1 : v (evalAt u ((N : Ô E') : 𝔸f E')) ≤ 1 := mem_Ô.1 (N : Ô E').prop u
+    rwa [SubringClass.coe_natCast, map_natCast] at h1
+  calc v (e.val u) * (v (N : LocField u) * v (C : LocField u))
+    _ ≤ 1 * (1 * v (C : LocField u)) := mul_le_mul' (mem_Ô.1 e.prop u) (mul_le_mul' hN_le le_rfl)
+    _ < 1 := by rwa [one_mul, one_mul]
+
 include hσ hμ
 
 /-- For a step `E' / E` and `σ ≠ 1` there is an integer `C ≠ 0` with the following property. Let
@@ -971,20 +990,8 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
       rw [← hm, adeleOneOn]
       change evalAt u ((N : 𝔸f E') * C) + idem A u * evalAt u (1 - (N : 𝔸f E') * C) = _
       rw [idem_of_notMem huA, zero_mul, add_zero, map_mul, map_natCast, map_natCast]
-    have hC_lt : v (C : LocField u) < 1 := by
-      have h1 : v ((algebraMap (𝓞 E') (Ô E') (C : 𝓞 E')).val u) < 1 :=
-        reduceAt_eq_zero.1
-          ((reduceAt_algebraMap u (C : 𝓞 E')).trans (algebraMap_ResField_eq_zero.2 hCu))
-      rw [coe_algebraMap_Ô] at h1
-      change v (evalAt u (algebraMap E' (𝔸f E') ((C : 𝓞 E') : E'))) < 1 at h1
-      rwa [RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast, map_natCast] at h1
-    have hN_le : v (N : LocField u) ≤ 1 := by
-      have h1 : v (evalAt u ((N : Ô E') : 𝔸f E')) ≤ 1 := mem_Ô.1 (N : Ô E').prop u
-      rwa [SubringClass.coe_natCast, map_natCast] at h1
     rw [hm_u, map_mul]
-    calc v (e.val u) * (v (N : LocField u) * v (C : LocField u))
-      _ ≤ 1 * (1 * v (C : LocField u)) := mul_le_mul' (mem_Ô.1 e.prop u) (mul_le_mul' hN_le le_rfl)
-      _ < 1 := by rwa [one_mul, one_mul]
+    exact valuation_mul_natCast_mul_lt_one e N hCu
   refine ⟨congruenceLevel n k,
     { le_localIntGL := fun u g hg ↦ (mem_congruenceLevel.1 hg).left
       isMatchingLevel := isMatchingLevel_congruenceLevel hmk hm_star hk_fixed h_tame_m h_idele

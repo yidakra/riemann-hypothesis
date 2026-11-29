@@ -2,6 +2,7 @@ module
 
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import Lib.General.Measure.Group
 public import New.Appendix.DiscreteSeries.Positions
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
@@ -460,10 +461,10 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
     ((MonoidHom.fst (USign ε) (USign η)).comp j).codRestrict _ fun s ↦ ⟨σ s, h_lowers s⟩
   have hf_val (s : S) : (f s : USign ε) = (j s).1 := rfl
   have hf : Continuous f := h_proper.continuous.subtype_mk _
-  have : (ν.map f).IsMulRightInvariant := ⟨fun g ↦ by
-    obtain ⟨t, rfl⟩ : ∃ t : S, f t = g := (h_onto g g.prop).imp fun _ ↦ Subtype.ext
-    conv_rhs => rw [← map_mul_right_eq_self ν t]
-    simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, map_mul]⟩
+  have hf_surj : Function.Surjective f := fun g ↦
+    (h_onto g g.prop).imp fun _ hg ↦ Subtype.ext hg
+  have : (ν.map f).IsMulRightInvariant :=
+    New.isMulRightInvariant_map f.toMulHom hf.measurable hf_surj
   have hf_proper : IsProperMap f := isProperMap_of_comp_of_t2 hf continuous_subtypeVal h_proper
   have : IsFiniteMeasureOnCompacts (ν.map f) :=
     ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper

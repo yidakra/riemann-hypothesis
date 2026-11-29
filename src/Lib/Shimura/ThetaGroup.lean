@@ -417,6 +417,30 @@ private lemma IsThetaStructure.coordSection_add_of_mem
     rw [h.coordSection_eq_of_mem l hl]
   simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
 
+/-- Let the coordinates `X t = coordSection hN t` of the theta structure `h` span `H⁰(N)`, and let
+`U s` send `X t` to `c s t • X (s + t)`. Then the sum of the `U (-l)`, `l ∈ Lg`, maps every section
+into the line through `X 0`. -/
+private lemma IsThetaStructure.sum_apply_mem_span_singleton (h : IsThetaStructure Lg η hN c)
+    [Finite H] (h_span : span R (range (coordSection hN)) = ⊤) {U : H → Module.End R (N.H0 R)}
+    (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
+    (v : ↥(N.H0 R)) : (∑ l : Lg, U (-l)) v ∈ R ∙ coordSection hN 0 := by
+  -- First apply `U t` to `X l = X 0`.
+  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
+      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
+    h.coordSection_add_of_mem hU hl t
+  let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
+  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
+  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
+  have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
+    by_cases ht : t ∈ Lg
+    · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
+    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
+        smul_smul]
+  -- the coordinates span, so the image of `P` lies in the line through `X 0`
+  have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
+    span_le.mpr (forall_mem_range.mpr hP_coord)
+  exact h_le (h_span.ge mem_top)
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -434,22 +458,10 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     N'.pull f = N := by
   -- It is enough that `T (X' 0)` is a multiple `a • X 0`: by `h_intertwine` and `hU`, `T` then
   -- sends `X' s` to `a • X s`. To find `a`, apply the sum `P` of the `U (-l)`, `l ∈ Lg`, to
-  -- `T (X' 0)`. First apply `U t` to `X l = X 0`.
-  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
-      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
-    h.coordSection_add_of_mem hU hl t
+  -- `T (X' 0)`; `P` maps every section into the line through `X 0`.
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
-  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
-  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
-  have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
-    by_cases ht : t ∈ Lg
-    · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
-        smul_smul]
-  -- the coordinates span, so the image of `P` lies in the line through `X 0`
-  have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
-    span_le.mpr (forall_mem_range.mpr hP_coord)
-  have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 := h_le (h_span.ge mem_top)
+  have hP : P (T (coordSection hN' 0)) ∈ R ∙ coordSection hN 0 :=
+    h.sum_apply_mem_span_singleton h_span hU _
   -- `U (-l) (T (X' 0)) = T (X' (-l)) = T (X' 0)`, so `P` multiplies `T (X' 0)` by the order of
   -- `Lg`, a unit of `R`
   have h_unit : IsUnit (card Lg : R) :=

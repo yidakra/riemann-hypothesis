@@ -784,13 +784,12 @@ variable {N k : ℕ} [NeZero N] {W K : Type} [CommRing W] [IsLocalRing W] [Field
 
 /-- The variable `x = (b, s)` is deep if `s` is even and `r ≤ b`, or `s` is odd and `b < r`. Give a
 deep variable the cost `1 / P ^ (2 r)` if `2 r ≤ b` and `1 / P` otherwise, and the other variables
-the cost `0`. For `2 r ≤ k` the costs add up to at most `N (k / P ^ (2 r) + r ^ 2 / P)`. -/
-lemma New.FrobeniusCycle.sum_deepIndicator_div_le (T : FrobeniusCycle N W K) {r : ℕ}
-    (hk : 2 * r ≤ k) :
+the cost `0`. The costs add up to at most `N (k / P ^ (2 r) + r ^ 2 / P)`. -/
+lemma New.FrobeniusCycle.sum_deepIndicator_div_le (T : FrobeniusCycle N W K) {r : ℕ} :
     ∑ x : Fin k × ZMod N, (T.deepIndicator r x / T.P ^ (if 2 * r ≤ x.1 then 2 * r else 1) : ℝ) ≤
       N * (k / T.P ^ (2 * r) + r ^ 2 / T.P) := by
-  -- Each index `b` is deep in `N / 2` letters; at most `k` indices have `2 r ≤ b`, and `2 r`
-  -- indices have `b < 2 r`.
+  -- Each index `b` is deep in `N / 2` letters; at most `k` indices have `2 r ≤ b`, and at most
+  -- `2 r` indices have `b < 2 r`.
   have h_row (b : Fin k) :
       ∑ s : ZMod N, (T.deepIndicator r (b, s) / T.P ^ (if 2 * r ≤ b.val then 2 * r else 1) : ℝ) =
         (N / 2 : ℕ) / T.P ^ (if 2 * r ≤ b.val then 2 * r else 1) := by
@@ -801,10 +800,12 @@ lemma New.FrobeniusCycle.sum_deepIndicator_div_le (T : FrobeniusCycle N W K) {r 
   have hP_nonneg : (0 : ℝ) ≤ T.P := Nat.cast_nonneg _
   have h_card : (#{b : Fin k | 2 * r ≤ b.val} : ℝ) ≤ k := Nat.cast_le.mpr (card_finset_fin_le _)
   calc _ = #{b : Fin k | 2 * r ≤ b.val} * ((N / 2 : ℕ) / (T.P : ℝ) ^ (2 * r)) +
-          2 * r * ((N / 2 : ℕ) / T.P) := by
+          (min k (2 * r) : ℕ) * ((N / 2 : ℕ) / T.P) := by
         simp only [Fintype.sum_prod_type, h_row]
-        simp [apply_ite, sum_ite, Fin.card_filter_val_lt, hk]
-    _ ≤ k * (N / 2 / T.P ^ (2 * r)) + 2 * r * (N / 2 / T.P) := by gcongr
+        simp [apply_ite, sum_ite, Fin.card_filter_val_lt]
+    _ ≤ k * (N / 2 / T.P ^ (2 * r)) + 2 * r * (N / 2 / T.P) := by
+      gcongr
+      exact_mod_cast min_le_right k (2 * r)
     _ = N * (k / T.P ^ (2 * r) / 2 + r / T.P) := by ring
     _ ≤ N * (k / T.P ^ (2 * r) + r ^ 2 / T.P) :=
         mul_le_mul_of_nonneg_left
@@ -857,7 +858,7 @@ lemma New.FrobeniusCycle.sum_finrank_deepForms_le (T : FrobeniusCycle N W K) [Ch
         simp only [cost, weight_eq_sum, nsmul_eq_mul, Finset.sum_comm (γ := Exponents N k n),
           ← Finset.sum_mul, h_mean, ← Finset.mul_sum]
     _ ≤ total * n / k * (N * (k / T.P ^ (2 * r) + r ^ 2 / T.P)) :=
-        mul_le_mul_of_nonneg_left (T.sum_deepIndicator_div_le hk)
+        mul_le_mul_of_nonneg_left (T.sum_deepIndicator_div_le)
           (div_nonneg (mul_nonneg (pow_nonneg (Nat.cast_nonneg _) _) (Nat.cast_nonneg _)) hk_pos.le)
     _ = T.divisorConstant k n r * total := by
         rw [divisorConstant]

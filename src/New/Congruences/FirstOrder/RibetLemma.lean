@@ -417,9 +417,6 @@ lemma exists_smul_eq_zero_of_mem_ribetCocyclesIn [DVR O] [Fintype Y] {r : Type} 
     (hc : c ∈ ribetCocyclesIn u ρ (DivisibleQuot O)) : ∃ a : O, a ≠ 0 ∧ a • c = 0 := by
   classical
   obtain ⟨-, h_rel⟩ := (mem_ribetCocyclesIn_iff u).1 hc
-  have exists_d (y : DivisibleQuot O) : ∃ d : O, d ≠ 0 ∧ d • y = 0 :=
-    exists_smul_eq_zero_divisibleQuot y
-  choose d hd_ne hd using exists_d
   obtain ⟨s₀, z, hz⟩ : ∃ (s₀ : Finset G) (z : G → Empty ⊕ s₀ ⊕ (∅ : Finset G) → O),
       AreCoordinates u (ribetGenerators Empty.elim s₀ ∅) z :=
         exists_areCoordinates_ribetGenerators u Empty.elim ∅
@@ -434,14 +431,11 @@ lemma exists_smul_eq_zero_of_mem_ribetCocyclesIn [DVR O] [Fintype Y] {r : Type} 
       simp [map_sub, map_sum, Finsupp.linearCombination_single, ← h_g,
         Fintype.linearCombination_apply]
     simpa [map_sub, map_sum, Finsupp.linearCombination_single, sub_eq_zero] using h_rel _ hθ
-  let a : O := ∏ i : Empty ⊕ s₀ ⊕ (∅ : Finset G), ∏ k : r, d (c (gen i) k)
-  refine ⟨a, by simp [a, Finset.prod_ne_zero_iff, hd_ne], funext fun g ↦ funext fun k ↦ ?_⟩
+  obtain ⟨a, ha, h⟩ := exists_common_denominator
+    (fun p : (Empty ⊕ s₀ ⊕ (∅ : Finset G)) × r ↦ c (gen p.1) p.2)
+  refine ⟨a, ha, funext fun g ↦ funext fun k ↦ ?_⟩
   simp only [Pi.smul_apply, Pi.zero_apply, h_val g, Finset.sum_apply, Finset.smul_sum]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  obtain ⟨e, he⟩ : ∃ e : O, a = d (c (gen i) k) * e :=
-    (Finset.dvd_prod_of_mem _ (Finset.mem_univ k)).trans
-      (Finset.dvd_prod_of_mem (fun i ↦ ∏ k : r, d (c (gen i) k)) (Finset.mem_univ i))
-  rw [smul_comm, he, mul_comm, mul_smul, hd, smul_zero, smul_zero]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [smul_comm a, h (i, k), smul_zero]
 
 /-- Dividing by a nonzero element `a` identifies the Ribet cocycles modulo `a` that vanish on
 `T` and at `γ` with the `a`-torsion of the same cocycles in `Frac(O) / O`. In particular the two
@@ -461,21 +455,11 @@ lemma length_torsionBy_ribetCocyclesVanishingOn [DVR O] {r : Type} [Fintype r] [
     change (fun g i ↦ divQuot a (c g i)) ∈ ribetCocyclesVanishingOn u ρ _ T γ ↔ _
     simp only [W, mem_ribetCocyclesVanishingOn,
       comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha), h_zero]
-  have h_image : (torsionBy O V a).map V.subtype = W.map E := by
-    ext y
-    constructor
-    · rintro ⟨⟨c, hc⟩, ht, rfl⟩
-      have hz : a • c = 0 := congrArg Subtype.val ((mem_torsionBy_iff a _).1 ht)
-      choose z he using fun g i ↦ exists_divQuot_eq ha (congrFun₂ hz g i)
-      have he' : E z = c := funext₂ he
-      exact ⟨z, (h_mem z).1 (he' ▸ hc), he'⟩
-    · rintro ⟨z, hz, rfl⟩
-      have h_kill : a • z = 0 := funext₂ fun _ _ ↦ smul_quot_eq_zero_of_dvd dvd_rfl _
-      refine ⟨⟨E z, (h_mem z).2 hz⟩, (mem_torsionBy_iff _ _).2 (Subtype.ext ?_), rfl⟩
-      change a • E z = 0
-      rw [← map_smul, h_kill, map_zero]
-  rw [(Submodule.equivMapOfInjective V.subtype V.injective_subtype _).length_eq, h_image,
-    ← (Submodule.equivMapOfInjective E hE W).length_eq]
+  let e := E.restrict fun z hz ↦ (h_mem z).2 hz
+  have he : Function.Injective e := fun _ _ h ↦ Subtype.ext (hE (congrArg Subtype.val h))
+  have hr : e.range = torsionBy O V a :=
+    range_restrict_compLeft_eq_torsionBy (divQuot a) (fun _ hy ↦ exists_divQuot_eq ha hy) h_mem
+  rw [← hr, ← (LinearEquiv.ofInjective e he).length_eq]
 
 /-- Let `u` be a finite family of representations over a discrete valuation ring `O`. If the
 length of the Ribet cocycles vanishing on `T` and at `γ` modulo `a ≠ 0` is strictly below

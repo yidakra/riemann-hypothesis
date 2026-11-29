@@ -218,17 +218,15 @@ lemma index_rangeParabolic (u : r ↪ n) :
     (rangeParabolic (R := R) u).index = (parabolic (R := R) (· ∉ range u)).index := by
   simp [rangeParabolic]
 
-/-- In `GL_n(R)`, the index of `rangeParabolic u` times the order of `GL_r(R)` equals the index of
-the stabilizer of the basis vectors `e_{u j}`, i.e. of the matrices fixing each basis vector indexed
-by the image of `u`. Here `rangeParabolic u` is the image under `g ↦ (gᵀ)⁻¹` of the block upper
-triangular group `parabolic` for the level function that is false on the image of `u` and true
-elsewhere. (An infinite index or order counts as `0`.) -/
-lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
-    (rangeParabolic (R := R) u).index * Nat.card (GL r R) =
-      (MulAction.stabilizer (GL n R) (inclMatrix R u).col).index := by
-  -- Replace the opposite parabolic by the group `P` of the matrices that keep the span of the
-  -- columns of `A`; it has the same index. The first diagonal block is a homomorphism of `P` onto
-  -- `GL_r(R)`, and its kernel is the stabiliser.
+/-- The first diagonal block `x ↦ Aᵀ x A`, for `A = inclMatrix R u`, is a homomorphism from the
+block upper triangular group for the level function false on the image of `u` onto `GL_r(R)`. Its
+kernel is the stabilizer of the basis vectors `e_{u j}`, viewed in that group. -/
+private lemma exists_surjective_parabolic_ker_eq_stabilizer [DecidableEq r] (u : r ↪ n) :
+    ∃ φ : parabolic (R := R) (· ∉ range u) →* GL r R, Function.Surjective φ ∧
+      (MulAction.stabilizer (GL n R) (inclMatrix R u).col).subgroupOf
+        (parabolic (· ∉ range u)) = φ.ker := by
+  -- The first diagonal block is a homomorphism of `P` onto `GL_r(R)`, and its kernel is the
+  -- stabiliser.
   let A : Matrix n r R := inclMatrix R u
   let P : Subgroup (GL n R) := parabolic (· ∉ range u)
   have h_mem (x : GL n R) : x ∈ P ↔ x.val * A = A * (Aᵀ * (x.val * A)) :=
@@ -245,13 +243,29 @@ lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
       rw [extendGL_mul_inclMatrix, inclMatrix_transpose_mul_cancel_left]
     have hg : u.extendGL _ g ∈ P := by rw [h_mem, h_block, extendGL_mul_inclMatrix]
     exact ⟨⟨u.extendGL _ g, hg⟩, Units.ext h_block⟩
-  have h_le : MulAction.stabilizer (GL n R) A.col ≤ P := fun x hx ↦ by
-    rw [h_mem, mem_stabilizer_col_iff.1 hx, inclMatrix_transpose_mul_self, Matrix.mul_one]
   have h_ker : (MulAction.stabilizer (GL n R) A.col).subgroupOf P = block.toHomUnits.ker := by
     ext ⟨x, hx⟩
     rw [Subgroup.mem_subgroupOf, mem_stabilizer_col_iff, MonoidHom.mem_ker, Units.ext_iff]
     change x.val * A = A ↔ Aᵀ * (x.val * A) = 1
     exact ⟨fun h ↦ by simp [h, A], fun h ↦ by rw [(h_mem x).1 hx, h, Matrix.mul_one]⟩
+  exact ⟨block.toHomUnits, h_onto, h_ker⟩
+
+/-- In `GL_n(R)`, the index of `rangeParabolic u` times the order of `GL_r(R)` equals the index of
+the stabilizer of the basis vectors `e_{u j}`, i.e. of the matrices fixing each basis vector indexed
+by the image of `u`. Here `rangeParabolic u` is the image under `g ↦ (gᵀ)⁻¹` of the block upper
+triangular group `parabolic` for the level function that is false on the image of `u` and true
+elsewhere. (An infinite index or order counts as `0`.) -/
+lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
+    (rangeParabolic (R := R) u).index * Nat.card (GL r R) =
+      (MulAction.stabilizer (GL n R) (inclMatrix R u).col).index := by
+  -- Replace the opposite parabolic by the group `P` of the matrices that keep the span of the
+  -- columns of `inclMatrix R u`; it has the same index and contains the stabiliser. The first
+  -- diagonal block maps `P` onto `GL_r(R)` with kernel the stabiliser.
+  have h_le : MulAction.stabilizer (GL n R) (inclMatrix R u).col ≤ parabolic (· ∉ range u) :=
+    fun x hx ↦ by
+      rw [mem_parabolic_iff_mul_inclMatrix u, mem_stabilizer_col_iff.1 hx,
+        inclMatrix_transpose_mul_self, Matrix.mul_one]
+  obtain ⟨φ, h_onto, h_ker⟩ := exists_surjective_parabolic_ker_eq_stabilizer (R := R) u
   rw [index_rangeParabolic, ← Subgroup.relIndex_mul_index h_le, Subgroup.relIndex, h_ker,
     Subgroup.index_ker, MonoidHom.range_eq_top.2 h_onto, Subgroup.card_top, mul_comm]
 

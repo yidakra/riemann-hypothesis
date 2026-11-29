@@ -568,6 +568,17 @@ when there is no non-zero form of weight u. -/
 lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f = 0 :=
   finrank_eq_zero.trans eq_bot_iff
 
+/-- A nonzero jump occurs among the weights of the nonzero spanning forms. -/
+private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
+    (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
+    (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
+    (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
+  -- Forms of weight `u` are spanned by the `f i` of that weight, so vanish if those all vanish.
+  by_contra! hz
+  refine hu (jump_eq_zero_iff.2 fun F hF ↦ (mem_bot (PadicAlgCl p)).1 ?_)
+  apply span_le.2 _ (mem_span_same_weight hw hF (hs F hF))
+  exact fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
 lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a ≤ k ∧ k ≤ a := by
@@ -577,13 +588,10 @@ lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a �
   choose w hw using hf
   obtain ⟨a, ha⟩ : ∃ a : ℕ, ∀ i, (w i).natAbs ≤ a := exists_le fun i ↦ (w i).natAbs
   refine ⟨a, fun k h_ne ↦ ?_⟩
-  by_contra hk
-  refine h_ne (jump_eq_zero_iff.2 fun F hF ↦ ?_)
-  -- A form of weight `k` is spanned by the `f i` with `w i = k`; outside `[-a, a]` there are none.
-  have h_mem : F ∈ span (PadicAlgCl p) (f '' {i | w i = k}) :=
-    mem_span_same_weight hw hF (h_span.ge (subset_span ⟨k, hF⟩))
-  have h_ne_weight (i) : w i ≠ k := by grind [ha i]
-  simpa [h_ne_weight] using h_mem
+  obtain ⟨i, rfl, -⟩ := exists_weight_of_jump_ne_zero hw
+    (fun F hF ↦ h_span.ge (subset_span ⟨k, hF⟩)) h_ne
+  -- Outside `[-a, a]` there are no weights `w i`.
+  grind [ha i]
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
 
@@ -720,22 +728,13 @@ lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jum
     (h_potCrys i).exists_isHodgeTateFrame (finBasis R (S i)) (δ i)
   have : Module.Finite R' T' := of_basis e
   intro h_ne
-  by_contra! h_zero
-  refine h_ne (jump_eq_zero_iff.2 fun F hF ↦ ?_)
-  -- The pull-backs of the `b i y` span all forms on `T'`, so `F` is spanned by those of weight
-  -- `u`; these vanish, as no `S i` has a non-zero form of weight `u`.
   have h_weight (y : Σ i : ι, Fin (finrank R (S i))) :
       b y.fst y.snd ∘ₛₗ f y.fst ∈ hodgeTateMaps σ γ' (k y.fst y.snd) :=
     (pull (f y.fst) (h_equiv y.fst) ⟨b y.fst y.snd, hb y.fst y.snd⟩).property
-  have h_mem : F ∈ span (PadicAlgCl p)
-      ((fun y : Σ i : ι, Fin (finrank R (S i)) ↦ b y.fst y.snd ∘ₛₗ f y.fst) ''
-        {y | k y.fst y.snd = u}) :=
-    mem_span_same_weight h_weight hF (top_le_span_pullback e f h_indep b trivial)
-  -- It suffices that each of these pull-backs is zero.
-  refine (mem_bot (PadicAlgCl p)).1 (span_le.2 ?_ h_mem)
-  rintro _ ⟨⟨i, l⟩, rfl, rfl⟩
-  have h_b_zero : b i l = 0 := jump_eq_zero_iff.1 (h_zero i) (b i l) (hb i l)
-  simp [h_b_zero]
+  -- Some nonzero pull-back has weight `u`, so its source form contributes that jump.
+  obtain ⟨⟨i, l⟩, rfl, h⟩ := exists_weight_of_jump_ne_zero h_weight
+    (fun F _ ↦ top_le_span_pullback e f h_indep b trivial) h_ne
+  exact ⟨i, fun hz ↦ h (by simp [jump_eq_zero_iff.1 hz (b i l) (hb i l)])⟩
 
 include h_potCrys in
 /-- Let R be a domain algebraic over Z_p, `toGp` of open image, and T finite free with jointly

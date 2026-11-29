@@ -323,13 +323,14 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
-/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x` in a
-finite-dimensional real inner product space `V`. Suppose `c (s, x) = 0` for `x` off the compact
-set `K`. For each `M` there is a `C` such that, for
+/-- Let `T` be a proper real normed space and `V` a finite-dimensional real inner product space.
+Let `c` and `q` be smooth functions on `T × V`, with `c (s, x) = 0` for `x` off the compact set `K`.
+For each `M` there is a `C` such that, for
 `‖s‖ ≤ 1`, `‖a‖ ≤ 1`, `a ≠ 0` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
 transform of `c (s, ·) * exp (q (s, ·) / a)` at any `b`, times `(‖a‖ * (1 + ‖b‖)) ^ M`, has norm at
-most `C * D`. Proof: induction on `M`, for all parameter spaces `T`. One integration by parts in the
-direction `v` of `b` gives a function of the same kind, with `v` and `a` as further parameters. -/
+most `C * D`. Proof: induction on `M`, for all such parameter spaces `T`. One integration by
+parts in the direction `v` of `b` gives a function of the same kind, with `v` and `a` as further
+parameters. -/
 lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     [NormedSpace ℝ T] [ProperSpace T] {K : Set V} (hK : IsCompact K) (M : ℕ)
     {c q : T × V → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)

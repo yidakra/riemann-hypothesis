@@ -250,18 +250,6 @@ lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : �
   grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
     Int.cast_one]
 
-/-- Riemann's formula for `1 / L`: if `re s > 1`, then the theta series `θ` with coefficients
-`χ(n) μ(n)` satisfies `∫_0^∞ θ(u) u ^ (s - 1/2) du / u = Γ_j(s) / L(s, χ)`, where `Γ_j` is the
-Mellin transform of the weight `w(z) = z ^ j e^(-π z²)`. -/
-lemma mellin_thetaSeries_moebius (χ : DirichletCharacter ℂ q) (hs : 1 < s.re) :
-    mellin (thetaSeries j fun n : ℕ ↦ χ n * μ n) (s - 2⁻¹) =
-      gaussianMellin j s / χ.LFunction s := by
-  have h_inv : χ.LFunction s * LSeries (fun n : ℕ ↦ χ n * μ n) s = 1 := by
-    rw [χ.LFunction_eq_LSeries hs]
-    exact DirichletCharacter.LSeries.mul_mu_eq_one χ hs
-  rw [mellin_thetaSeries (norm_mul_moebius_le_one fun n ↦ χ.norm_le_one n) hs,
-    eq_inv_of_mul_eq_one_right h_inv, div_eq_mul_inv]
-
 omit [NeZero q] in
 /-- If `Φ : ZMod q → ℂ` has parity `j` and vanishes at `0`, then the sum of `Φ(n) w(n t)` over `ℤ`,
 where `w(z) = z ^ j e^(-π z²)`, is twice the sum over `n ≥ 1` that defines `gaussianTheta`. -/

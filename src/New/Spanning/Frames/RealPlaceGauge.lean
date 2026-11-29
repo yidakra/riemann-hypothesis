@@ -102,18 +102,6 @@ noncomputable abbrev dualColumnGaussian (l : ℕ) (g : 𝔰.G₁) : ENNReal :=
         let w : 𝔰.BesselIndex → ℂ := g.val.val *ᵥ Pi.single (eStar b) 1
         ∑ i : 𝔰.BesselIndex with b < floorOf i, ‖w i‖ ^ 2 + (w (Sum.inl b)).im ^ 2)‖ₑ
 
-/-- The Heisenberg element of floor `a` with vector `v` (on the floors above `a`) and skew parameter
-`β` sends `e*_a` to `e*_a + v + (β - τ h(v, v)) e_a`, where `v` is extended by zero. -/
-lemma heisenbergElem_mulVec_single_eStar (a : Fin 𝔰.ϱ)
-    (v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) (β : skewAdjoint ℂ) :
-    ((TraceOne.heisenbergElem a (v, β) : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
-        Pi.single (eStar a) 1 =
-      Pi.single (eStar a) 1 + inclMatrix ℂ Subtype.val *ᵥ v +
-        (β - TraceOne.element * star (inclMatrix ℂ Subtype.val *ᵥ v) ⬝ᵥ
-          𝔰.J₁ *ᵥ inclMatrix ℂ Subtype.val *ᵥ v) • Pi.single (Sum.inl a) 1 := by
-  rw [heisenbergElem_mulVec]
-  simp [inclMatrix_val_mulVec]
-
 /-- A Heisenberg element of floor `a` fixes the basis vectors `e*_b` with `b < a`. -/
 lemma heisenbergElem_mulVec_single_eStar_of_lt {a b : Fin 𝔰.ϱ} (hb : b < a)
     (v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) (β : skewAdjoint ℂ) :

@@ -579,6 +579,64 @@ lemma SidePairing.isScaledCupCoboundary_of_isSafePath {c' : S'.paramLattice} {P 
     (projTrivial_sum_of_liesOver hx') (projTrivial_sum_of_liesOver hw')
     h_cocycle_sum h_path_sum
 
+open scoped Classical in
+/-- The distance back from a letter `j` to the last cut at or before `j`: `0` if `cut j` holds,
+and the fallback distance `l j` otherwise. -/
+private def cutDist (cut : k.Letter → Prop) (l : k.Letter → ℕ) (j : k.Letter) : ℕ :=
+  if cut j then 0 else l j
+
+/-- If `l j` is the least positive number of steps back from each letter `j` to a cut, then for any
+family `z : k.Letter → L.Ambient` and the Frobenius `φ`,
+`φ • ∑ j, φ ^ cutDist cut l j • z (j.stepBack (cutDist cut l j))` equals
+`∑ j, φ ^ l j • z (j.stepBack (l j))`. -/
+private lemma phi_smul_sum_cutDist {cut : k.Letter → Prop} {l : k.Letter → ℕ}
+    (hl_least : ∀ j : k.Letter, IsLeast {a : ℕ | 0 < a ∧ cut (j.stepBack a)} (l j))
+    {L : JumpLattice O} (z : k.Letter → L.Ambient) :
+    φ • ∑ j, φ ^ cutDist cut l j • z (j.stepBack (cutDist cut l j)) =
+      ∑ j, φ ^ l j • z (j.stepBack (l j)) := by
+  rw [smul_sum, ← sum_comp k.letterFrob⁻¹]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have h_frob : k.letterFrob⁻¹ j = j.stepBack 1 := by simp
+  have h_stepBack (a : ℕ) : (j.stepBack 1).stepBack a = j.stepBack (a + 1) := rfl
+  have hl_succ : l j = cutDist cut l (j.stepBack 1) + 1 := eq_ite_add_one_of_isLeast_cut hl_least j
+  rw [h_frob, h_stepBack, hl_succ, pow_succ' φ, mul_smul]
+
+/-- For a pairing `P` of the sides `S` and `S'` (with Frobenius `φ` and Eisenstein polynomial
+`E`), there exist intermediate points `w` over `p ^ e c` and `w'` over `p ^ e' c'` (`LiesOver`)
+with a safe path (`P.IsSafePath κ`) at any letter `j` from `φ ^ l j` of the points at
+`j.stepBack (l j)` through `(w, w')` to `φ ^ cutDist cut l j` of the points at
+`j.stepBack (cutDist cut l j)`. This holds whenever `0 < l j` and `cut (j.stepBack (l j))` hold for
+every letter `j`, and at every cut `j`, `p ^ κ * E ^ t j` kills the cokernel of `P.tateDualSide`,
+`x j` and `x' j` are standard points over `p ^ e c` and `p ^ e' c'`, and one side has a stop while
+the other moves safely from `φ ^ l j` of its point at `j.stepBack (l j)`. -/
+private lemma SidePairing.exists_isSafePath_of_cutDist {c' : S'.paramLattice}
+    {P : S.SidePairing S'} {κ e e' η : ℕ} {cut : k.Letter → Prop} {l t : k.Letter → ℕ}
+    {x : k.Letter → S.extensionLattice.Ambient} {x' : k.Letter → S'.extensionLattice.Ambient}
+    (hl_pos : ∀ j : k.Letter, 0 < l j) (hl_cut : ∀ j : k.Letter, cut (j.stepBack (l j)))
+    (h_kill : ∀ j : k.Letter, cut j → P.tateDualSide.KillsCokernel j κ (t j))
+    (hx : ∀ j : k.Letter, cut j → x j ∈ S.standardPoints c j e (t j) η (l j))
+    (hx' : ∀ j : k.Letter, cut j → x' j ∈ S'.standardPoints c' j e' (t j) η (l j))
+    (h_stop : ∀ j : k.Letter, cut j →
+      (∃ q ∈ S.stopPoints c j e η (l j),
+        P.IsSafeMoveSnd κ q (φ ^ l j • x' (j.stepBack (l j)) - x' j)) ∨
+      ∃ q' ∈ S'.stopPoints c' j e' η (l j),
+        P.IsSafeMoveFst κ (φ ^ l j • x (j.stepBack (l j)) - x j) q')
+    (j : k.Letter) :
+    ∃ (w : S.extensionLattice.Ambient) (w' : S'.extensionLattice.Ambient),
+      S.LiesOver c j e w ∧ S'.LiesOver c' j e' w' ∧
+      P.IsSafePath κ (φ ^ l j • x (j.stepBack (l j))) w
+          (φ ^ cutDist cut l j • x (j.stepBack (cutDist cut l j)))
+        (φ ^ l j • x' (j.stepBack (l j))) w'
+          (φ ^ cutDist cut l j • x' (j.stepBack (cutDist cut l j))) := by
+  by_cases hj : cut j
+  · simp only [cutDist, ite_eq_left hj, pow_zero, one_smul, stepBack_zero]
+    exact P.exists_isSafePath_of_stop (hl_pos j) (hl_pos _) (h_kill j hj) (h_kill _ (hl_cut j))
+      (hx j hj) (hx' j hj) (hx _ (hl_cut j)) (hx' _ (hl_cut j)) (h_stop j hj)
+  · simp only [cutDist, ite_eq_right hj]
+    exact ⟨φ ^ l j • x (j.stepBack (l j)), φ ^ l j • x' (j.stepBack (l j)),
+      liesOver_phi_pow_smul (hx _ (hl_cut j)), liesOver_phi_pow_smul (hx' _ (hl_cut j)),
+      isSafePath_refl _ _⟩
+
 /-- The walk. Let `S` and `S'` be sides of the Kummer chart `k` over the coefficient ring `O`
 (lattices `Y`, `Y'` with crystalline cocycles `S.cocycleMap c`, `S'.cocycleMap c'` indexed by
 lattices `C`, `C'`), and let `P` pair `Y` and `Y'` modulo `p ^ P.exponent`. Letters are elements of
@@ -614,50 +672,30 @@ lemma SidePairing.isScaledCupCoboundary_of_stops {S S' : PairingSide O} {c : S.p
       ∃ q' ∈ S'.stopPoints c' i e' η (l i),
         P.IsSafeMoveFst κ (φ ^ l i • x (i.stepBack (l i)) - x i) q')
     (hN : e + e' + κ ≤ N) : P.IsScaledCupCoboundary N c c' := by
-  -- At a letter `i` take the points of the last cut up to `i`, `d i` steps back, and carry them to
-  -- `i` by `φ ^ d i`. Applying `φ` to their sum gives the same sum with the last cut strictly
-  -- before `i`. So off the cuts nothing moves, and at a cut there are the three moves.
-  classical
-  let d (i : k.Letter) : ℕ := if cut i then 0 else l i
+  -- At a letter `i`, take the points of the last cut up to `i`, `cutDist cut l i` steps back, and
+  -- carry them to `i` by `φ ^ cutDist cut l i`. Applying `φ` to their sum gives the same sum with
+  -- the last cut strictly before `i`. So off the cuts nothing moves, and at a cut there are the
+  -- three moves.
   obtain ⟨hl_pos, hl_cut⟩ : (∀ i : k.Letter, 0 < l i) ∧ ∀ i : k.Letter, cut (i.stepBack (l i)) :=
     forall_and.1 fun i ↦ (hl_least i).1
-  have hd_cut (i : k.Letter) : cut (i.stepBack (d i)) := by
+  have hd_cut (i : k.Letter) : cut (i.stepBack (cutDist cut l i)) := by
     by_cases hi : cut i
-    · simpa only [d, ite_eq_left hi, stepBack_zero] using hi
-    · simpa only [d, ite_eq_right hi] using hl_cut i
-  have h_phi {L : JumpLattice O} (z : k.Letter → L.Ambient) :
-      φ • ∑ i, φ ^ d i • z (i.stepBack (d i)) = ∑ i, φ ^ l i • z (i.stepBack (l i)) := by
-    rw [smul_sum, ← sum_comp k.letterFrob⁻¹]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h_frob : k.letterFrob⁻¹ i = i.stepBack 1 := by simp
-    have h_stepBack (a : ℕ) : (i.stepBack 1).stepBack a = i.stepBack (a + 1) := rfl
-    have hl_succ : l i = d (i.stepBack 1) + 1 := eq_ite_add_one_of_isLeast_cut hl_least i
-    rw [h_frob, h_stepBack, hl_succ, pow_succ' φ, mul_smul]
+    · simpa only [cutDist, ite_eq_left hi, stepBack_zero] using hi
+    · simpa only [cutDist, ite_eq_right hi] using hl_cut i
   have h_over {i : k.Letter} {a : ℕ} (ha : cut (i.stepBack a)) :
       S.LiesOver c i e (φ ^ a • x (i.stepBack a)) := liesOver_phi_pow_smul (hx _ ha)
   have h_over' {i : k.Letter} {a : ℕ} (ha : cut (i.stepBack a)) :
       S'.LiesOver c' i e' (φ ^ a • x' (i.stepBack a)) := liesOver_phi_pow_smul (hx' _ ha)
-  have exists_path (i : k.Letter) :
-      ∃ (w : S.extensionLattice.Ambient) (w' : S'.extensionLattice.Ambient),
-      S.LiesOver c i e w ∧ S'.LiesOver c' i e' w' ∧
-      P.IsSafePath κ (φ ^ l i • x (i.stepBack (l i))) w (φ ^ d i • x (i.stepBack (d i)))
-        (φ ^ l i • x' (i.stepBack (l i))) w' (φ ^ d i • x' (i.stepBack (d i))) := by
-    by_cases hi : cut i
-    · simp only [d, ite_eq_left hi, pow_zero, one_smul, stepBack_zero]
-      exact P.exists_isSafePath_of_stop (hl_pos i) (hl_pos _) (h_kill i hi) (h_kill _ (hl_cut i))
-        (hx i hi) (hx' i hi) (hx _ (hl_cut i)) (hx' _ (hl_cut i)) (h_stop i hi)
-    · simp only [d, ite_eq_right hi]
-      exact ⟨φ ^ l i • x (i.stepBack (l i)), φ ^ l i • x' (i.stepBack (l i)),
-        h_over (hl_cut i), h_over' (hl_cut i), isSafePath_refl _ _⟩
-  choose w w' hw hw' h_path using exists_path
+  choose w w' hw hw' h_path using
+    P.exists_isSafePath_of_cutDist hl_pos hl_cut h_kill hx hx' h_stop
   have h_cocycles (i : k.Letter) (g : k.galMonoid) : P.IsSafeMoveSnd κ
-      (φ ^ d i • x (i.stepBack (d i)))
-      (g • φ ^ d i • x' (i.stepBack (d i)) - φ ^ d i • x' (i.stepBack (d i))) :=
+      (φ ^ cutDist cut l i • x (i.stepBack (cutDist cut l i)))
+      (g • φ ^ cutDist cut l i • x' (i.stepBack (cutDist cut l i)) -
+        φ ^ cutDist cut l i • x' (i.stepBack (cutDist cut l i))) :=
     P.isSafeMoveSnd_cocycle (hl_pos _) (h_kill _ (hd_cut i)) (hx _ (hd_cut i)) (hx' _ (hd_cut i)) g
   exact P.isScaledCupCoboundary_of_isSafePath (fun i ↦ h_over (hl_cut i))
-    (fun i ↦ h_over' (hl_cut i))
-    hw hw' (fun i ↦ h_over (hd_cut i)) (fun i ↦ h_over' (hd_cut i)) (h_phi x) (h_phi x')
-    h_cocycles h_path hN
+    (fun i ↦ h_over' (hl_cut i)) hw hw' (fun i ↦ h_over (hd_cut i)) (fun i ↦ h_over' (hd_cut i))
+    (phi_smul_sum_cutDist hl_least x) (phi_smul_sum_cutDist hl_least x') h_cocycles h_path hN
 
 /-- The walk `isScaledCupCoboundary_of_stops` with a cut at every letter and the same shift `t` at
 all of them, for a pairing `P` of the sides `S` and `S'`. At every letter `i`, let `p ^ κ * E ^ t`

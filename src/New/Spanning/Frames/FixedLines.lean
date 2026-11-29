@@ -10,6 +10,7 @@ public import New.Spanning.Unfolding.Climbing
 public import New.Spanning.Frames.BesselVector
 import Lib.General.LinearAlgebra.BlockEmbeddings
 import Lib.General.LinearAlgebra.TensorChains
+import Lib.General.Measure.Group
 import New.Spanning.Frames.FiniteDepth
 import New.Spanning.Frames.FiniteShells
 
@@ -755,12 +756,9 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
     (h' i).isHaarMeasure_groupMeasure.sigmaFinite
   have _ : LocallyCompactSpace (∀ i : ι, (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :=
     Pi.locallyCompactSpace_of_finite
-  have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant := by
-    refine ⟨(toFibers_surjective blk).forall.2 fun x ↦ ?_⟩
-    have h_right : MeasurePreserving (· * x) F.groupMeasure F.groupMeasure :=
-      measurePreserving_mul_right _ x
-    exact ((h_emb.measurable.measurePreserving _).of_semiconj h_right
-      (fun y ↦ (S.toFibers T blk).map_mul y x) (by fun_prop)).map_eq
+  have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant :=
+    New.isMulRightInvariant_map (S.toFibers T blk).toMulHom h_emb.measurable
+      (toFibers_surjective blk)
   obtain ⟨t, ht⟩ : ∃ t : ℝ≥0∞,
       F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure :=
     exists_eq_smul_haar _ h_inv

@@ -19,10 +19,8 @@ multiple of its normalised squared norm `New.Data.CriticalPair.algPart`.
 * `New.Data.CriticalPair.weylGauge_denomBound_smul_pointKernel_le_one`:
   `New.Data.CriticalPair.denomBound` times each kernel value is integral at primes prime to the norm
   of `Q`, in terms of the gauge `New.weylGauge`.
-* `New.Data.CriticalPair.denomBound_smul_trivialLift_mem_integralForms`,
-  `New.Data.CriticalPair.integralAlgebraicPart_mem_integralAway`: so
-  `New.Data.CriticalPair.denomBound` times the lift is an integral form away from `Q`, and
-  `New.Data.CriticalPair.integralAlgebraicPart` is an integral number away from `Q`.
+* `New.Data.CriticalPair.denomBound_smul_trivialLift_mem_integralForms` shows that
+  `New.Data.CriticalPair.denomBound` times the lift is an integral form away from `Q`.
 * `New.Data.CriticalPair.norm_sq_trivialLift_eq_sum`: the squared norm of the lift as a double sum
   of values of the tame character times pairings `New.Data.CriticalPair.kernelPairing` that depend
   on `Q` only.
@@ -30,6 +28,8 @@ multiple of its normalised squared norm `New.Data.CriticalPair.algPart`.
   `Q`, by one element of the group ring of `U(1)(𝔸)` that is integral away from `Q`.
 * `New.Data.CriticalPair.isIntegralMeasure_integralAlgebraicPart`: the multiple
   `New.Data.CriticalPair.integralAlgebraicPart` is such a function.
+* `New.Data.CriticalPair.integralAlgebraicPart_mem_integralAway` follows by evaluating that
+  measure. Its coefficients are integral away from `Q`, and the character values are roots of unity.
 
 Notions from other files:
 * `New.Data.TameChar`: a character of `U(1)(𝔸)` of weight 0 with tame part supported on a finite set
@@ -225,46 +225,6 @@ lemma denomBound_smul_trivialLift_mem_integralForms (H : p.HasLiftRank n) (ϑ : 
   exact weylGauge_sum_le h zero_le_one fun c _ ↦
     weylGauge_denomBound_smul_pointKernel_le_one H ϑ _ h hl
 
-/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2`, let `n` have `2 z` elements (hypothesis `H`),
-and let `ϑ` be a tame character whose modulus has norm `N = ϑ.normQ`. The number
-`integralAlgebraicPart H ϑ = D.chosenGroupOrder * p.denomBound ^ 2 * ‖φ‖ ^ 2 / N ^ (2 z - 1)`, where
-`φ = trivialLift H ϑ` is the normalised theta lift of `ν ϑ` to `U(n)`, is integral at every prime
-that does not divide `N`. -/
-lemma integralAlgebraicPart_mem_integralAway (H : p.HasLiftRank n) (ϑ : D.TameChar) :
-    integralAlgebraicPart H ϑ ∈ Seesaw.integralAway ϑ.normQ := by
-  -- The form `φ` is integral at `j` and at `j ∘ conj`, so its squared norm is integral up to the
-  -- orders of the stabilisers; the norm of the modulus is a unit.
-  intro l _ hl j
-  let φ : (lValueData H ϑ).descentPair.FormV := (p.denomBound : ℂ) • trivialLift H ϑ
-  have h_inner : ‖j (D.chosenGroupOrder • inner ℂ φ φ)‖ ≤ 1 :=
-    LevelForm.norm_nsmul_inner_le_one φ φ ⟨j⟩
-      (D.card_classAut_dvd_chosenGroupOrder (H.1.trans_le D.nat_le_of_hasLogBound)
-        levelOf_le_stdLevel)
-      (denomBound_smul_trivialLift_mem_integralForms H ϑ _ hl)
-      (denomBound_smul_trivialLift_mem_integralForms H ϑ _ hl)
-  have h_value : integralAlgebraicPart H ϑ =
-      D.chosenGroupOrder • inner ℂ φ φ / (ϑ.normQ : ℂ) ^ (card n - 1) := by
-    simp [φ, integralAlgebraicPart, algPart, inner_self_eq_norm_sq_to_K, norm_smul, mul_pow,
-      mul_assoc, mul_div_assoc]
-  rwa [h_value, map_div₀, map_pow, map_natCast, norm_div, norm_pow, hl.norm_natCast_eq_one, one_pow,
-    div_one]
-
-/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2`, let `n` have `2 z` elements (hypothesis `H`),
-and let `φ = trivialLift H TameChar.one` be the normalised theta lift of `ν` to `U(n)`, with no
-twist. The number `integralAlgebraicPart H TameChar.one`, the squared norm `‖φ‖ ^ 2` times the
-natural number `D.chosenGroupOrder * p.denomBound ^ 2`, is integral at every prime `l`: its image
-under every field isomorphism `ι : ℂ ≃+* PadicAlgCl l` has norm at most one. -/
-lemma norm_integralAlgebraicPart_one_le_one (H : p.HasLiftRank n) {l : ℕ} [Fact l.Prime]
-    (ι : ℂ ≃+* PadicAlgCl l) :
-    ‖ι (integralAlgebraicPart H TameChar.one)‖ ≤ 1 := by
-  -- The modulus of the trivial character is empty, so every prime `l` is allowed.
-  have h_coprime : l.Coprime (TameChar.one : D.TameChar).normQ := by
-    simp [TameChar.normQ, toAutChar_one_and_toTwist_one_and_Q_one]
-  calc ‖ι (integralAlgebraicPart H TameChar.one)‖
-      = ‖complexToCp ι (integralAlgebraicPart H TameChar.one)‖ :=
-        (PadicComplex.norm_extends l _).symm
-    _ ≤ 1 := integralAlgebraicPart_mem_integralAway H TameChar.one l h_coprime (complexToCp ι)
-
 /-! ### One group ring element for all twists -/
 
 /-- The index set of the sum in `trivialLift_apply`: pairs of a class of `U(1)` at the principal
@@ -390,6 +350,40 @@ lemma isIntegralMeasure_integralAlgebraicPart (H : p.HasLiftRank n) (ϑ : D.Tame
       show ϑ'.normQ = ϑ.normQ by rw [TameChar.normQ, hQ], ← sum_prod_type', sum_div,
       mul_sum]
     exact sum_congr rfl fun x _ ↦ by ring
+
+/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2`, let `n` have `2 z` elements (hypothesis `H`),
+and let `ϑ` be a tame character whose modulus has norm `N = ϑ.normQ`. The number
+`integralAlgebraicPart H ϑ = D.chosenGroupOrder * p.denomBound ^ 2 * ‖φ‖ ^ 2 / N ^ (2 z - 1)`, where
+`φ = trivialLift H ϑ` is the normalised theta lift of `ν ϑ` to `U(n)`, is integral at every prime
+that does not divide `N`. -/
+lemma integralAlgebraicPart_mem_integralAway (H : p.HasLiftRank n) (ϑ : D.TameChar) :
+    integralAlgebraicPart H ϑ ∈ Seesaw.integralAway ϑ.normQ := by
+  obtain ⟨α, _, u, c, hc, h⟩ := isIntegralMeasure_integralAlgebraicPart H ϑ
+  -- The character factors through the finite class group, so its values are roots of unity.
+  obtain ⟨χ, hχ⟩ :=
+    AutChar.exists_classGroup_char_eq_of_hasWeight_zero ϑ.hasWeight ϑ.tamePart_eq_one
+  rw [h ϑ rfl]
+  refine sum_mem fun a _ ↦ mul_mem (hc a) ?_
+  intro l _ hl j
+  rw [← hχ]
+  have horder := χ.isOfFinOrder (isOfFinOrder_of_finite (u a : AdelicU1ClassGroup ϑ.Q))
+  exact (j.isOfFinOrder (Circle.coeHom.isOfFinOrder horder)).norm_eq_one.le
+
+/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2`, let `n` have `2 z` elements (hypothesis `H`),
+and let `φ = trivialLift H TameChar.one` be the normalised theta lift of `ν` to `U(n)`, with no
+twist. The number `integralAlgebraicPart H TameChar.one`, the squared norm `‖φ‖ ^ 2` times the
+natural number `D.chosenGroupOrder * p.denomBound ^ 2`, is integral at every prime `l`: its image
+under every field isomorphism `ι : ℂ ≃+* PadicAlgCl l` has norm at most one. -/
+lemma norm_integralAlgebraicPart_one_le_one (H : p.HasLiftRank n) {l : ℕ} [Fact l.Prime]
+    (ι : ℂ ≃+* PadicAlgCl l) :
+    ‖ι (integralAlgebraicPart H TameChar.one)‖ ≤ 1 := by
+  -- The modulus of the trivial character is empty, so every prime `l` is allowed.
+  have h_coprime : l.Coprime (TameChar.one : D.TameChar).normQ := by
+    simp [TameChar.normQ, toAutChar_one_and_toTwist_one_and_Q_one]
+  calc ‖ι (integralAlgebraicPart H TameChar.one)‖
+      = ‖complexToCp ι (integralAlgebraicPart H TameChar.one)‖ :=
+        (PadicComplex.norm_extends l _).symm
+    _ ≤ 1 := integralAlgebraicPart_mem_integralAway H TameChar.one l h_coprime (complexToCp ι)
 
 end CriticalPair
 

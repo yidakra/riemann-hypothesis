@@ -239,6 +239,11 @@ lemma map_eq_top_iff_forall_isField (φ : A ⟶ B) :
     refine h_fields (CommAlgCat.of k (B ⧸ m)) (ofHom (mkₐ k m)) (Quotient.field m).toIsField ?_
     simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using! map_mk_eq_bot_of_le h_le
 
+/-- An ideal is the unit ideal exactly when no map to a field kills it. -/
+lemma eq_top_iff_forall_isField :
+    I = ⊤ ↔ ∀ (K : CommAlg k) (ψ : A ⟶ K), IsField K → ¬I ≤ ker ψ.hom := by
+  simpa using map_eq_top_iff_forall_isField I (𝟙 A)
+
 /-- If `V` is open, a point lies in `V` as soon as all its values in fields do. Here
 `fieldLocus V` is the subfunctor of points whose values in fields lie in `V`. -/
 lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) :
@@ -247,10 +252,10 @@ lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) :
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
       X.map φ x ∈ V B ↔ I.map φ.hom = ⊤ := hV A x
   -- `I` generates the unit ideal in every field over `A`, so it is the unit ideal.
-  have h_top : I.map (𝟙 A : A ⟶ A).hom = ⊤ :=
-    (map_eq_top_iff_forall_isField I _).2 fun K ψ hK ↦ by
+  have h_top : I = ⊤ :=
+    (eq_top_iff_forall_isField I).2 fun K ψ hK ↦ by
       simpa using (map_eq_top_iff_not_le_ker_of_isField I ψ hK).1 ((hI K ψ).1 (hx K ψ hK))
-  simpa using (hI A (𝟙 A)).2 h_top
+  simpa [h_top] using hI A (𝟙 A)
 
 /-- If the image of `x ∈ X(A)` under a map `φ` to a field `B` lies in the open subfunctor `V` of
 `X`, there is an `f ∈ A`, non-zero in `B`, such that `x` maps into `V` wherever `f` becomes a

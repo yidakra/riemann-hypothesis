@@ -16,10 +16,12 @@ The main theorem, `New.Variety.ellAdicCohom.woods_hole`: if a combination `∑ b
 then for every `c : W → Y` the local terms of weight `h` at the coincidences of `c` and the `u_i`
 add up to zero (`New.Variety.IsNullFamily`). The proof pulls back the diagonal class of
 `New.Variety.exists_diagonal_local_terms`, writes it as a sum of cross products
-(`New.Variety.kunneth`) and takes the coefficient of `t ^ h` in the scaling parameter `t`: a linear
-form does this (`Polynomial.exists_dual_eval_mul_eq_coeff_mul`), the pull-back of a cross product is
-`New.Variety.map_scaledGraph_baseChange_cross`, and
-`New.Variety.sum_mul_hodgeTateMap_scaledGraph_eq_zero` is the vanishing of the weighted sum.
+(`New.Variety.kunneth`) and compares two polynomials in the scaling parameter. On a cross product,
+`New.Variety.map_scaledGraph_baseChange_cross` computes the pull-back and the Hodge–Tate cup
+product formula expands its image in powers of `t`. By additivity,
+`New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero` gives a polynomial with vanishing
+coefficient of degree `h`. On the diagonal class its values agree with the sum of the normalized
+tangent polynomials at the coincidences.
 `New.Variety.HodgeH` is Hodge cohomology, `New.Variety.algPoints` the functor of points, and
 `New.Variety.HasAtlas` a finite cover by charts with `d` étale coordinates.
 
@@ -87,21 +89,6 @@ Arnold Math. J. (2022); SGA5 III 6.12.
 open CategoryTheory AlgebraicGeometry Polynomial Finset CartesianMonoidalCategory Functor
   MonoidalCategory
 
-/-- Let `k` be an infinite field and `h` a natural number. Some linear form `L` on the functions
-`k → k` reads off the coefficient of `X ^ h` on polynomial functions: for every polynomial `Q` and
-`a` in `k`, `L` sends `t ↦ Q(t) * a` to the coefficient of `X ^ h` in `Q`, times `a`. -/
-lemma Polynomial.exists_dual_eval_mul_eq_coeff_mul (k : Type) [Field k] [Infinite k] (h : ℕ) :
-    ∃ L : Module.Dual k (k → k),
-      ∀ (Q : k[X]) (a : k), L (fun t : k ↦ Q.eval t * a) = Q.coeff h * a := by
-  -- Over an infinite field a polynomial is determined by its values, so the coefficient functional
-  -- extends from polynomial functions to all functions.
-  have h_inj : Function.Injective (LinearMap.pi (leval (R := k)) : k[X] →ₗ[k] k → k) :=
-    fun Q Q' h_eq ↦ Polynomial.funext (congrFun h_eq)
-  obtain ⟨L, hL⟩ := (LinearMap.pi (leval (R := k))).dualMap_surjective_of_injective h_inj
-    (lcoeff k h)
-  refine ⟨L, fun Q a ↦ ?_⟩
-  simpa [LinearMap.pi] using LinearMap.congr_fun hL (Q * C a)
-
 /-- Let `f g : W ⟶ X` be maps from a functor on `k`-algebras to a functor on `E`-algebras restricted
 to `k`-algebras, and `t` in `k`. Pulling the cross product `x × y` of two Hodge classes of `X` back
 along `scaledGraph t f g` (`w ↦ (f (s_t w), g w)`, where `s_t : (a, m) ↦ (a, t m)` scales the module
@@ -133,20 +120,6 @@ lemma New.Variety.map_scaledGraph_baseChange_cross {E k : Type} [Field E] [CharZ
     (HodgeTest.scaleModule t _ ≫ whiskerLeft _ (freeAbMap f))
       (whiskerLeft _ (freeAbMap g)) freeAb.hom_ext
 
-/-- If a linear form `L` on `k → k` reads off the `X ^ h` coefficient of polynomial functions, then
-it maps `t ↦ ∑ j ∈ range (d + 1), t ^ j * a j` to `a h` when `h ≤ d` and to `0` otherwise. -/
-private lemma Polynomial.dual_sum_pow_mul {k : Type} [Field k] {d h : ℕ}
-    {L : Module.Dual k (k → k)}
-    (hL : ∀ (Q : k[X]) (a : k), L (fun t : k ↦ Q.eval t * a) = Q.coeff h * a) (a : ℕ → k) :
-    L (fun t : k ↦ ∑ j ∈ range (d + 1), t ^ j * a j) = if h ≤ d then a h else 0 := by
-  have h_sum : (fun t : k ↦ ∑ j ∈ range (d + 1), t ^ j * a j) =
-      ∑ j ∈ range (d + 1), fun t : k ↦ (X ^ j : k[X]).eval t * a j := by
-    ext t
-    simp
-  rw [h_sum, _root_.map_sum]
-  simp_rw [hL]
-  simp
-
 /-- Applying `hodgeTateMap d` to the pull-back of a cross product `x × y` along `scaledGraph t f g`
 expands as a polynomial in `t` of degree `d`, whose `t ^ j` coefficient is the diagonal pull-back of
 the cross product of `λ_{d - j} (g^* y)` and `λ_j (f^* x)` with the Koszul sign and binomial weight
@@ -175,63 +148,53 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E
   rw [hodgeTateMap_scale]
   exact (congrArg Δ (_root_.map_smul _ _ _)).trans (_root_.map_smul _ _ _)
 
-/-- On a single cross product `x × y`, if the `b`-weighted sum of `λ_h (f_i^* x)` vanishes when
-`h ≤ d`, then the `b`-weighted sum of `L (t ↦ φ (λ_d ((f_i ∘ s_t, g)^* (x × y))))` vanishes. -/
-private lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_cross_eq_zero {p : ℕ} {E k : Type}
+/-- The weighted pull-back of a cross product along the scaled graphs is polynomial in the scale.
+Its coefficient of degree `h` vanishes when the weighted pull-backs of the first factor vanish
+under the weight-`h` Hodge–Tate map. -/
+private lemma New.Variety.exists_polynomial_scaledGraph_cross {p : ℕ} {E k : Type}
     {d h : ℕ} {I : Type} [Field E] [CharZero E] [Field k] [EmbeddedInQpBar p k] [Algebra E k]
     {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
     (f : I → (W ⟶ restrictAlg E k ⋙ X)) (g : W ⟶ restrictAlg E k ⋙ X) {b : I →₀ k}
     {q q' : ℕ} (e : q' + q = d) (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
     (h_wt : h ≤ d →
       ∑ i : b.support, b i • hodgeTateMap h (HodgeH.map (freeAbMap (f i)) x.baseChange) = 0)
-    (φ : Module.Dual k (PairH (freeAb W))) (L : Module.Dual k (k → k))
-    (hL : ∀ (Q : k[X]) (a : k), L (fun t : k ↦ Q.eval t * a) = Q.coeff h * a) :
-    ∑ i : b.support, b i * L (fun t : k ↦ φ (hodgeTateMap d
+    (φ : Module.Dual k (PairH (freeAb W))) :
+    ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k, Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d
       (H.map hodgeCoeff (freeAb.map (scaledGraph t (f i) g)) d
         (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
-          (cup exteriorAlg.mulPairing x y e :)))))) = 0 := by
+          (cup exteriorAlg.mulPairing x y e :))))) := by
   let Δ := PairH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
   let M (j : ℕ) : PairH (freeAb W) →ₗ[k] k := φ ∘ₗ Δ ∘ₗ
     (d.choose j • (-1 : k) ^ ((q + j) * (d - j)) • HodgeTatePair.cross
       (hodgeTateMap (d - j) (HodgeH.map (freeAbMap g) y.baseChange)))
-  have h_eval (i : b.support) :
-      L (fun t : k ↦ φ (hodgeTateMap d
-        (H.map hodgeCoeff (freeAb.map (scaledGraph t (f i) g)) d
-          (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
-            (cup exteriorAlg.mulPairing x y e :)))))) =
-        if h ≤ d then M h (hodgeTateMap h (HodgeH.map (freeAbMap (f i)) x.baseChange)) else 0 := by
-    have h_fn : (fun t : k ↦ φ (hodgeTateMap d
-          (H.map hodgeCoeff (freeAb.map (scaledGraph t (f i) g)) d
-            (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
-              (cup exteriorAlg.mulPairing x y e :)))))) =
-        fun t : k ↦ ∑ j ∈ range (d + 1),
-          t ^ j * M j (hodgeTateMap j (HodgeH.map (freeAbMap (f i)) x.baseChange)) := by
-      ext t
-      rw [hodgeTateMap_scaledGraph_baseChange_cross (f i) g t e x y, _root_.map_sum]
-      refine sum_congr rfl fun j _ ↦ ?_
-      rw [_root_.map_smul, smul_eq_mul]
-      rfl
-    rw [h_fn, Polynomial.dual_sum_pow_mul hL]
-  simp_rw [h_eval]
-  split_ifs with hd
-  · calc ∑ i : b.support, b i * M h (hodgeTateMap h (HodgeH.map (freeAbMap (f i)) x.baseChange))
-      _ = M h (∑ i : b.support,
-            b i • hodgeTateMap h (HodgeH.map (freeAbMap (f i)) x.baseChange)) := by
-        simp [_root_.map_sum, _root_.map_smul]
-      _ = 0 := by rw [h_wt hd, map_zero]
-  · simp
+  -- The coefficient at j pairs the weighted Hodge–Tate image of x with the image of y.
+  let v (i : b.support) (j : ℕ) := hodgeTateMap j (HodgeH.map (freeAbMap (f i)) x.baseChange)
+  refine ⟨∑ j ∈ range (d + 1), monomial j (M j (∑ i : b.support, b i • v i j)), ?_, fun t ↦ ?_⟩
+  · rw [finsetSum_coeff]
+    simp only [coeff_monomial, Finsupp.single_apply, sum_ite_eq', mem_range, Nat.lt_succ_iff]
+    split_ifs with hd
+    · rw [show (∑ i : b.support, b i • v i h) = 0 from h_wt hd, map_zero]
+    · rfl
+  · simp only [eval_finsetSum, eval_monomial, _root_.map_sum, _root_.map_smul, smul_eq_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [hodgeTateMap_scaledGraph_baseChange_cross (f i) g t e x y, _root_.map_sum, mul_sum]
+    refine sum_congr rfl fun j _ ↦ ?_
+    rw [_root_.map_smul, smul_eq_mul]
+    change b i * M j (v i j) * t ^ j = b i * (t ^ j * M j (v i j))
+    ring
 
 /-- The vanishing half of the Woods Hole argument. Let `u i : W ⟶ Y` be maps over `R` and `b i ∈ k`
 almost all zero. Assume that `Y` over `E` (`algPointsOf E R Y`, the functor of `E`-algebra points of
 `Y`) has an atlas of dimension `d`, and that `h > d` or the sum of the `b i • λ_h ((u i)^* x)` is
 zero for the Hodge classes `x` of `Y` of degree at most `d`, where `λ_h` is the Hodge–Tate map
 `hodgeTateMap`. Let `c : W ⟶ Y`, and let `φ` be a linear form on `PairH` of `W`, the target of
-`λ_d`: total cohomology on pairs `(S, M)` of `Z[W](B_{S,M})` with coefficients `S[1/p]`. Let `L` be
-a linear form on `k → k` that reads off the coefficient of `t ^ h` on polynomial functions. Then for
-every class `z` of `Y × Y`, the sum over `i` of `b i` times `L` of `t ↦ φ (λ_d (Φ t i z))` is zero.
+`λ_d`: total cohomology on pairs `(S, M)` of `Z[W](B_{S,M})` with coefficients `S[1/p]`. For
+every class `z` of `Y × Y`, the sum of the `b i · φ (λ_d (Φ t i z))` is polynomial in `t`
+with vanishing coefficient of degree `h`.
 Here `Φ t i z` is `z` pulled back along `(u i ∘ s_t, c)` (`New.Variety.scaledGraph`), with
 `s_t : (a, m) ↦ (a, t m)` on the square-zero extension `B ⊕ M` of a `k`-algebra `B`. -/
-lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_eq_zero {p : ℕ} {A : Type*} {E k : Type}
+lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p : ℕ} {A : Type*} {E k : Type}
     {d h : ℕ} {I : Type} [CommRing A] [Field E] [CharZero E] [Algebra A E] [Field k]
     [EmbeddedInQpBar p k] [Algebra E k] {R : Subalgebra A E}
     {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
@@ -242,13 +205,11 @@ lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_eq_zero {p : ℕ} {A : Type*}
           hodgeTateMap h (x.map (freeAb.map
             ((algPoints E (CommRingCat.of R)).map (u i)))).baseChange) = 0)
     (c : W ⟶ Y) (φ : Module.Dual k (PairH (freeAb (algPointsOf k (CommRingCat.of R) W))))
-    (L : Module.Dual k (k → k))
-    (hL : ∀ (Q : k[X]) (a : k), L (fun t : k ↦ Q.eval t * a) = Q.coeff h * a)
     (z : HodgeH (freeAb.obj
       (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y)) d) :
-    ∑ i : b.support, b i * L (fun t : k ↦ φ (hodgeTateMap d
+    ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k, Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d
       (H.map hodgeCoeff (freeAb.map (scaledGraph t ((algPoints k (CommRingCat.of R)).map (u i))
-        ((algPoints k (CommRingCat.of R)).map c))) d (HodgeH.baseChange z)))) = 0 := by
+        ((algPoints k (CommRingCat.of R)).map c))) d (HodgeH.baseChange z))) := by
   let XY : CommAlg E ⥤ Type 1 := algPointsOf E (CommRingCat.of R) Y
   let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
   let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ XY := (algPoints k (CommRingCat.of R)).map f
@@ -258,11 +219,11 @@ lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_eq_zero {p : ℕ} {A : Type*}
   -- restate the goal with `Φ`, and `φ`, `z` in terms of `XW`, `XY`
   revert φ z
   intro (φ : Module.Dual k (PairH (freeAb XW))) (z : HodgeH (freeAb.obj (XY ⊗ XY)) d)
-  change ∑ i : b.support, b i * L (fun t : k ↦ φ (hodgeTateMap d (Φ t i z))) = 0
-  -- `z` is a finite sum of cross products (`kunneth`); the functional is additive and vanishes on
-  -- each cross product.
+  change ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k,
+    Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i z))
+  -- Künneth expresses the class as a sum of cross products. Add their polynomials.
   induction kunneth z using AddSubmonoid.closure_induction_left with
-  | zero => simp [← Pi.zero_def]
+  | zero => exact ⟨0, by simp, by simp⟩
   | add_left g hg z _ ih =>
     obtain ⟨q, q', e, x, y, rfl⟩ := hg
     -- the sum of `h_null`, read through the pull-backs along `D (u i)`
@@ -271,10 +232,12 @@ lemma New.Variety.sum_mul_hodgeTateMap_scaledGraph_eq_zero {p : ℕ} {A : Type*}
       -- `using!`: `h_null` pulls back along `algPoints E` then restricts, `D` along `algPoints k`;
       -- the two agree only by unfolding
       simpa using! (sum_attach b.support _).trans (h_null hd q (by omega) x)
-    have h_cross : ∑ i : b.support, b i * L (fun t : k ↦ φ (hodgeTateMap d
-        (Φ t i (HodgeH.map (freeAb.prod XY XY) (cup exteriorAlg.mulPairing x y e :))))) = 0 :=
-      sum_mul_hodgeTateMap_scaledGraph_cross_eq_zero (fun i ↦ D (u i)) (D c) e x y h_wt φ L hL
-    simp [← Pi.add_def, mul_add, sum_add_distrib, -univ_eq_attach, h_cross, ih]
+    obtain ⟨P, hP, hPeval⟩ :=
+      exists_polynomial_scaledGraph_cross (fun i ↦ D (u i)) (D c) e x y h_wt φ
+    obtain ⟨Q, hQ, hQeval⟩ := ih
+    exact ⟨P + Q, by simp [hP, hQ], fun t ↦ by
+      simp only [eval_add, hPeval, hQeval, _root_.map_add, mul_add, sum_add_distrib]
+      rfl⟩
 
 /-- Reducedness of the coincidences of `c` and `u i` from nonvanishing tangent polynomials:
 given an atlas `hW_atlas` of `W` over `k` and tangent polynomials `P` with `P(1) ≠ 0` at every
@@ -345,10 +308,9 @@ lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d 
           hodgeTateMap h (x.map (freeAb.map
             ((algPoints E (CommRingCat.of R)).map (u i)))).baseChange) = 0) :
     IsNullFamily u b d h := by
-  -- Pull the diagonal class `δ` back along `(u i ∘ s_t, c)`, apply a linear form
-  -- `φ ∘ hodgeTateMap d` that is `1` on point classes, take the coefficient of `t ^ h` and sum with
-  -- weights `b i`. By `exists_diagonal_local_terms` this is the sum of the local terms; `kunneth`
-  -- and `h_null` make it zero.
+  -- Apply a linear form taking point classes to one to the weighted pull-back of the diagonal.
+  -- Künneth gives a polynomial with zero coefficient at h. The fixed-point formula computes its
+  -- values from the tangent polynomials at the coincidences.
   let XY : CommAlg E ⥤ Type 1 := algPointsOf E (CommRingCat.of R) Y
   let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
   let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ XY := (algPoints k (CommRingCat.of R)).map f
@@ -362,10 +324,6 @@ lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d 
       ∃ φ : Module.Dual k (PairH (freeAb XW)), ∀ z ∈ Set.range (pointClass d),
         φ (hodgeTateMap d z) = 1 :=
     Module.exists_dual_forall_apply_eq_one (linearIndepOn_hodgeTateMap_pointClass h_proj)
-  -- a linear form on functions `k → k` that gives the coefficient of `t ^ h` on polynomial ones
-  obtain ⟨L, hL⟩ : ∃ L : Module.Dual k (k → k),
-      ∀ (Q : k[X]) (a : k), L (fun t : k ↦ Q.eval t * a) = Q.coeff h * a :=
-    Polynomial.exists_dual_eval_mul_eq_coeff_mul k h
   -- `Φ t i` is base change to `k` followed by pull-back along `(u i ∘ s_t, c)`.
   let Φ (t : k) (i : b.support) : HodgeH (freeAb.obj (XY ⊗ XY)) d →+ HodgeH (freeAb XW) d :=
     (H.map hodgeCoeff (freeAb.map (scaledGraph t (D (u i)) (D c))) d).comp HodgeH.baseChange
@@ -385,11 +343,18 @@ lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d 
       Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w :=
     (hδ (D (u i)) (D c) (s i) t (fun w ↦ (P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) (hs i)
       fun w hw ↦ h_ratio ⟨i, w⟩ (h_mem i w hw) t).right
-  -- The weighted sum of the pull-backs of the diagonal class `δ` vanishes.
-  have h_zero : ∑ i : b.support, b i * L (fun t : k ↦ φ (hodgeTateMap d (Φ t i δ))) = 0 :=
-    sum_mul_hodgeTateMap_scaledGraph_eq_zero hY_atlas h_null c φ L hL δ
+  obtain ⟨Q, hQ, hQeval⟩ :=
+    exists_polynomial_scaledGraph_coeff_eq_zero hY_atlas h_null c φ δ
+  -- The diagonal formula identifies the polynomial by its values at every scale.
+  have h_local : Q = ∑ i : b.support, ∑ w ∈ s i,
+      (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩ := by
+    apply Polynomial.funext
+    intro t
+    change Q.eval t = _
+    rw [hQeval]
+    change (∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i δ))) = _
+    simp [h_fix, hφ, eval_finsetSum, mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
   rw [hS]
-  refine ⟨finite_toSet _, .trans ?_ h_zero⟩
-  -- By `h_fix`, `hφ` and `hL` the `i`-th term for `δ` is the sum of the local terms over `s i`.
+  refine ⟨finite_toSet _, ?_⟩
   rw [finsum_mem_coe_finset, sum_sigma]
-  simp [h_fix, hL, hφ, ← sum_fn, mul_sum, division_def, mul_assoc]
+  simpa [h_local, finsetSum_coeff, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hQ

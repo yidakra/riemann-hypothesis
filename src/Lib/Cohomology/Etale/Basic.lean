@@ -29,6 +29,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Topology.LocallyConstant.CompactSupport
 public import Lib.General.Algebra.AbsIntegrallyClosed
 
 /-!
@@ -532,21 +533,15 @@ lemma locallyConstant_mem_of_indicator {Λ : Type*} [AddCommGroup Λ]
       indicator (const (PrimeSpectrum A) a) (PrimeSpectrum.isClopen_iff.mpr ⟨e, he, rfl⟩) ∈ S)
     (y : LocallyConstant (PrimeSpectrum A) Λ) : y ∈ S := by
   classical
-  -- Each fibre of `y` is clopen, hence of the form `D(e a)` with `e a` idempotent, and `y` is
-  -- the finite sum over its values `a` of the functions equal to `a` on `D(e a)` and `0` elsewhere.
-  choose e he_idem h_fiber_eq using show ∀ a : Λ,
-      ∃ e : A, IsIdempotentElem e ∧ {x | y.toFun x = a} = PrimeSpectrum.basicOpen e from
-    fun a ↦ PrimeSpectrum.isClopen_iff.mp (y.isLocallyConstant.isClopen_fiber a)
-  have h_clopen (a : Λ) : IsClopen (PrimeSpectrum.basicOpen (e a) : Set (PrimeSpectrum A)) :=
-    PrimeSpectrum.isClopen_iff.mpr ⟨e a, he_idem a, rfl⟩
-  have h_sum : y = ∑ a ∈ y.range_finite.toFinset,
-      indicator (const (PrimeSpectrum A) a) (h_clopen a) := by
-    ext x
-    -- at `x` only the term of `a = y x` is non-zero
-    change evalAddMonoidHom x y = evalAddMonoidHom x _
-    simp [map_sum, Set.indicator, ← h_fiber_eq]
-  rw [h_sum]
-  exact sum_mem fun a _ ↦ h a (e a) (he_idem a)
+  -- Each clopen fibre is the basic open of an idempotent.
+  rw [y.eq_sum_indicator_fiberClopens_of_finite_range y.range_finite]
+  refine sum_mem fun a _ ↦ ?_
+  obtain ⟨e, he, h_e⟩ := PrimeSpectrum.isClopen_iff.mp (y.fiberClopens a).isClopen
+  convert h a e he using 1
+  ext x
+  change Set.indicator (y.fiberClopens a : Set (PrimeSpectrum A)) (fun _ ↦ a) x =
+    Set.indicator (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum A)) (fun _ ↦ a) x
+  rw [h_e]
 
 /-- If divisibility in `A` is total, every element of the extension of an ideal `J` along
 `f : A →+* B` is a multiple of `f i` for a single `i ∈ J`. -/

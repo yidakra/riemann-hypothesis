@@ -90,14 +90,9 @@ omit [Fintype m] in
 an `m × n` matrix `B` over `A` is the range of an `R`-linear map from `R ^ n` to `A ^ m`. -/
 lemma exists_range_eq_colLattice (B : Matrix m n A) :
     ∃ f : (n → R) →ₗ[R] (m → A), LinearMap.range f = colLattice R B := by
-  let coeVec : (n → R) →ₗ[R] (n → A) := (Algebra.linearMap R A).compLeft n
-  have h_range : LinearMap.range coeVec = intVectors R n := by
-    ext v
-    refine ⟨?_, fun hv ↦ ⟨fun i ↦ ⟨v i, hv i⟩, rfl⟩⟩
-    rintro ⟨w, rfl⟩ i
-    exact (w i).property
-  refine ⟨B.mulVecLin.restrictScalars R ∘ₗ coeVec, ?_⟩
-  rw [LinearMap.range_comp, h_range, colLattice]
+  classical
+  rw [colLattice_eq_span]
+  exact ⟨Fintype.linearCombination R B.col, Fintype.range_linearCombination R B.col⟩
 
 end Columns
 
@@ -443,7 +438,7 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
   obtain ⟨x, a, hx, rfl⟩ := hL
   obtain ⟨W, hW⟩ : ∃ W : Submodule E (κ → E), colSpan x = W := ⟨colSpan x, rfl⟩
   obtain rfl : finrank E W = r := by
-    rw [← hW, LinearMap.finrank_range_of_inj hx.injective_mulVec, Module.finrank_fin_fun]
+    rw [← hW, ← hx.card_eq_finrank_colSpan, Fintype.card_fin]
   obtain ⟨A, hA_int, hA⟩ := exists_integral_sublatticeBasis_factor h_left_inv hW.le
     (det_gram_ne_zero hx) a (colLattice_le_preimageLattice_iff.1 h_le)
   refine ⟨W, A, rfl, hA_int, by rw [← hA], ?_⟩

@@ -408,16 +408,20 @@ lemma norm_le_two_mul_re_add_mul {z : ℂ} {E G : ℝ} (hE : 0 ≤ E) (hG : 0 �
       (by positivity)
   linarith [mul_self_lt_mul_self h_nonneg (by linarith : 6 * E * G < ‖z‖ - 2 * z.re)]
 
-/-- **The cone with a decaying error.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`. Let
-the entries of `l` and `k` be bounded by `L`, let `log β ≥ 1` and `card n + card m + L ≤ β`, and put
+/-- **Decay and the cone.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`. Let the entries
+of `l` and `k` be bounded by `L`, let `log β ≥ 1` and `card n + card m + L ≤ β`, and put
 `N = (card n + card m)²`. Let both doubled parameters have gap `500 · (dimension)³ + h`, with
 `h ≥ 10³⁰ (N log β)³`. Write `j s = (g, g')` and `z` for the value at `s` of `laplaceIntegrand`.
-Then `‖z‖ ≤ 2 re z + 6 β ^ (-50 N) (2 / ‖g ⊕ g'‖) ^ (9 N)`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add_mul_pow
+Put `G = (2 / ‖g ⊕ g'‖) ^ (9 N)` in the operator norm. Then `‖z‖ ≤ G` and
+`‖z‖ ≤ 2 re z + 6 β ^ (-50 N) G`. -/
+lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add
     (h_datum : IsLaplaceDatum l k j τ B e φ)
     (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L)
     (hk_le : ∀ a : m, |k a| ≤ L) (hβ_le : card n + card m + L ≤ β) (hβ : 1 ≤ β.log)
     (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h) (s : S) :
+    ‖l.laplaceIntegrand k j φ s‖ ≤
+      (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^
+        (9 * (card n + card m) ^ 2) ∧
     ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re +
       6 * β⁻¹ ^ (50 * (card n + card m) ^ 2) *
         (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^
@@ -436,33 +440,13 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add_mul_pow
       2 * (l.laplaceIntegrand k j φ s).re + 12 * (β⁻¹ ^ (50 * N)) ^ 2 :=
     (h_datum.norm_laplaceIntegrand_le_mul_re_add hl hk hB hl_le hk_le hβ_le hβ rfl hh s).trans_eq
       (by rw [h_err])
-  have h_decay : ‖l.laplaceIntegrand k j φ s‖ ≤
-      ((2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N)) ^ 2 :=
-    (h_datum.norm_laplaceIntegrand_le_pow hl hk (by omega) s).trans_eq (pow_mul _ _ 2)
-  exact norm_le_two_mul_re_add_mul (by positivity) (by positivity) h_cone h_decay
-
-/-- **The pointwise bounds.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`, let the entries
-of `l` and `k` be bounded by `L`, let `β ≥ 3` and `card n + card m + L ≤ β`, put
-`N = (card n + card m)²`, and let both parameters have gap `500 · (dimension)³ + h` with
-`h ≥ 10³⁰ (N log β)³`. Write `j s = (g, g')`, `G = (2 / ‖g ⊕ g'‖) ^ (9 N)` in the operator norm and
-`z` for the value at `s` of `laplaceIntegrand`. Then `‖z‖ ≤ G` and
-`‖z‖ ≤ 2 re z + 6 β ^ (-50 N) G`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add
-    (h_datum : IsLaplaceDatum l k j τ B e φ)
-    (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L)
-    (hk_le : ∀ a : m, |k a| ≤ L) (hβ : 3 ≤ β) (hβ_le : card n + card m + L ≤ β)
-    (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h)
-    {N : ℕ} (hN : N = (card n + card m) ^ 2) (s : S) :
-    ‖l.laplaceIntegrand k j φ s‖ ≤
-      (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N) ∧
-    ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re + 6 * β⁻¹ ^ (50 * N) *
-      (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N) := by
-  have h_log : 1 ≤ β.log := (le_log_iff_exp_le (by linarith)).2 (exp_one_lt_three.le.trans hβ)
-  subst hN
-  have h_gap : 18 * (card n + card m) ^ 2 ≤ h := eighteen_mul_le_of_mul_pow_three_le
-    (Nat.one_le_pow _ _ (Nat.add_pos_left card_pos _)) h_log (by simpa using hh)
+  set G := (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N)
+  have h_square_exp : 9 * N * 2 = 18 * N := by omega
+  have h_decay_sq : ‖l.laplaceIntegrand k j φ s‖ ≤ G ^ 2 := by
+    simpa only [G, ← pow_mul, h_square_exp] using
+      h_datum.norm_laplaceIntegrand_le_pow hl hk h_gap s
   exact ⟨h_datum.norm_laplaceIntegrand_le_pow hl hk (by omega) s,
-    h_datum.norm_laplaceIntegrand_le_two_mul_re_add_mul_pow hl hk hB hl_le hk_le hβ_le h_log hh s⟩
+    norm_le_two_mul_re_add_mul (by positivity) (by positivity) h_cone h_decay_sq⟩
 
 /-- Integration of the bound `‖f‖ ≤ 2 re f + c G`: if moreover `‖f‖ ≥ 1 / 4` on `A`, then
 `ν(A) / 4 ≤ 2 ‖∫ f‖ + c ∫ G`. -/
@@ -523,6 +507,8 @@ theorem IsLaplaceDatum.laplace_method [TopologicalSpace S] [BorelSpace S]
   -- Integrate the pointwise bounds (cone and decay) along the proper map `J : s ↦ g ⊕ g'`, where
   -- `j s = (g, g')`, and compare the volumes of a large and a small ball by covering.
   have hβ16 : 16 ≤ β := le_trans (by norm_num) hβ
+  have h_log : 1 ≤ β.log := (le_log_iff_exp_le (by positivity)).2
+    (exp_one_lt_three.le.trans (by linarith))
   set N : ℕ := (card n + card m) ^ 2 with hN
   let J : S →* USign (Sum.elim ε η) := (U.sum (signMatrix_sum ε η)).comp j
   have hJ : IsProperMap J := isProperMap_sum hj hj'
@@ -532,7 +518,7 @@ theorem IsLaplaceDatum.laplace_method [TopologicalSpace S] [BorelSpace S]
   let G (s : S) : ℝ := (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N)
   have h_decay_cone : ∀ s : S, ‖l.laplaceIntegrand k j φ s‖ ≤ G s ∧ ‖l.laplaceIntegrand k j φ s‖ ≤
       2 * (l.laplaceIntegrand k j φ s).re + 6 * β⁻¹ ^ (50 * N) * G s :=
-    h_datum.norm_laplaceIntegrand_le_two_mul_re_add hl hk hB hl_le hk_le (by linarith) hβ_le hh hN
+    h_datum.norm_laplaceIntegrand_le_two_mul_re_add hl hk hB hl_le hk_le hβ_le h_log hh
   -- The decay makes `laplaceIntegrand` integrable.
   have hN_pos : 1 ≤ N := Nat.one_le_pow _ _ (Nat.add_pos_left card_pos _)
   obtain ⟨hG_int, hG_le⟩ : Integrable G ν ∧ ∫ s, G s ∂ν ≤ 16 ^ (9 * N) * ν.real UnitBall := by

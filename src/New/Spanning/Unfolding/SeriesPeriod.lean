@@ -100,16 +100,7 @@ lemma besselChar_mul (h : S.Fits V l kw Y η) {r r' : New.G E ε}
 lemma adelicEquiv_inclX (h : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
     h.adelicEquiv (Y.inclX a) =
       toBesselH 𝔰 (S.N : 𝔸 E) ⟨(G.toUnitary a).val, by simpa using (G.toUnitary a).property⟩ := by
-  -- Both sides act on the block of `a` and fix the other basis vectors; compare the entries.
-  have h_mat : (h.adelicEquiv (Y.inclX a)).val.val =
-      gradedBlocks Y.indexEquiv Y.indexEquiv a.adeleMatrix 1 := Y.ratCoordMatrix_inclX a
-  have h_block (i j : 𝔰.κ) : a.adeleMatrix i j = (G.toUnitary a).val.val i j := rfl
-  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
-  rw [h_mat]
-  -- What is left after `simp` compares positions in the string.
-  obtain i | (i | i) | i := i <;> obtain j | (j | j) | j := j <;>
-    simp [h.index_eq, Shape.besselIndexEquiv, toBesselH, Matrix.one_apply, Fin.ext_iff, h_block] <;>
-    lia
+  exact Subtype.ext (Units.ext (h.coe_adelicEquiv_inclX a))
 
 /-- The character `h.besselChar` of `R(𝔸)` is trivial on the image under `Y.inclX` of the adelic
 unitary group `H(𝔸)` of the standard definite space on `κ`: `h.besselChar (Y.inclX a) = 1`. -/
