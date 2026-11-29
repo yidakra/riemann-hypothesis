@@ -46,8 +46,7 @@ def finiteLevelPolynomialMap (O σ : Type) [CommRing O] (q ℓ M : ℕ) :
 of the joint character. -/
 def finiteLevelTwist (ℓ M : ℕ) (h : σ → Gal(Ω/E) →* Multiplicative (ZMod q))
     (ρ : Gal(Ω/E) →* Matrix n n O) : Gal(Ω/E) →* Matrix n n (LevelGroupRing O σ q ℓ M) :=
-  twistRep (algebraMap (QuotSpan (ℓ ^ M : O)) _)
-    ((MonoidAlgebra.of _ _).comp (MonoidHom.pi h)) (reduceModPow ℓ M ρ)
+  groupRingTwist h (reduceModPow ℓ M ρ)
 
 omit [Fintype σ] in
 /-- If all joint character coordinates are trivial at a Galois element, the finite-level
@@ -93,6 +92,30 @@ private theorem level_eq_zero_of_groupRingMap {R : Type} [CommRing R]
     simpa [D, nsmul_eq_mul] using nsmul_quot_eq_zero (a := (ℓ ^ M : O)) dvd_rfl (1 : D)
   simpa only [map_pow, map_natCast, map_zero] using congrArg (π.comp (algebraMap D _)) hz
 
+namespace PeriodGroupRing
+
+/-- Every map from the period group ring is the specialization at the images of the
+coordinate roots `1 + X j`, with coefficients mapped by its restriction to constants. -/
+theorem eq_twistSpecialization {D R : Type} [CommRing D] [CommRing R] [NeZero q]
+    (π : GroupRing D σ q →+* R) :
+    let x := fun j ↦ π (toGroupRing D σ q (X j))
+    ∃ hx : ∀ j, (1 + x j) ^ q = 1, π = twistSpecialization (π.comp (algebraMap D _)) _ hx := by
+  intro x
+  have hx (j : σ) : (1 + x j) ^ q = 1 := by
+    simpa only [x, map_sub, map_pow, map_add, map_one, map_zero, sub_eq_zero] using
+      congrArg π (toGroupRing_period D σ q j)
+  refine ⟨hx, MonoidAlgebra.ringHom_ext (M := σ → Multiplicative (ZMod q)) ?_ ?_⟩
+  · intro d
+    simp only [twistSpecialization, MonoidAlgebra.liftNCRingHom_single, map_one, mul_one]
+    rfl
+  · intro m
+    change π (groupElement D σ q (fun j ↦ (m j).toAdd)) = _
+    rw [← toGroupRing_prod D σ q]
+    simp only [twistSpecialization, MonoidAlgebra.liftNCRingHom_single, map_one, one_mul,
+      pointChar_apply, Pi.evalMonoidHom_apply, x, map_prod, map_pow, map_add]
+
+end PeriodGroupRing
+
 /-- Evaluation at the images of the group-ring coordinates gives the mapped twist. -/
 private theorem pointTwist_groupRingMap [NeZero q] {R : Type} [CommRing R]
     (π : LevelGroupRing O σ q ℓ M →+* R)
@@ -102,16 +125,28 @@ private theorem pointTwist_groupRingMap [NeZero q] {R : Type} [CommRing R]
     pointTwist h (fun j ↦ π (x j)) (π.comp (levelCoefficientMap O σ q ℓ M)) ρ g =
       π.mapMatrix (finiteLevelTwist ℓ M h ρ g) := by
   intro x
-  have hc := PeriodGroupRing.toGroupRing_universalChar (D := QuotSpan (ℓ ^ M : O)) h g
-  simp only [universalChar, map_prod, map_pow, map_add, map_one] at hc
-  have hχ : (∏ j, (1 + π (x j)) ^ (h j g).toAdd.val) =
-      π (PeriodGroupRing.groupElement (QuotSpan (ℓ ^ M : O)) σ q (fun j ↦ (h j g).toAdd)) := by
-    simpa [x] using congrArg π hc
-  let e := levelCoefficientMap O σ q ℓ M
-  change pointTwist h _ _ ρ g = π.mapMatrix
-    (PeriodGroupRing.groupElement (QuotSpan (ℓ ^ M : O)) σ q (fun j ↦ (h j g).toAdd) • e.mapMatrix (ρ g))
-  rw [pointTwist, eval_universalChar, hχ]
-  simp [RingHom.mapMatrix_apply, Matrix.map_smul', Matrix.map_map, e]
+  obtain ⟨hx, hπ⟩ := PeriodGroupRing.eq_twistSpecialization π
+  change _ = (groupRingTwist h (reduceModPow ℓ M ρ) g).map π
+  conv_rhs => rw [hπ]
+  exact (map_groupRingTwist h (reduceModPow ℓ M ρ) (π.comp (algebraMap _ _))
+    (.id R) (fun j ↦ π (x j)) hx g).symm
+
+/-- A finite-level group-ring map lying over evaluation at `x` sends the universal
+representation to the point twist with coefficients mapped by `f`. -/
+theorem map_finiteLevelTwist_of_comp_eq [NeZero q] {O' R : Type} [CommRing O'] [CommRing R]
+    (h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)) (ρ : Gal(Ω/E) →* Matrix n n O)
+    {π : LevelGroupRing O σ q ℓ M →+* R} {e : O →+* O'} {f : O' →+* R} {x : σ → O'}
+    (hπ : π.comp (finiteLevelPolynomialMap O σ q ℓ M) = f.comp (eval₂Hom e x)) (g : Gal(Ω/E)) :
+    (finiteLevelTwist ℓ M h ρ g).map π = (pointTwist h x e ρ g).map f := by
+  have he : π.comp (levelCoefficientMap O σ q ℓ M) = f.comp e := by
+    ext a
+    simpa only [RingHom.comp_apply, finiteLevelPolynomialMap, eval₂Hom_C] using
+      DFunLike.congr_fun hπ (C a)
+  have hX (j : σ) : π (PeriodGroupRing.toGroupRing (QuotSpan (ℓ ^ M : O)) σ q (X j)) = f (x j) := by
+    simpa only [RingHom.comp_apply, finiteLevelPolynomialMap, eval₂Hom_X'] using
+      DFunLike.congr_fun hπ (X j)
+  rw [← RingHom.mapMatrix_apply, ← pointTwist_groupRingMap, he, funext hX]
+  simp [pointTwist, eval_universalChar, Matrix.map_smul', Matrix.map_map]
 
 variable [NeZero ℓ] [NeZero q]
   {h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)} {ρ : Gal(Ω/E) →* Matrix n n O}
