@@ -714,6 +714,104 @@ lemma isFiniteLerayHirsch_iff_of_isCohomEquiv (α : N ⟶ N')
       (mapRange_bijective _ _ h_const) h_D
   exact (h_bij_iff.and h_const.finite_iff).symm
 
+/-- The zero-parameter stage for the locally constant theory of `D`. -/
+private abbrev constStage : LineStage A 0 :=
+  ⟨Theory.locallyConstant, D.line_formula_const, nofun, fun _ ↦ funext nofun⟩
+
+/-- The zero-parameter stage for `D` itself, with empty point family pulled back along `g`. -/
+private abbrev targetStage : LineStage A 0 :=
+  ⟨D.toTheory, D.line_formula, g.sectionsPrecomp D.constStage.points⟩
+
+/-- A zero-parameter natural operation commutes with `lerayHirsch D.comparison` between
+`D.constStage` and `D.targetStage`. -/
+private lemma lerayHirsch_mapRange_naturalOp {M M' : AbFunctor (TestOver A)}
+    (s : NaturalOp 0 M M') (w : D.Index →₀ TotalH M Theory.locallyConstant.functor) :
+    lerayHirsch D.comparison M' (w.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) =
+      s.app D.targetStage (lerayHirsch D.comparison M w) :=
+  -- `(… :)`: the stated type is that of `lerayHirsch_naturality` with `D.constStage` and
+  -- `D.targetStage` unfolded.
+  (lerayHirsch_naturality D.comparison (s.app D.constStage)
+    (fun i ↦ s.naturality D.constStage g _ D.line_formula (D.comparison i).toTotalH) w :)
+
+/-- Surjectivity of `lerayHirsch D.comparison N` in `isFiniteLerayHirsch_of_retract`: each term
+`ρ i (r i x)` lies in the range because `lerayHirsch D.comparison N'` is surjective and commutes
+with `ρ i`. -/
+private lemma lerayHirsch_surjective_of_retract [HasFlatValues N]
+    (r : ι → NaturalOp 0 (abCoker (ℓ • 𝟙 N)) N') (ρ : ι → NaturalOp 0 N' N)
+    (h_sum : ∀ x : TotalH (D.targetStage.toTestOver ⋙ abCoker (ℓ • 𝟙 N))
+        D.targetStage.theory.functor,
+      ∑ i : ι, (ρ i).app D.targetStage ((r i).app D.targetStage x) =
+        pullbackAlong (D.targetStage.toTestOver.whiskerLeft (abCoker.π (ℓ • 𝟙 N))) x)
+    (hN'_surj : Surjective (lerayHirsch D.comparison N')) :
+    Surjective (lerayHirsch D.comparison N) := by
+  classical
+  intro y
+  obtain ⟨x, rfl⟩ := D.pullbackAlong_abCoker_pi_surjective (N := g ⋙ N) y
+  -- By `h_sum` for `D`, the pull-back of `x` is `∑ i, ρ i (r i x)`.
+  have h_mem : ∑ i, (ρ i).app D.targetStage ((r i).app D.targetStage x) ∈
+      LinearMap.range (lerayHirsch D.comparison N) := by
+    refine (lerayHirsch D.comparison N).range.sum_mem fun i _ ↦ ?_
+    obtain ⟨w, hw⟩ := hN'_surj ((r i).app D.targetStage x)
+    exact ⟨w.mapRange ((ρ i).app D.constStage) ((ρ i).app D.constStage).map_zero,
+      (D.lerayHirsch_mapRange_naturalOp (ρ i) w).trans (congrArg _ hw)⟩
+  obtain ⟨a, ha⟩ := h_mem
+  exact ⟨a, ha.trans (h_sum x)⟩
+
+/-- Injectivity of `lerayHirsch D.comparison N` in `isFiniteLerayHirsch_of_retract`: any kernel
+element lifts to `N / ℓ`, becomes a coboundary `δ u` in `D`, and agrees with `δ u` after each
+`r i` by injectivity on `N'`. -/
+private lemma lerayHirsch_injective_of_retract [HasFlatValues N]
+    (r : ι → NaturalOp 0 (abCoker (ℓ • 𝟙 N)) N') (ρ : ι → NaturalOp 0 N' N)
+    (hπ_sum : ∀ x : TotalH (abCoker (ℓ • 𝟙 N)) Theory.locallyConstant.functor,
+      ∑ i : ι, (ρ i).app D.constStage ((r i).app D.constStage x) =
+        pullbackAlong (abCoker.π (ℓ • 𝟙 N)) x)
+    (hN'_inj : Injective (lerayHirsch D.comparison N'))
+    (h_surj : Surjective (lerayHirsch D.comparison N)) :
+    Injective (lerayHirsch D.comparison N) := by
+  classical
+  let L : AbFunctor (TestOver A) := Theory.locallyConstant.functor
+  -- `N` is flat and the coefficients are killed by `ℓ`, so pull-back `π` from `N / ℓ` is onto.
+  let π : TotalH (abCoker (ℓ • 𝟙 N)) L →+ TotalH N L := pullbackAlong (abCoker.π (ℓ • 𝟙 N))
+  have hπ : Surjective π := D.constStage.theory.pullbackAlong_abCoker_pi_surjective
+  refine (injective_iff_map_eq_zero _).2
+    ((mapRange_surjective _ π.map_zero hπ).forall.mpr fun w hw ↦ Finsupp.ext fun m ↦ ?_)
+  have hw' :
+      comp (homClass ((restrictAlong g).map (abCoker.π (ℓ • 𝟙 N))))
+        (lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w) = 0 :=
+    (lerayHirsch_mapRange_comp D.comparison map_homClass w).symm.trans hw
+  -- `δ` is the connecting map of `0 → N → N → N / ℓ → 0`; its image is the kernel of `π`.
+  -- `h_ses` is stated in terms of `h_comp_zero`, so that fact stays in context.
+  obtain ⟨h_comp_zero, h_ses⟩ := shortExact_nsmul_abCoker (ℓ := ℓ) (N := N)
+  let δ : TotalH N L →+ TotalH (abCoker (ℓ • 𝟙 N)) L := comp h_ses.extClass.toTotalH
+  obtain ⟨-, -, h_exact⟩ := exact_triangle h_ses L
+  -- `lerayHirsch D.comparison _ w` pulls back to zero, so it is a coboundary, of some
+  -- `lerayHirsch D.comparison N u` since `lerayHirsch D.comparison N` is onto.
+  obtain ⟨-, -, h_exact_g⟩ := exact_triangle (h_ses.map_of_exact (restrictAlong g)) D.functor
+  obtain ⟨v, hv⟩ := (h_exact_g _).mp hw'
+  obtain ⟨u, hu⟩ := h_surj v
+  have h_cob :
+      lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) (u.mapRange δ δ.map_zero) =
+        lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w :=
+    calc lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) (u.mapRange δ δ.map_zero)
+        _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH
+              (lerayHirsch D.comparison N u) :=
+          lerayHirsch_mapRange_comp D.comparison (map_extClass h_ses) u
+        _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH v := by rw [hu]
+        _ = lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w := hv
+  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) := by
+    have h_image :
+        lerayHirsch D.comparison N'
+            ((u.mapRange δ δ.map_zero).mapRange ((r i).app D.constStage)
+              ((r i).app D.constStage).map_zero) =
+          lerayHirsch D.comparison N'
+            (w.mapRange ((r i).app D.constStage) ((r i).app D.constStage).map_zero) := by
+      rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_cob]
+    -- Evaluate the equality of finitely supported functions at `m`.
+    exact DFunLike.congr_fun (hN'_inj h_image) m
+  rw [Finsupp.mapRange_apply, Finsupp.zero_apply, ← hπ_sum (w m),
+    ← h_exact.apply_apply_eq_zero (u m), ← hπ_sum (δ (u m))]
+  simp only [h_r]
+
 /-- `D.IsFiniteLerayHirsch` passes to retracts by natural operations. Let `N` have flat values,
 write `N / ℓ` for `abCoker (ℓ • 𝟙 N)`, and let `r i : N / ℓ → N'` and `ρ i : N' → N` be operations
 without parameters (`NaturalOp 0`). If `∑ i, ρ i (r i x)` is always the pull-back of `x` along
@@ -725,81 +823,17 @@ lemma isFiniteLerayHirsch_of_retract [HasFlatValues N] (r : ι → NaturalOp 0 (
         pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π (ℓ • 𝟙 N))) x)
     (hN' : D.IsFiniteLerayHirsch N') :
     D.IsFiniteLerayHirsch N := by
-  classical
-  -- Write `b M` for the comparison map on `M`. It commutes with the operations `r i` and `ρ i`,
-  -- and by `h_sum` every class on `N` is `∑ i, ρ i (r i x)` for a class `x` on `N / ℓ`.
-  -- `stL` and `stD` are the stages of the constant theory and of `D`, with the one section
-  -- of `(ℙ¹)^0`.
   obtain ⟨⟨hN'_inj, hN'_surj⟩, hN'_fin⟩ := hN'
-  let stL : LineStage A 0 :=
-    ⟨Theory.locallyConstant, D.line_formula_const, nofun, fun _ ↦ funext nofun⟩
-  let stD : LineStage A 0 := ⟨D.toTheory, D.line_formula, g.sectionsPrecomp stL.points⟩
-  let L : AbFunctor (TestOver A) := locConstAlong (𝟭 (TestOver A))
-  let b (M : AbFunctor (TestOver A)) : (D.Index →₀ TotalH M L) →ₗ[ℤ] TotalH (g ⋙ M) D.functor :=
-    lerayHirsch D.comparison M
-  have h_nat {M M' : AbFunctor (TestOver A)} (s : NaturalOp 0 M M') (w : D.Index →₀ TotalH M L) :
-      b M' (w.mapRange (s.app stL) (s.app stL).map_zero) = s.app stD (b M w) :=
-    -- `(… :)`: the stated type is that of `lerayHirsch_naturality` with `b`, `stL`, `stD` unfolded.
-    (lerayHirsch_naturality D.comparison (s.app stL)
-      (fun i ↦ s.naturality stL g _ D.line_formula (D.comparison i).toTotalH) w :)
-  -- Onto: each `r i x` is a value of `b N'`, so `ρ i (r i x)` is a value of `b N`.
-  have h_surj : Surjective (b N) := by
-    intro y
-    obtain ⟨x, rfl⟩ := D.pullbackAlong_abCoker_pi_surjective (N := g ⋙ N) y
-    -- By `h_sum` for `D`, the pull-back of `x` is `∑ i, ρ i (r i x)`.
-    have h_mem : ∑ i, (ρ i).app stD ((r i).app stD x) ∈ LinearMap.range (b N) := by
-      refine (b N).range.sum_mem fun i _ ↦ ?_
-      obtain ⟨w, hw⟩ := hN'_surj ((r i).app stD x)
-      exact ⟨w.mapRange ((ρ i).app stL) ((ρ i).app stL).map_zero,
-        (h_nat (ρ i) w).trans (congrArg _ hw)⟩
-    obtain ⟨a, ha⟩ := h_mem
-    exact ⟨a, ha.trans (h_sum stD x)⟩
-  -- `N` is flat and the coefficients are killed by `ℓ`, so pull-back `π` from `N / ℓ` is onto.
-  let π : TotalH (abCoker (ℓ • 𝟙 N)) L →+ TotalH N L := pullbackAlong (abCoker.π (ℓ • 𝟙 N))
-  have hπ : Surjective π := stL.theory.pullbackAlong_abCoker_pi_surjective
-  have hπ_sum (x : TotalH (abCoker (ℓ • 𝟙 N)) L) : ∑ i, (ρ i).app stL ((r i).app stL x) = π x :=
-    h_sum stL x
-  have h_inj : Injective (b N) := by
-    -- An element of the kernel is the pull-back along `π` of a family `w` of classes on `N / ℓ`.
-    refine (injective_iff_map_eq_zero _).2
-      ((mapRange_surjective _ π.map_zero hπ).forall.mpr fun w hw ↦ Finsupp.ext fun m ↦ ?_)
-    have hw' :
-        comp (homClass ((restrictAlong g).map (abCoker.π (ℓ • 𝟙 N)))) (b (abCoker (ℓ • 𝟙 N)) w) =
-          0 :=
-      (lerayHirsch_mapRange_comp D.comparison map_homClass w).symm.trans hw
-    -- `δ` is the connecting map of `0 → N → N → N / ℓ → 0`; its image is the kernel of `π`.
-    -- `h_ses` is stated in terms of `h_comp_zero`, so that fact stays in context
-    obtain ⟨h_comp_zero, h_ses⟩ := shortExact_nsmul_abCoker (ℓ := ℓ) (N := N)
-    let δ : TotalH N L →+ TotalH (abCoker (ℓ • 𝟙 N)) L := comp h_ses.extClass.toTotalH
-    obtain ⟨-, -, h_exact⟩ := exact_triangle h_ses L
-    -- `b w` pulls back to zero, so it is a coboundary, of some `b N u` since `b N` is onto.
-    obtain ⟨-, -, h_exact_g⟩ := exact_triangle (h_ses.map_of_exact (restrictAlong g)) D.functor
-    obtain ⟨v, hv⟩ := (h_exact_g _).mp hw'
-    obtain ⟨u, hu⟩ := h_surj v
-    have h_cob :
-        b (abCoker (ℓ • 𝟙 N)) (u.mapRange δ δ.map_zero) = b (abCoker (ℓ • 𝟙 N)) w :=
-      calc b (abCoker (ℓ • 𝟙 N)) (u.mapRange δ δ.map_zero)
-          _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH (b N u) :=
-            lerayHirsch_mapRange_comp D.comparison (map_extClass h_ses) u
-          _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH v := by rw [hu]
-          _ = b (abCoker (ℓ • 𝟙 N)) w := hv
-    -- `b N'` is injective and commutes with `r i`, so `r i` does not distinguish `w` from `δ u`.
-    have h_r (i : ι) : (r i).app stL (δ (u m)) = (r i).app stL (w m) := by
-      have h_image :
-          b N' ((u.mapRange δ δ.map_zero).mapRange ((r i).app stL) ((r i).app stL).map_zero) =
-            b N' (w.mapRange ((r i).app stL) ((r i).app stL).map_zero) := by
-        rw [h_nat, h_nat, h_cob]
-      -- Evaluate the equality of finitely supported functions at `m`.
-      exact DFunLike.congr_fun (hN'_inj h_image) m
-    rw [Finsupp.mapRange_apply, Finsupp.zero_apply, ← hπ_sum (w m),
-      ← h_exact.apply_apply_eq_zero (u m), ← hπ_sum (δ (u m))]
-    simp only [h_r]
-    rfl
+  have h_surj : Surjective (lerayHirsch D.comparison N) :=
+    D.lerayHirsch_surjective_of_retract r ρ (h_sum D.targetStage) hN'_surj
+  have h_inj : Injective (lerayHirsch D.comparison N) :=
+    D.lerayHirsch_injective_of_retract r ρ (h_sum D.constStage) hN'_inj h_surj
   -- Finite: the cohomology of `N` is the image of a finite product of copies of that of `N'`.
-  have h_onto : Surjective fun v : ι → TotalH N' L ↦ ∑ i, (ρ i).app stL (v i) := by
+  have h_onto : Surjective fun v : ι → TotalH N' (locConstAlong (𝟭 (TestOver A))) ↦
+      ∑ i, (ρ i).app D.constStage (v i) := by
     intro y
-    obtain ⟨x, rfl⟩ := hπ y
-    exact ⟨fun i ↦ (r i).app stL x, hπ_sum x⟩
+    obtain ⟨x, rfl⟩ := D.constStage.theory.pullbackAlong_abCoker_pi_surjective y
+    exact ⟨fun i ↦ (r i).app D.constStage x, h_sum D.constStage x⟩
   exact ⟨⟨h_inj, h_surj⟩, .of_surjective _ h_onto⟩
 
 /-! ### Pairs in a power of the projective line -/

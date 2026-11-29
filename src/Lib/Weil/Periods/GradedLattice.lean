@@ -124,6 +124,82 @@ lemma Space.frame_mul_conjTranspose (x : Gf E ι) :
       ← mul_assoc g.valᴴ, ← conjTranspose_mul]
   exact left_inv_eq_left_inv h_left hJ'_J
 
+/-- Let `w : ι → ℤ` be weights, and let `G` and `G'` be matrices over `𝔸f E` with entries in `Ô E`
+such that `Gᴴ = G` and `G' * G = 1`. If `G i j = 0` when `w i + w j > 0` and `G' i j = 0` when
+`w i + w j < 0`, then `degreeZeroPart (-w) w G` is unimodular over `Ô E`. -/
+private lemma isUnimodular_degreeZeroPart {w : ι → ℤ} {G G' : Matrix ι ι (𝔸f E)}
+    (hG_herm : Gᴴ = G) (hG_int : IsIntMatrix (Ô E) G) (hG'_int : IsIntMatrix (Ô E) G')
+    (h_inv : G' * G = 1) (hG_deg : HasDegreeGe (-w) w 0 G) (hG'_deg : HasDegreeGe w (-w) 0 G') :
+    IsUnimodular (Ô E) (degreeZeroPart (-w) w G) := by
+  have hG₀_herm : (degreeZeroPart (-w) w G)ᴴ = degreeZeroPart (-w) w G := by
+    rw [← degreeZeroPart_conjTranspose, neg_neg, hG_herm]
+  have hG₀_inv : degreeZeroPart w (-w) G' * degreeZeroPart (-w) w G = 1 := by
+    rw [← degreeZeroPart_mul hG'_deg hG_deg, h_inv, degreeZeroPart_one]
+  exact ⟨hG₀_herm, isPrimitiveMatrix_iff.1
+    ⟨hG_int.degreeZeroPart, _, hG'_int.degreeZeroPart, hG₀_inv⟩⟩
+
+/-- Let `E` be a CM field with a primitive root of unity of order `5040`, let `P` be a predicate
+on `ι`, let `k` lie in `intGL ι (Ô E)`, and let `G₀` be a unimodular hermitian matrix over `Ô E`.
+If `G₀` equals `k.valᴴ * k.val` on all pairs `(i, j)` with `P i` and `P j`, then there is an
+`n ∈ intGL ι (Ô E)` such that `n.valᴴ * (k.valᴴ * k.val) * n.val = G₀` and
+`n.val i j = (1 : Matrix ι ι (𝔸f E)) i j` for every `i` and every `j` with `P j`. -/
+private lemma exists_intGL_gram_eq_of_isUnimodular [HasPrimitiveRoot5040 E]
+    {P : ι → Prop} {k : GL ι (𝔸f E)} {G₀ : Matrix ι ι (𝔸f E)}
+    (hk : k ∈ intGL ι (Ô E)) (hG₀_unim : IsUnimodular (Ô E) G₀)
+    (h_agree : ∀ {i j : ι}, P i → P j → G₀ i j = (k.valᴴ * k.val) i j) :
+    ∃ n ∈ intGL ι (Ô E),
+      n.valᴴ * (k.valᴴ * k.val) * n.val = G₀ ∧
+      ∀ (i : ι) {j : ι}, P j → n.val i j = (1 : Matrix ι ι (𝔸f E)) i j := by
+  -- Since `G₀` is unimodular, it has an orthonormal basis `m`. The forms `k.valᴴ * k.val` and `G₀`
+  -- agree on the basis vectors satisfying `P`, so Witt's theorem gives an `n` that fixes them.
+  classical
+  obtain ⟨m, hm, hm_gram⟩ := exists_orthonormal_Ô hG₀_unim
+  have hk_gram : k⁻¹.valᴴ * (k.valᴴ * k.val) * k⁻¹.val = 1 := gram_inv_of_gram_eq (by rw [mul_one])
+  have hG₀ : m⁻¹.valᴴ * 1 * m⁻¹.val = G₀ := gram_inv_of_gram_eq hm_gram
+  let p : {i : ι // P i} → ι := Subtype.val
+  obtain ⟨κ, hκ, hκ_col⟩ : ∃ κ ∈ stdLevel E ι,
+      κ.val.val * m⁻¹.val.submatrix id p = k.val.submatrix id p := by
+    have h_cols (i j : {i : ι // P i}) :
+        (m⁻¹.valᴴ * m⁻¹.val) (p i) (p j) = (k.valᴴ * k.val) (p i) (p j) := by
+      rw [← h_agree i.property j.property, ← hG₀, mul_one]
+    refine witt_Ô ?_ ?_ (ext h_cols)
+    · exact (isPrimitiveMatrix_iff.2 ⟨m⁻¹, inv_mem hm, rfl⟩).submatrix_cols Subtype.val_injective
+    · exact (isPrimitiveMatrix_iff.2 ⟨k, hk, rfl⟩).submatrix_cols Subtype.val_injective
+  let n : GL ι (𝔸f E) := k⁻¹ * (κ.val * m⁻¹)
+  have hκ_gram : κ.val.valᴴ * 1 * κ.val.val = 1 := mem_unitaryGroupOf_iff.1 κ.property
+  have hn_gram : n.valᴴ * (k.valᴴ * k.val) * n.val = G₀ :=
+    gram_mul_of_gram_eq hk_gram (gram_mul_of_gram_eq hκ_gram hG₀)
+  have hn_col (i : ι) {j : ι} (hj : P j) : n.val i j = (1 : Matrix ι ι (𝔸f E)) i j :=
+    calc n.val i j = (k⁻¹.val * (κ.val.val * m⁻¹.val.submatrix id p)) i ⟨j, hj⟩ := rfl
+      _ = (k⁻¹.val * k.val.submatrix id p) i ⟨j, hj⟩ := by rw [hκ_col]
+      _ = (k⁻¹.val * k.val) i j := rfl
+      _ = (1 : Matrix ι ι (𝔸f E)) i j := by rw [k.inv_mul]
+  exact ⟨n, mul_mem (inv_mem hk) (mul_mem hκ (inv_mem hm)), hn_gram, hn_col⟩
+
+/-- Let `w : ι → ℤ` be weights, and let `G`, `G'`, `G₀`, and `n` be matrices over `𝔸f E` such that
+`G' * G = 1`, `G' i j = 0` when `w i + w j < 0`, and `G₀ i j = G i j` when `0 ≤ w i + w j`. If
+`nᴴ * G * n = G₀` and `n i j = (1 : Matrix ι ι (𝔸f E)) i j` when `0 ≤ w j`, then `n - 1` raises
+weights `w` by at least `1`, that is, `HasDegreeGe w w 1 (n - 1)`. -/
+private lemma hasDegreeGe_sub_one_of_gram_eq {w : ι → ℤ} {G G' G₀ n : Matrix ι ι (𝔸f E)}
+    (h_inv : G' * G = 1) (hG'_deg : HasDegreeGe w (-w) 0 G')
+    (h_agree : ∀ {i j : ι}, 0 ≤ w i + w j → G₀ i j = G i j) (hn_gram : nᴴ * G * n = G₀)
+    (hn_col : ∀ (i : ι) {j : ι}, 0 ≤ w j → n i j = (1 : Matrix ι ι (𝔸f E)) i j) :
+    HasDegreeGe w w 1 (n - 1) := by
+  intro i j h_lt
+  obtain hj | hj := le_or_gt 0 (w j)
+  · simp [hn_col i hj]
+  -- The rows of `G * n` of weight at least `0` are those of `G₀`.
+  have h_row {a : ι} (ha : 0 ≤ w a) : (G * n) a j = G₀ a j :=
+    calc (G * n) a j = (nᴴ * (G * n)) a j := by
+          simp [Matrix.mul_apply (M := nᴴ), hn_col _ ha, Matrix.one_apply, apply_ite star]
+      _ = G₀ a j := by rw [← mul_assoc, hn_gram]
+  rw [show n - 1 = G' * (G * n - G) by rw [mul_sub, ← mul_assoc, h_inv, one_mul],
+    Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun a _ ↦ ?_
+  obtain ha | ha := lt_or_ge (w i) (-w a)
+  · rw [hG'_deg i a (by simpa using ha), zero_mul]
+  · simp [h_row (show 0 ≤ w a by lia), h_agree (show 0 ≤ w a + w j by lia)]
+
 /-- Let `E` be a CM field with a primitive root of unity of order 5040, and let `k` lie in
 `GL(Ô)` (invertible over the integral finite adeles), with Gram matrix `G = kᴴ * k`. Suppose that
 `G i j = 0` for `w i + w j > 0` and `G⁻¹ i j = 0` for `w i + w j < 0`. Then a change of basis `n` in
@@ -135,56 +211,23 @@ lemma exists_gram_eq_degreeZeroPart [HasPrimitiveRoot5040 E] {w : ι → ℤ} {k
     ∃ n ∈ intGL ι (Ô E),
       HasDegreeGe w w 1 (n.val - 1) ∧
       n.valᴴ * (k.valᴴ * k.val) * n.val = degreeZeroPart (-w) w (k.valᴴ * k.val) := by
-  -- The part `G₀` is unimodular, so it has an orthonormal basis `m`. The forms `G` and `G₀` agree
-  -- on the basis vectors of weight at least `0`, so Witt's theorem gives an `n` that fixes them.
+  -- The part `G₀` is unimodular (`isUnimodular_degreeZeroPart`), and `G` and `G₀` agree on the
+  -- basis vectors of weight at least `0`, so `exists_intGL_gram_eq_of_isUnimodular` gives an `n`
+  -- that fixes them; `hasDegreeGe_sub_one_of_gram_eq` then shows that `n - 1` raises weights.
   set G : Matrix ι ι (𝔸f E) := k.valᴴ * k.val
   set G' : Matrix ι ι (𝔸f E) := k⁻¹.val * k⁻¹.valᴴ
   set G₀ : Matrix ι ι (𝔸f E) := degreeZeroPart (-w) w G
-  have hk_gram : k⁻¹.valᴴ * G * k⁻¹.val = 1 := gram_inv_of_gram_eq (by rw [mul_one])
-  have h_inv : G' * G = 1 := by rw [mul_assoc, mul_eq_one_comm, hk_gram]
+  have h_inv : G' * G = 1 := by
+    rw [mul_assoc, ← mul_assoc k⁻¹.valᴴ, ← conjTranspose_mul]
+    simp
   have h_agree {i j : ι} (h_le : 0 ≤ w i + w j) : G₀ i j = G i j := by
     grind [degreeZeroPart_apply, hG_deg i j, Pi.neg_apply]
-  have hG₀_herm : G₀ᴴ = G₀ := by
-    rw [← degreeZeroPart_conjTranspose, neg_neg, conjTranspose_mul, conjTranspose_conjTranspose]
-  have hG₀_inv : degreeZeroPart w (-w) G' * G₀ = 1 := by
-    rw [← degreeZeroPart_mul hG'_deg hG_deg, h_inv, degreeZeroPart_one]
-  have hG₀_prim : IsPrimitiveMatrix (Ô E) G₀ :=
-    ⟨(hk.isIntMatrix.conjTranspose.mul hk.isIntMatrix).degreeZeroPart, _,
-      (hk.isIntMatrix_inv.mul hk.isIntMatrix_inv.conjTranspose).degreeZeroPart, hG₀_inv⟩
-  obtain ⟨m, hm, hm_gram⟩ := exists_orthonormal_Ô ⟨hG₀_herm, isPrimitiveMatrix_iff.1 hG₀_prim⟩
-  have hG₀ : m⁻¹.valᴴ * 1 * m⁻¹.val = G₀ := gram_inv_of_gram_eq hm_gram
-  let p : {i : ι // 0 ≤ w i} → ι := Subtype.val
-  obtain ⟨κ, hκ, hκ_col⟩ : ∃ κ ∈ stdLevel E ι,
-      κ.val.val * m⁻¹.val.submatrix id p = k.val.submatrix id p := by
-    have h_cols (i j : {i : ι // 0 ≤ w i}) :
-        (m⁻¹.valᴴ * m⁻¹.val) (p i) (p j) = G (p i) (p j) := by
-      rw [← h_agree (add_nonneg i.property j.property), ← hG₀, mul_one]
-    refine witt_Ô ?_ ?_ (ext h_cols)
-    · exact (isPrimitiveMatrix_iff.2 ⟨m⁻¹, inv_mem hm, rfl⟩).submatrix_cols Subtype.val_injective
-    · exact (isPrimitiveMatrix_iff.2 ⟨k, hk, rfl⟩).submatrix_cols Subtype.val_injective
-  let n : GL ι (𝔸f E) := k⁻¹ * (κ.val * m⁻¹)
-  have hκ_gram : κ.val.valᴴ * 1 * κ.val.val = 1 := mem_unitaryGroupOf_iff.1 κ.property
-  have hn_gram : n.valᴴ * G * n.val = G₀ :=
-    gram_mul_of_gram_eq hk_gram (gram_mul_of_gram_eq hκ_gram hG₀)
-  have hn_col (i : ι) {j : ι} (hj : 0 ≤ w j) : n.val i j = (1 : Matrix ι ι (𝔸f E)) i j :=
-    calc n.val i j = (k⁻¹.val * (κ.val.val * m⁻¹.val.submatrix id p)) i ⟨j, hj⟩ := rfl
-      _ = (k⁻¹.val * k.val.submatrix id p) i ⟨j, hj⟩ := by rw [hκ_col]
-      _ = (k⁻¹.val * k.val) i j := rfl
-      _ = (1 : Matrix ι ι (𝔸f E)) i j := by rw [k.inv_mul]
-  refine ⟨n, mul_mem (inv_mem hk) (mul_mem hκ (inv_mem hm)), fun i j h_lt ↦ ?_, hn_gram⟩
-  obtain hj | hj := le_or_gt 0 (w j)
-  · simp [hn_col i hj]
-  -- The rows of `G * n` of weight at least `0` are those of `G₀`.
-  have h_row {a : ι} (ha : 0 ≤ w a) : (G * n.val) a j = G₀ a j :=
-    calc (G * n.val) a j = (n.valᴴ * (G * n.val)) a j := by
-          simp [Matrix.mul_apply (M := n.valᴴ), hn_col _ ha, Matrix.one_apply, apply_ite star]
-      _ = G₀ a j := by rw [← mul_assoc, hn_gram]
-  rw [show n.val - 1 = G' * (G * n.val - G) by rw [mul_sub, ← mul_assoc, h_inv, one_mul],
-    Matrix.mul_apply]
-  refine Finset.sum_eq_zero fun a _ ↦ ?_
-  obtain ha | ha := lt_or_ge (w i) (-w a)
-  · rw [hG'_deg i a (by simpa using ha), zero_mul]
-  · simp [h_row (show 0 ≤ w a by lia), h_agree (show 0 ≤ w a + w j by lia)]
+  have hG₀_unim : IsUnimodular (Ô E) G₀ :=
+    isUnimodular_degreeZeroPart (by simp [G]) (hk.isIntMatrix.conjTranspose.mul hk.isIntMatrix)
+      (hk.isIntMatrix_inv.mul hk.isIntMatrix_inv.conjTranspose) h_inv hG_deg hG'_deg
+  obtain ⟨n, hn_mem, hn_gram, hn_col⟩ := exists_intGL_gram_eq_of_isUnimodular
+    (P := (0 ≤ w ·)) hk hG₀_unim fun hi hj ↦ h_agree (add_nonneg hi hj)
+  exact ⟨n, hn_mem, hasDegreeGe_sub_one_of_gram_eq h_inv hG'_deg h_agree hn_gram hn_col, hn_gram⟩
 
 namespace Grading
 

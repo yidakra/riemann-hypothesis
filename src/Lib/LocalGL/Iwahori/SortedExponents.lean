@@ -318,6 +318,7 @@ private lemma IsExponent.apply_permGL_swap_compactMean_ne_zero {ξ : (Fin N → 
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
 
+omit [IsSmoothRep ρ.ρ] [CompactSpace 𝒪[F]] in
 /-- Let `x` be fixed by `New.proIwahori`, let `i ≠ j`, and suppose that swapping the values `σ i`
 and `σ j` acts on `x` by a scalar. Then `ρ (permGL (σ * swap i j)⁻¹) x` is fixed by every
 transvection `ρ (transvectionGL h c)` at a pair `(a, b)` which is ordered by `σ` or by

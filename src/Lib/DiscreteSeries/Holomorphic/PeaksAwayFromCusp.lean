@@ -303,6 +303,24 @@ lemma New.Rows.mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b)
   · simp
   · exact mul_nonneg hc.le (sub_nonneg.2 (log_le_log ha (by nlinarith)))
 
+/-- Let `u` have gap `1` for the signs `s` and size at most `B` with `2 ≤ B`, and let `L` sum to
+`0`, with its sum over the signs `1` equal to `log (y - η)` for `1 < y` and `0 < η ≤ 1 / 2`. If all
+`s k * L k` have the same sign, then `(∑ L k * u k) / 2 ≤ 2 B η - (log y) / 2`. -/
+private lemma New.Rows.sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n] [Nonempty n]
+    {s : n → ℤˣ} {u : n → ℤ} {L : n → ℝ} {B η y : ℝ} (hu : HasHolGap s u 1)
+    (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B) (sum_all : ∑ k : n, L k = 0)
+    (sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η))
+    (hy : 1 < y) (hη : 0 < η) (hη' : η ≤ 2⁻¹)
+    (h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0) :
+    (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
+  have log_le : Real.log y ≤ Real.log (y - η) + 2 * η := by
+    calc Real.log y ≤ Real.log ((y - η) * (2 * η + 1)) := log_le_log (by linarith) (by nlinarith)
+      _ = Real.log (y - η) + Real.log (2 * η + 1) := log_mul (by linarith) (by linarith)
+      _ ≤ _ := by linarith [log_le_sub_one_of_pos (show 0 < 2 * η + 1 by linarith)]
+  rcases h_sign with h_sign | h_sign
+  · nlinarith [sum_mul_le_of_sign_mul_nonneg hu sum_all h_sign, sum_pos]
+  · nlinarith [sum_mul_le_of_sign_mul_nonpos hB sum_all h_sign, sum_pos, log_pos hy]
+
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
 isotropic. If `y - η = 1 - re t |v|²` with `1 < y` and `0 < η ≤ 1 / 2`, then `1 - t v v^* J = h b`
@@ -352,27 +370,21 @@ lemma New.Rows.exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq
     rw [telescope _ (by simpa using h_first), ht]
     simp only [sq_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x, τ]
     ring_nf
-  have log_le : Real.log y ≤ Real.log (y - η) + 2 * η := by
-    calc Real.log y ≤ Real.log ((y - η) * (2 * η + 1)) := log_le_log (by linarith) (by nlinarith)
-      _ = Real.log (y - η) + Real.log (2 * η + 1) := log_mul (by linarith) (by linarith)
-      _ ≤ _ := by linarith [log_le_sub_one_of_pos (show 0 < 2 * η + 1 by linarith)]
   -- `L k` has the sign of `-τ * s k`
   have h_diff (k : n) : (s k : ℝ) * (p (o k + 1) - p (o k)) = -τ * ‖v k‖ ^ 2 := by
     simp only [p, ← sign_mul k, sum_filter_lt_add_one o_inj]
     ring
-  have h_log : (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
+  have h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0 := by
     obtain hτ | hτ := le_total τ 0
-    · have h_sign (k : n) : 0 ≤ (s k : ℝ) * L k :=
-        mul_log_sub_log_nonneg (p_pos _) (p_pos _) (by nlinarith [h_diff k])
-      nlinarith [sum_mul_le_of_sign_mul_nonneg hu sum_all h_sign, sum_pos]
-    · have h_sign (k : n) : (s k : ℝ) * L k ≤ 0 := by
+    · exact .inl fun k ↦ mul_log_sub_log_nonneg (p_pos _) (p_pos _) (by nlinarith [h_diff k])
+    · exact .inr fun k ↦ by
         linarith [mul_log_sub_log_nonneg (c := -(s k : ℝ)) (p_pos (o k)) (p_pos (o k + 1))
           (by nlinarith [h_diff k])]
-      nlinarith [sum_mul_le_of_sign_mul_nonpos hB sum_all h_sign, sum_pos, log_pos hy]
   calc ‖diagChar u b‖ = Real.exp ((∑ k : n, L k * u k) / 2) := by
         simp [diagChar, b_diag, Complex.norm_exp, ← rpow_intCast, ← exp_mul, div_mul_eq_mul_div,
           ← exp_sum, ← sum_div]
-    _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) := exp_le_exp.2 h_log
+    _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) :=
+      exp_le_exp.2 (sum_mul_le_of_sum_pos_eq_log hu hB hB₂ sum_all sum_pos hy hη hη' h_sign)
     _ = _ := by
       rw [exp_sub, sqrt_eq_rpow, rpow_def_of_pos (one_pos.trans hy), one_div, mul_assoc]
 

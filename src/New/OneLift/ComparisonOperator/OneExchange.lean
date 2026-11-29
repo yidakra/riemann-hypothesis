@@ -492,6 +492,102 @@ lemma fixesLeft_modKernelStdSpace {s : n → ℤˣ} {𝔪 : Modulus E} {α β : 
   simpa only [map_smul, smul_eq_mul, modKernelBilin_apply] using
     congrArg (modKernelBilin W (stdSpace E b) α β 𝔪 g (1, h) Ψ) (polyVector_injective h_fixed)
 
+section
+
+variable {R S r a c : Type} [CommRing R] [CommRing S] [Fintype r] [DecidableEq r]
+
+/-- The twisted left translate `x ↦ χ (det A) * Ψ (A⁻¹ * x)` of a function `Ψ` on `b × a` matrices
+over `R` by an invertible matrix `A` in `GL_b(R)`. -/
+private def twistedTranslate (χ : MulChar R ℂ) (A : GL b R) (Ψ : Matrix b a R → ℂ) :
+    Matrix b a R → ℂ :=
+  χ A.val.det • fun x ↦ Ψ (A⁻¹.val * x)
+
+/-- The matrix datum `x ↦ χ (det x″) * F (x″⁻¹ * x′)` for a block matrix `x = (x′ | x″)` with
+`x′ : Matrix b a R` and `x″ : Matrix b b R`. -/
+private def fullDatum (χ : MulChar R ℂ) (F : Matrix b a R → ℂ) (x : Matrix b (a ⊕ b) R) : ℂ :=
+  χ x.toCols₂.det * F (x.toCols₂⁻¹ * x.toCols₁)
+
+/-- The restricted matrix datum for a block matrix `x = (x′ | x″)`: with `σ` the columns `e` of
+`x″`, its value is `columnDatum χ φ w e σ * F x′` if `x″` has the columns of `1` outside the image
+of `e`, and `0` otherwise. -/
+private def rowStabilizerDatum [DecidableEq R] (χ : MulChar R ℂ) (φ : R →+* S) (w : Matrix c b S)
+    (e : r ↪ b) (F : Matrix b a R → ℂ) (x : Matrix b (a ⊕ b) R) : ℂ :=
+  columnDatum χ φ w e (x.toCols₂.submatrix id e) *
+    if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
+
+/-- The full datum `fullDatum χ F` is invariant under `twistedTranslate χ A` for every `A` in
+`GL_b(R)`. -/
+private lemma twistedTranslate_fullDatum (χ : MulChar R ℂ) (F : Matrix b a R → ℂ) (A : GL b R) :
+    twistedTranslate χ A (fullDatum χ F) = fullDatum χ F := by
+  -- The twist cancels the factor `χ (det A)⁻¹` that the translation adds to `χ (det x″)`.
+  ext x
+  rw [← x.fromCols_toCols]
+  generalize x.toCols₂ = y
+  rcases em (IsUnit y) with ⟨Y, rfl⟩ | hy
+  · simp [twistedTranslate, fullDatum, ← mul_assoc (χ _), ← map_mul, ← det_mul,
+      Matrix.mul_inv_rev, Matrix.mul_assoc]
+  · simp [twistedTranslate, fullDatum, χ.map_nonunit ((isUnit_iff_isUnit_det y).not.1 hy)]
+
+open scoped Classical in
+/-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
+`rowStabilizerDatum χ φ w e F` at `x = (x′ | x″)` equals `fullDatum χ F x` when `x″` is the matrix
+of an element `Z` in `GL_b(R)` with `A⁻¹ * Z ∈ H`, and `0` otherwise. -/
+private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] (χ : MulChar R ℂ) {φ : R →+* S}
+    {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → ℂ}
+    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
+    (A : GL b R) (x : Matrix b (a ⊕ b) R) :
+    twistedTranslate χ A (rowStabilizerDatum χ φ w e F) x =
+      if ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ then
+        fullDatum χ F x
+      else 0 := by
+  have Φ₀_eq (z : Matrix b (a ⊕ b) R) :
+      rowStabilizerDatum χ φ w e F z =
+        if ∃ Z ∈ rowStabilizer φ w e, Z.val = z.toCols₂ then fullDatum χ F z else 0 := by
+    simp only [rowStabilizerDatum, fullDatum]
+    convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF z.toCols₁ z.toCols₂
+  have shift : (∃ Z ∈ rowStabilizer φ w e, Z.val = A⁻¹.val * x.toCols₂) ↔
+      ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ :=
+    (Equiv.mulLeft A).exists_congr fun Z ↦ by simp [← Units.eq_inv_mul_iff_mul_eq]
+  rw [← twistedTranslate_fullDatum χ F A, ← x.fromCols_toCols]
+  simp only [twistedTranslate, Pi.smul_apply, Φ₀_eq, smul_ite, smul_zero, mul_fromCols,
+    toCols₂_fromCols, shift]
+
+/-- If `F` is left invariant under `rowStabilizer φ w e`, then `rowStabilizerDatum χ φ w e F` is
+invariant under `twistedTranslate χ A` for every `A` in `rowStabilizer φ w e`. -/
+private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R] (χ : MulChar R ℂ)
+    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → ℂ}
+    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
+    {A : GL b R} (hA : A ∈ rowStabilizer φ w e) :
+    twistedTranslate χ A (rowStabilizerDatum χ φ w e F) = rowStabilizerDatum χ φ w e F := by
+  classical
+  ext x
+  have h1 := twistedTranslate_rowStabilizerDatum χ hF 1 x
+  simp [twistedTranslate, Matrix.one_mul] at h1
+  rw [twistedTranslate_rowStabilizerDatum χ hF A x, h1]
+  simp [(rowStabilizer φ w e).mul_mem_cancel_left (inv_mem hA)]
+
+/-- If `H = rowStabilizer φ w e` has finite index in `GL_b(R)` and `F` is left invariant under
+`H`, then `fullDatum χ F` equals the sum of
+`twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F)` over all cosets `q` in
+`GL_b(R) ⧸ H`. -/
+private lemma fullDatum_eq_sum_twistedTranslate [DecidableEq R] (χ : MulChar R ℂ)
+    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} [Fintype (GL b R ⧸ rowStabilizer φ w e)]
+    {F : Matrix b a R → ℂ}
+    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y) :
+    fullDatum χ F =
+      ∑ q : GL b R ⧸ rowStabilizer φ w e,
+        twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F) := by
+  -- An invertible `x″` lies in exactly one coset; at any other `x″`, all terms vanish.
+  classical
+  ext x
+  rcases em (IsUnit x.toCols₂) with ⟨y, hy⟩ | hx
+  · simp [twistedTranslate_rowStabilizerDatum χ hF, ← hy, -coe_units_inv, Units.val_inj,
+      ← QuotientGroup.eq]
+  · simp [twistedTranslate_rowStabilizerDatum χ hF, fullDatum,
+      χ.map_nonunit ((isUnit_iff_isUnit_det _).not.1 hx)]
+
+end
+
 /-- Let the automorphic character `α` be tame for the ideal `𝔪` (`IsTameFor`): `𝔪 ≠ (1)`, `α` has
 exponents `γ` at the infinite places, and its residue characters are nontrivial exactly at the
 primes dividing `𝔪`, with product `χ` on `𝒪 / 𝔪`. Let `β` be the second twisting character, and let
@@ -523,48 +619,22 @@ lemma stdClassSum_rowStabilizer_eq {𝔪 : Modulus E} {r c S : Type} [Fintype r]
   -- translates of `Φ₀` by coset representatives of `H` add up to `Φ`, and their kernels are
   -- right translates of the kernel of `Φ₀`.
   let H : Subgroup (GL b 𝔪.ResidueRing) := rowStabilizer φ w e
-  let Φ (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) : ℂ := χ x.toCols₂.det * F (x.toCols₂⁻¹ * x.toCols₁)
-  let Φ₀ (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) : ℂ :=
-    columnDatum χ φ w e (x.toCols₂.submatrix id e) *
-    if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
+  let Φ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ := fullDatum χ F
+  let Φ₀ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ := rowStabilizerDatum χ φ w e F
   let θ (Ψ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ) : Gf E b → ℂ := modKernelStdSpace W α β 𝔪 Ψ P g
-  let tr (A : GL b 𝔪.ResidueRing) (Ψ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ) :
-      Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ := χ A.val.det • fun x ↦ Ψ (A⁻¹.val * x)
   -- Right translation of the kernel by `k` is the twisted translation of the datum.
   have θ_tr (Ψ : Matrix b (n ⊕ b) 𝔪.ResidueRing → ℂ) (k : stdLevel E b) (h : Gf E b) :
-      θ Ψ (h * k.val) = θ (tr (𝔪.reductionGL k) Ψ) h := by
-    simp only [θ, tr, ↓modKernel_mul_stdLevel_right, hα.apply_det]
-  -- The twist cancels the factor χ(det A)⁻¹ that the translation adds to χ(det x″).
-  have tr_Φ (A : GL b 𝔪.ResidueRing) : tr A Φ = Φ := by
-    ext x
-    rw [← x.fromCols_toCols]
-    generalize x.toCols₂ = y
-    rcases em (IsUnit y) with ⟨Y, rfl⟩ | hy
-    · simp [tr, Φ, ← mul_assoc (χ _), ← map_mul, ← det_mul, Matrix.mul_inv_rev, Matrix.mul_assoc]
-    · simp [tr, Φ, χ.map_nonunit ((isUnit_iff_isUnit_det y).not.1 hy)]
-  have Φ₀_eq (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) :
-      Φ₀ x = if ∃ Z ∈ H, Z.val = x.toCols₂ then Φ x else 0 := by
-    convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF x.toCols₁ x.toCols₂
-  have tr_Φ₀ (A : GL b 𝔪.ResidueRing) (x : Matrix b (n ⊕ b) 𝔪.ResidueRing) :
-      tr A Φ₀ x = if ∃ Z : GL b 𝔪.ResidueRing, A⁻¹ * Z ∈ H ∧ Z.val = x.toCols₂ then Φ x else 0 := by
-    have shift : (∃ Z ∈ H, Z.val = A⁻¹.val * x.toCols₂) ↔ ∃ Z, A⁻¹ * Z ∈ H ∧ Z.val = x.toCols₂ :=
-      (Equiv.mulLeft A).exists_congr fun Z ↦ by simp [← Units.eq_inv_mul_iff_mul_eq]
-    rw [← tr_Φ A, ← x.fromCols_toCols]
-    simp only [tr, Pi.smul_apply, Φ₀_eq, smul_ite, smul_zero, mul_fromCols, toCols₂_fromCols, shift]
-  -- An invertible x″ lies in exactly one coset; at any other x″ all terms vanish.
-  have Φ_eq : Φ = ∑ q : GL b 𝔪.ResidueRing ⧸ H, tr q.out Φ₀ := funext fun x ↦ by
-    rcases em (IsUnit x.toCols₂) with ⟨y, hy⟩ | hx
-    · simp [tr_Φ₀, ← hy, -coe_units_inv, Units.val_inj, ← QuotientGroup.eq]
-    · simp [tr_Φ₀, Φ, χ.map_nonunit ((isUnit_iff_isUnit_det _).not.1 hx)]
+      θ Ψ (h * k.val) = θ (twistedTranslate χ (𝔪.reductionGL k) Ψ) h := by
+    simp only [θ, twistedTranslate, ↓modKernel_mul_stdLevel_right, hα.apply_det]
   have right_inv : stdLevel E b ≤ rightStabilizer (θ Φ) :=
-    fun k hk h ↦ by simpa [tr_Φ] using θ_tr Φ ⟨k, hk⟩ h
+    fun k hk h ↦ by simpa [Φ, twistedTranslate_fullDatum] using θ_tr Φ ⟨k, hk⟩ h
   have right_inv₀ : 𝔪.levelOfSubgroup H ≤ rightStabilizer (θ Φ₀) := by
     rintro _ ⟨k, hk, rfl : k.val = _⟩ h
-    rw [θ_tr]
-    congr with x
-    simp only [tr_Φ₀, Φ₀_eq, H.mul_mem_cancel_left (inv_mem hk)]
-  have θ_sum (h : Gf E b) : θ Φ h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, θ Φ₀ (h * (liftMod q.out).1) := by
-    simp [θ_tr, Φ_eq, θ, ← modKernelBilin_apply]
+    simpa [Φ₀, twistedTranslate_rowStabilizerDatum_of_mem χ hF hk] using θ_tr Φ₀ k h
+  have θ_sum (h : Gf E b) :
+      θ Φ h = ∑ q : GL b 𝔪.ResidueRing ⧸ H, θ Φ₀ (h * (liftMod q.out).1) := by
+    simpa [θ_tr, Φ, Φ₀, θ, ← modKernelBilin_apply] using
+      congrArg (θ · h) (fullDatum_eq_sum_twistedTranslate χ hF)
   exact stdClassSum_tower H right_inv (fixesLeft_modKernelStdSpace hα hP Φ₀) right_inv₀ θ_sum
 
 end New.Rows

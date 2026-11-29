@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Charpoly.Trace
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
@@ -30,16 +31,6 @@ open Module LinearMap Polynomial InnerProductSpace
 noncomputable section
 
 namespace New
-
-/-- Endomorphisms of finite free modules with the same characteristic polynomial have the same
-determinant. -/
-lemma det_eq_of_charpoly_eq {R M N : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
-    [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
-    {f : M →ₗ[R] M} {g : N →ₗ[R] N} (h : f.charpoly = g.charpoly) : f.det = g.det := by
-  nontriviality R
-  rw [det_eq_sign_charpoly_coeff, det_eq_sign_charpoly_coeff, ← f.charpoly_natDegree,
-    ← g.charpoly_natDegree, h]
 
 section GenEigenspace
 
@@ -322,7 +313,7 @@ lemma finrank_range_eq_of_charpoly_eq (h : LineRelation d c A Tp Tm e)
     rw [← Tp.charpoly_natDegree, h_charpoly, Tp'.charpoly_natDegree]
   have h_pow : (1 + c) ^ finrank ℂ (range e) = (1 + c) ^ finrank ℂ (range e') :=
     mul_left_cancel₀ (pow_pos h.d_pos (finrank ℂ B')).ne'
-      (by rw [← h'.norm_det_sq, ← det_eq_of_charpoly_eq h_charpoly, h.norm_det_sq, h_dim])
+      (by rw [← h'.norm_det_sq, ← LinearMap.det_eq_of_charpoly_eq h_charpoly, h.norm_det_sq, h_dim])
   exact pow_right_injective₀ (add_pos one_pos h.c_pos) (lt_add_of_pos_right 1 h.c_pos).ne' h_pow
 
 /-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,

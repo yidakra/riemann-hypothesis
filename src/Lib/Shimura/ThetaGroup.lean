@@ -462,6 +462,45 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     simpa [← ha, hU] using h_intertwine s
   exact hT.pull_eq_of_coordSection hN' hN h_coord
 
+/-- Let `f : A ⟶ A'` be an additive homomorphism that sends a section `z` of `A` to `z'` of `A'`,
+and let `m : ℤ`. If global functions on `A` are constant on fibers over `R`, `T` lifts `f` from `L'`
+to `L`, `Ψ` lifts `y ↦ m • y + z` on `L`, and `Ψ'` lifts `y ↦ m • y + z'` on `L'`, then there exists
+`b : R` such that `T (Ψ' v) = b • Ψ (T v)` for all `v : L'.H0 R`. -/
+private lemma IsSectionLift.exists_comp_eq_smul_comp {κ : Type}
+    {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {L' : LineBundle A'.left κ}
+    {f : A ⟶ A'} [IsAdditive f] {z' : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A'} {m : ℤ}
+    {T : ↥(L'.H0 R) → ↥(L.H0 R)} {Ψ : ↥(L.H0 R) → ↥(L.H0 R)} {Ψ' : ↥(L'.H0 R) → ↥(L'.H0 R)}
+    (hT : IsSectionLift L L' f.left T) (h_const : HasConstFunctions A.hom) (hz : z ≫ f = z')
+    (hΨ : IsSectionLift L L ((m • 𝟙 A) ≫ translation z).left Ψ)
+    (hΨ' : IsSectionLift L' L' ((m • 𝟙 A') ≫ translation z').left Ψ') :
+    ∃ b : R, ∀ v, T (Ψ' v) = b • Ψ (T v) := by
+  -- `f` is additive and carries `z` to `z'`, so it intertwines `y ↦ m y + z` on `A` and
+  -- `y ↦ m y + z'` on `A'`.
+  have h_map : ((m • 𝟙 A) ≫ translation z).left ≫ f.left =
+      f.left ≫ ((m • 𝟙 A') ≫ translation z').left := by
+    simp [← comp_left, hz, AddGrpObj.zsmul_comp, comp_add, add_comp]
+  have h_lift : IsSectionLift L L' (f.left ≫ ((m • 𝟙 A') ≫ translation z').left) (Ψ ∘ T) := by
+    simpa only [h_map] using hΨ.comp hT
+  exact (hT.comp hΨ').exists_eq_smul h_const h_lift
+
+/-- Let `U : ℤˣ → H → Module.End R (N.H0 R)` satisfy the theta-law coordinate formula
+`U m s (coordSection hN t) = c s t • coordSection hN ((m : ℤ) • (s + t))` for a theta structure
+`h : IsThetaStructure Lg η hN c`. If the coordinate sections `coordSection hN` span `N.H0 R`, then
+`U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0` for all `s : H`. -/
+private lemma IsThetaStructure.mul_neg_one_zero_mul (h : IsThetaStructure Lg η hN c)
+    (h_span : span R (range (coordSection hN)) = ⊤) {U : ℤˣ → H → Module.End R (N.H0 R)}
+    (hU_coord : ∀ (m : ℤˣ) (s t : H),
+      U m s (coordSection hN t) = c s t • coordSection hN ((m : ℤ) • (s + t)))
+    (s : H) :
+    U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
+  -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
+  refine LinearMap.ext_on_range h_span ?_
+  -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
+  have h_coeff (t : H) :
+      c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
+    grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
+  simp [hU_coord, smul_smul, h_coeff]
+
 /-- Rigidity. Let `N` on `A` and `N'` on `A'` be theta structures over the ring `R` for the same
 finite group `H` of odd order and the same subgroup `Lg`. Assume that global functions on `A` are
 constant on the fibres over `R` (`h_const`) and that the coordinates of `N` span `H⁰(N)` (`h_span`).
@@ -476,41 +515,26 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
     (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) :
     N'.pull f.left = N := by
   -- Take a lift `T` of `f`. It intertwines the lifts `U' m s` and `U m s` up to scalars, which
-  -- cancel in the relation `h_rel` between `U 1 (s + s)`, `U 1 s` and `U (-1) 0`. As `card H` is
-  -- odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines` applies.
+  -- cancel in the relation `mul_neg_one_zero_mul` between `U 1 (s + s)`, `U 1 s`, and `U (-1) 0`.
+  -- As `card H` is odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines`
+  -- applies.
   obtain ⟨T, hT⟩ := exists_isSectionLift f h_cls
   choose U hU U_coord using h.theta_law
   choose U' hU' U'_coord using h'.theta_law
   -- By `hη`, `T ∘ U' m s` and `U m s ∘ T` lift the same map `A ⟶ A'`, so they are proportional.
-  have h_scalar (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
-    -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `A` and
-    -- `y ↦ m y + η' s` on `A'`
-    have h_map : (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left =
-        f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left := by
-      simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
-    have h_lift : IsSectionLift N N' (f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left)
-        (U m s ∘ T) := by simpa only [h_map] using (hU m s).comp hT
-    exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
-  choose b hb using h_scalar
-  -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
-  have h_rel (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
-    refine LinearMap.ext_on_range h_span ?_
-    -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
-    have h_coeff (t : H) :
-        c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
-      grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
-    simp [U_coord, smul_smul, h_coeff]
+  choose b hb using fun m s ↦
+    hT.exists_comp_eq_smul_comp h_const (hη s) (hU m s) (hU' m s)
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
       T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
     have h_rel_T : (b 1 s * b (-1) 0) • U 1 s (U (-1) 0 (T v)) =
         (b 1 s * b (-1) 0) • U 1 (s + s) (U (-1) 0 (U 1 s (T v))) := by
-      rw [← mul_apply_eq_comp, ← h_rel s]
+      rw [← mul_apply_eq_comp, ← h.mul_neg_one_zero_mul h_span U_coord s]
       rfl
     simpa only [hb, map_smul, smul_smul, mul_comm] using h_rel_T
   have hU_one (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) := by
     simpa using U_coord 1 s t
-  -- as `card H` is odd, every element of `H` is `s + s` for some `s`
+  -- As `card H` is odd, every element of `H` is `s + s` for some `s`.
   have h_two : Function.Surjective fun s : H ↦ 2 • s :=
     h_odd.coprime_two_right.nsmul_right_bijective.surjective
   refine h.pull_eq_of_intertwines h_span h' hU_one hT (h_two.forall.mpr fun s ↦ ?_)

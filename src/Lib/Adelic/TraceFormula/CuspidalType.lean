@@ -181,15 +181,12 @@ lemma convIndicator_mapDomain_liftResidue [hw : IsConjApart w]
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val k.val =
       a.coeff (stdLevel.reduceFamily w k) := by
   classical
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    simp [mapDomain_add, ha, hb]
-  | single s c =>
-    have h_iff : (liftResidue s).val⁻¹ * k.val ∈ levelOf w ⊥ ↔ s = stdLevel.reduceFamily w k := by
-      rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, coe_mem_levelOf_bot, map_mul, map_inv,
-        reduceFamily_liftResidue, inv_mul_eq_one]
-    simp [convIndicator_single, Finsupp.single_apply, h_iff]
+  have h_coset (s : ∀ i : ι, GL n (ResField (w i))) :
+      (liftResidue s).val⁻¹ * k.val ∈ levelOf w ⊥ ↔ s = stdLevel.reduceFamily w k := by
+    rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, coe_mem_levelOf_bot, map_mul, map_inv,
+      reduceFamily_liftResidue, inv_mul_eq_one]
+  conv_lhs => rw [← sum_coeff_single a, mapDomain_sum]
+  simp +contextual [Finsupp.sum, convIndicator_single, h_coset]
 
 /-- For places `w i`, none conjugate to another or to itself, the test function `convIndicator` of
 an element of the group algebra of their finite groups, lifted by the section `liftResidue` of

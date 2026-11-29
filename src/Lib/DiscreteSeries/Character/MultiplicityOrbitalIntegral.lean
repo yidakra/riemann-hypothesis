@@ -923,6 +923,86 @@ lemma New.Orbital.exists_classFun_orbital_integral [Nonempty n]
     m_top, m_cone⟩
   simp [integral_mul_dsCoeff_apply_conj l hd hψ integrable, mul_left_comm]
 
+/-- A continuous class function `h` on `K = maxCompactU ε` is a finite `ℂ`-linear combination of
+the `K`-type characters `virtualChar ε s ν (i + l.lowerCount Eq)` for `K`-dominant weights `i`.
+This holds when `l` is injective, `s` and `ν` satisfy `IsStraightening l s ν`,
+`virtualChar ε s ν` satisfies `IsWeylFamily l`, and all `L²(K)` inner products of `h` against
+those characters are integers. -/
+private lemma New.Orbital.exists_eq_linearCombination_virtualChar (hl : l.Injective)
+    {s : (n → ℤ) → ℤ} {ν : (n → ℤ) → n → ℤ} (hs : IsStraightening l s ν)
+    {Y : (n → ℤ) → ℂ[n → ℤ]} (hXY : IsWeylFamily l (virtualChar ε s ν) Y)
+    {h : C(maxCompactU ε, ℂ)}
+    (h_class : ∀ (y : maxCompactU ε) (x : n → Circle),
+      h (y * diagTorusK x * y⁻¹) = h (diagTorusK x))
+    (h_int : ∀ i : {μ : n → ℤ // IsKDominant ε (-l) μ}, ∃ z : ℤ,
+      ⟪toLp (E := ℂ) 2 (haarK ε) ℂ (virtualChar ε s ν (i.val + l.lowerCount Eq)),
+        toLp (E := ℂ) 2 (haarK ε) ℂ h⟫_ℂ = z) :
+    ∃ a : {μ : n → ℤ // IsKDominant ε (-l) μ} →₀ ℂ,
+      h = Finsupp.linearCombination ℂ
+        (fun i ↦ virtualChar ε s ν (i.val + l.lowerCount Eq)) a := by
+  -- `e i` is the character of the `K`-type `i`, and `L` maps continuous functions on `K` to
+  -- `L²(K)`.
+  let e (i : {μ : n → ℤ // IsKDominant ε (-l) μ}) : C(maxCompactU ε, ℂ) :=
+    virtualChar ε s ν (i.val + l.lowerCount Eq)
+  let L : C(maxCompactU ε, ℂ) →L[ℂ] Lp ℂ 2 (haarK ε) := toLp 2 (haarK ε) ℂ
+  -- The inner products of `h` against the `e i` are integers, so only finitely many are not zero.
+  have orthonormal : Orthonormal ℂ (L ∘ e) := hs.orthonormal_virtualChar hl
+  have finite : (Function.support fun i ↦ ⟪L (e i), L h⟫_ℂ).Finite :=
+    finite_support_inner_of_int orthonormal h_int
+  -- By completeness, `h = ∑ a_i e_i`.
+  let a : {μ : n → ℤ // IsKDominant ε (-l) μ} →₀ ℂ :=
+    Finsupp.ofSupportFinite (fun i ↦ ⟪L (e i), L h⟫_ℂ) finite
+  exact ⟨a, hXY.eq_linearCombination hl orthonormal (hs.virtualChar_mem_span hl) h_class
+    fun _ ↦ rfl⟩
+
+/-- The finite `ℂ`-linear combination `∑ a_i alternant ε (i + δ)` (with `δ = l.lowerCount Eq`)
+satisfies `IsOrbitalLaurent l D` (Weyl antisymmetry, the torus evaluation identity, and
+`IsConeSeriesMultiple`) under the following conditions on `K = maxCompactU ε`. The parameter `l`
+is injective with `K`-dominant `l.lowestKType`, `s` and `ν` satisfy `IsStraightening l s ν`, and
+`virtualChar ε s ν` satisfies `IsWeylFamily l`. The function `h` is the matching combination
+`∑ a_i virtualChar ε s ν (i + δ)` and equals `D` times the normalized orbital integral on the
+diagonal torus `diagTorusK`. Its `L²(K)` inner product against `virtualChar ε s ν γ` equals
+`∑ β, D.coeff β * (s (-β + γ) * m (-β + γ))` for multiplicities `m : (n → ℤ) → ℕ` such that
+`m γ = 1` when `ν γ = l.lowestKType` and `ν γ - l.lowestKType ∈ l.rootCone` when `m γ ≠ 0`. -/
+private lemma New.Orbital.isOrbitalLaurent_linearCombination_alternant (hl : l.Injective)
+    (hΛ : IsKDominant ε (-l) l.lowestKType) {s : (n → ℤ) → ℤ} {ν : (n → ℤ) → n → ℤ}
+    (hs : IsStraightening l s ν) {Y : (n → ℤ) → ℂ[n → ℤ]}
+    (hXY : IsWeylFamily l (virtualChar ε s ν) Y) {D : ℂ[n → ℤ]} {h : C(maxCompactU ε, ℂ)}
+    {m : (n → ℤ) → ℕ} {a : {μ : n → ℤ // IsKDominant ε (-l) μ} →₀ ℂ}
+    (h_eq : h = Finsupp.linearCombination ℂ
+      (fun i ↦ virtualChar ε s ν (i.val + l.lowerCount Eq)) a)
+    (h_apply : ∀ x : n → Circle, h (diagTorusK x) = torusEval x D *
+      (l.formalDegree * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :)))
+    (coeff_eq : ∀ γ : n → ℤ,
+      ⟪toLp (E := ℂ) 2 (haarK ε) ℂ (virtualChar ε s ν γ), toLp (E := ℂ) 2 (haarK ε) ℂ h⟫_ℂ =
+        D.coeff.sum fun (β : n → ℤ) (c : ℂ) ↦ c * (s (-β + γ) * m (-β + γ)))
+    (m_top : ∀ γ : n → ℤ, ν γ = l.lowestKType → m γ = 1)
+    (m_cone : ∀ γ : n → ℤ, m γ ≠ 0 → ν γ - l.lowestKType ∈ l.rootCone) :
+    IsOrbitalLaurent l D
+      (Finsupp.linearCombination ℂ (fun i ↦ alternant ε (i.val + l.lowerCount Eq)) a) := by
+  let t (γ : n → ℤ) : ℂ := s γ * m γ
+  refine ⟨?_, fun x ↦ ?_, t, ?_, ?_, fun γ hγ ↦ ⟨ν γ + l.lowerCount Eq, ?_⟩⟩
+  · -- Alternants are antisymmetric.
+    simp +contextual [Finsupp.linearCombination_apply, IsWeylAntisymm, isWeylAntisymm_alternant _,
+      mul_left_comm (a _), Finsupp.sum, mul_sum]
+  · -- Weyl's formula applies to each character.
+    calc
+      _ = torusEval x (l.rootProd Eq) * h (diagTorusK x) := by
+        simpa [h_eq] using hXY.torusEval_linearCombination_alternant _ a 1 x
+      _ = _ := by rw [h_apply, map_mul, mul_assoc]
+  · -- The coefficient of `x ^ γ` is the `L²(K)` inner product of `virtualChar ε s ν γ` with `h`.
+    -- Rewrite the sum with `coeff_eq` before `simp` unfolds `Finsupp.sum`.
+    intro γ
+    dsimp only [t]
+    rw [← coeff_eq]
+    simp [h_eq, Finsupp.linearCombination_apply, hs.inner_virtualChar hl, Finsupp.sum, inner_sum,
+      inner_smul_right]
+  · -- The lowest `K`-type has multiplicity one.
+    simp [t, hs.apply_add_lowerCount hl hΛ, m_top]
+  · -- The `K`-types that occur lie in the shifted cone.
+    have s_m_ne : s γ ≠ 0 ∧ m γ ≠ 0 := by simpa [t] using hγ
+    simp [hs.coeff_alternant hl (hs.isKDominant γ), m_cone, s_m_ne]
+
 /-- The normalised orbital integral Θ(x) = deg ∫ ψ(g⁻¹ x g) dg, for ψ = `l.dsCoeff` and `l` with a
 large gap, becomes a Laurent polynomial once its denominators are cleared; here `n` is nonempty, and
 `HasLargeGap` with constant 10 (card n)⁵ means a gap of at least 500 (card n)³ + 10 (card n)⁵. Let
@@ -941,57 +1021,24 @@ lemma New.Orbital.exists_laurent_orbital_integral [Nonempty n]
   -- of K are integers (Brauer's rule and `exists_kType_multiplicity`) and square-summable, so
   -- almost all vanish; by completeness `h` is a finite sum of characters, and Weyl's formula
   -- gives `P = Vc h`.
-  let δ : n → ℤ := l.lowerCount Eq
-  let D : ℂ[n → ℤ] := (-l).rootProd Ne ^ (4 * card n ^ 2 + 1)
-  change ∃ P, IsOrbitalLaurent l D P
   have hl : l.Injective := hg.injective
-  -- `X γ` is the virtual character of γ, `e i` is the character of the K-type i, and `L` maps
-  -- continuous functions on K to L²(K).
   choose s ν hν apply_eq using exists_sign_isKDominant hl
   have hs : IsStraightening l s ν := ⟨hν, apply_eq⟩
-  let X : (n → ℤ) → C(maxCompactU ε, ℂ) := virtualChar ε s ν
   obtain ⟨Y, hXY⟩ := hs.exists_isWeylFamily hl
-  let e (i : {μ : n → ℤ // IsKDominant ε (-l) μ}) : C(maxCompactU ε, ℂ) := X (i + δ)
-  let L : C(maxCompactU ε, ℂ) →L[ℂ] Lp ℂ 2 (haarK ε) := toLp 2 (haarK ε) ℂ
   obtain ⟨h, m, h_apply, coeff_eq, m_top, m_cone⟩ := exists_classFun_orbital_integral l hg hs hXY
-  let t (γ : n → ℤ) : ℂ := s γ * m γ
-  have coeff_h (γ : n → ℤ) : ⟪L (X γ), L h⟫_ℂ = D.coeff.sum fun β c ↦ c * t (-β + γ) := coeff_eq γ
+  set D : ℂ[n → ℤ] := (-l).rootProd Ne ^ (4 * card n ^ 2 + 1)
   have h_class (y : maxCompactU ε) (x : n → Circle) :
       h (y * diagTorusK x * y⁻¹) = h (diagTorusK x) := by
     simpa using (h_apply y x).trans (h_apply 1 x).symm
-  -- The coefficients of `h` against the `e i` are integers, as `D` has integer coefficients `Z`;
-  -- so only finitely many are not zero.
+  -- The coefficients of `h` against the `K`-type characters are integers, as `D` has integer
+  -- coefficients `Z`, so only finitely many are not zero and `h` is a finite sum of characters.
   obtain ⟨Z, hZ : mapRingHom (n → ℤ) (castRingHom ℂ) Z = D⟩ := exists_int_rootProd_pow (-l) Ne _
-  have orthonormal : Orthonormal ℂ (L ∘ e) := hs.orthonormal_virtualChar hl
-  have finite : (Function.support fun i ↦ ⟪L (e i), L h⟫_ℂ).Finite :=
-    finite_support_inner_of_int orthonormal fun i ↦
-      ⟨∑ β ∈ D.coeff.support, Z.coeff β * (s (-β + (i + δ)) * m (-β + (i + δ))),
-        by simp [e, coeff_h, ← hZ, t, Finsupp.sum]⟩
-  -- By completeness `h = ∑ a_i e_i`.
-  let a : {μ : n → ℤ // IsKDominant ε (-l) μ} →₀ ℂ :=
-    Finsupp.ofSupportFinite (fun i ↦ ⟪L (e i), L h⟫_ℂ) finite
-  have h_eq : h = Finsupp.linearCombination ℂ e a :=
-    hXY.eq_linearCombination hl orthonormal (hs.virtualChar_mem_span hl) h_class fun _ ↦ rfl
-  -- `P = ∑ a_i alternant ε (i + δ)`
-  refine ⟨Finsupp.linearCombination ℂ (fun i ↦ alternant ε (i.val + δ)) a, ?_, fun x ↦ ?_, t, ?_,
-    ?_, fun γ hγ ↦ ⟨ν γ + δ, ?_⟩⟩
-  · -- alternants are antisymmetric
-    simp +contextual [Finsupp.linearCombination_apply, IsWeylAntisymm, isWeylAntisymm_alternant _,
-      mul_left_comm (a _), Finsupp.sum, mul_sum]
-  · -- Weyl's formula for each character
-    calc
-      _ = torusEval x (l.rootProd Eq) * h (1 * diagTorusK x * 1⁻¹) := by
-        rw [h_eq]
-        exact hXY.torusEval_linearCombination_alternant _ a 1 x
-      _ = _ := by rw [h_apply, map_mul, mul_assoc]
-  · -- the coefficient of x^γ in `P` is ⟪L (X γ), L h⟫
-    -- `coeff_h` must rewrite the sum before simp unfolds it
-    simp [↓← coeff_h, h_eq, Finsupp.linearCombination_apply, e, X, L, hs.inner_virtualChar hl,
-      Finsupp.sum, inner_sum, inner_smul_right]
-  · -- the lowest K-type has multiplicity one
-    simp [t, hs.apply_add_lowerCount hl hg.isKDominant_lowestKType, m_top]
-  · -- the K-types that occur lie in the shifted cone
-    have s_m_ne : s γ ≠ 0 ∧ m γ ≠ 0 := by simpa [t] using hγ
-    simp [δ, hs.coeff_alternant hl (hν γ), m_cone, s_m_ne]
+  obtain ⟨a, h_eq⟩ := exists_eq_linearCombination_virtualChar l hl hs hXY h_class fun i ↦
+    ⟨∑ β ∈ D.coeff.support,
+        Z.coeff β * (s (-β + (i.val + l.lowerCount Eq)) * m (-β + (i.val + l.lowerCount Eq))),
+      by simp [coeff_eq, ← hZ, Finsupp.sum]⟩
+  -- The witness is `P = ∑ a_i alternant ε (i + l.lowerCount Eq)`.
+  exact ⟨_, isOrbitalLaurent_linearCombination_alternant l hl hg.isKDominant_lowestKType hs hXY
+    h_eq (fun x ↦ by simpa using h_apply 1 x) coeff_eq m_top m_cone⟩
 
 end OrbitalLaurent
