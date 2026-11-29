@@ -125,15 +125,14 @@ lemma exists_coset_section :
       (∀ g ∈ U.toSubgroup, s g = 1) ∧
       (∀ x : Γ ⧸ (U : Subgroup Γ), (s x)⁻¹ • x = ⟦1⟧) ∧
       ∀ (x : Γ ⧸ (U : Subgroup Γ)) (g : Γ), (s x)⁻¹ * g * s (g⁻¹ • x) ∈ U.toSubgroup := by
-  -- Correct the chosen representatives by the inverse of the representative of `U` to obtain a
-  -- transversal normalized at `U`; the other clauses follow from `inv_smul_of_mk_eq` and
-  -- `TauCeti.lWord_mem`.
-  let s (x : Γ ⧸ U.toSubgroup) : Γ := x.out * (mk 1 : Γ ⧸ U.toSubgroup).out⁻¹
-  have hq : (mk 1 : Γ ⧸ U.toSubgroup).out ∈ U.toSubgroup := by simp
-  have hs (x : Γ ⧸ U.toSubgroup) : (s x : Γ ⧸ U.toSubgroup) = x := by
-    rw [mk_mul_of_mem _ (inv_mem hq), out_eq']
+  -- Choose a left transversal through `1`, the desired representative of the trivial coset.
+  obtain ⟨S, hS, h1⟩ := U.toSubgroup.exists_isComplement_left (1 : Γ)
+  let T : U.toSubgroup.LeftTransversal := ⟨S, hS⟩
+  let s := U.toSubgroup.leftTransversalRep T
+  have hs := U.toSubgroup.leftTransversalRep_mk T
   refine ⟨s, fun g hg ↦ ?_, fun x ↦ inv_smul_of_mk_eq (hs x), fun x g ↦ ?_⟩
-  · simp [s, show (g : Γ ⧸ U.toSubgroup) = mk 1 from QuotientGroup.eq.mpr (by simpa using hg)]
+  · rw [mk_eq_one_iff.mpr hg]
+    exact U.toSubgroup.leftTransversalRep_mk_of_mem T h1
   · exact TauCeti.lWord_def U.toSubgroup s x g ▸ TauCeti.lWord_mem U.toSubgroup s hs x g
 
 /-- Shapiro's lemma in degree zero. A `Γ`-invariant element `F` of the module of functions

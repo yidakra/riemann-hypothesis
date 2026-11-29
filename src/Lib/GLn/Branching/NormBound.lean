@@ -327,6 +327,37 @@ lemma diagramWeight_add_le_of_ne_zero {q : ℕ} (e : ∀ τ : Φ, n τ ≃ Fin (
     _ ≤ ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), γ τ h +
         ∑ h ∈ Ioo (rowEquivFin n τ a : ℕ) (rankAt n τ), κ' τ h := Nat.add_le_add_left h_κ' _
 
+omit [∀ τ, DecidableEq (n τ)] in
+/-- If `β τ h + α τ h = κ' τ h + γ τ h` for `0 < h < rankAt n τ`, the weight `λ_(β + α)` is the
+sum of the weights `λ_γ` and `λ_κ'`, with `λ = New.diagramWeight`. -/
+private lemma diagramWeight_add_eq_of_add_eq
+    (h_sum : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), (β + α) τ h = (κ' + γ) τ h) :
+    diagramWeight (rankAt n) (β + α) =
+      diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
+  ext ⟨τ, i⟩
+  rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun h h_mem ↦ (h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
+    (add_comm _ _)
+  exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
+
+omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
+/-- Let `α` have no column of a height `h` with `0 < h < q`. Then the number of boxes of `α` in
+the columns of height below `rankAt n τ` is at most the number of boxes of `β + α` in the columns
+of height `h` with `q ≤ h < rankAt n τ`. -/
+private lemma sum_range_mul_le_sum_Ico_mul_add {q : ℕ}
+    (hα : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), h < q → α τ h = 0) (τ : Φ) :
+    ∑ h ∈ range (rankAt n τ), h * α τ h ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
+  calc ∑ h ∈ range (rankAt n τ), h * α τ h
+    _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * α τ h := by
+      refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
+      have h_pos : 0 < h := Nat.pos_of_ne_zero (left_ne_zero_of_mul h_ne)
+      have h_rank : h < rankAt n τ := mem_range.mp h_mem
+      refine mem_Ico.mpr ⟨le_of_not_gt fun h_lt ↦ right_ne_zero_of_mul h_ne ?_, h_rank⟩
+      exact hα τ h (mem_Ioo.mpr ⟨h_pos, h_rank⟩) h_lt
+    _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
+      sum_le_sum fun h _ ↦ Nat.mul_le_mul_left h (Nat.le_add_left _ _)
+
 /-- Let `e` be a row order in which every row stands at most one place before its place in
 `rowEquivFin`. Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
 `0 < h < rankAt n τ`. Then some integer `c` with `0 < c` (a hook number) satisfies two claims.
@@ -378,16 +409,8 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
     simpa [K_β, h_zero] using eval_weylKernel_permArray (R := ℤ) (κ := β) e
   -- The product of the kernels has the weight of `β + α`, so the hook number of `β + α` times it
   -- is the polynomial of an integral vector `ζ`.
-  have h_weight : diagramWeight (rankAt n) (β + α) =
-      diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
-    ext ⟨τ, i⟩
-    rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
-      ← sum_add_distrib]
-    refine sum_congr rfl fun h h_mem ↦ (hκ₀ τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
-      (add_comm _ _)
-    exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
   have h_mem : K_γ * K_κ' ∈ nablaFamily ℤ n (β + α) := by
-    rw [nablaFamily, h_weight]
+    rw [nablaFamily, diagramWeight_add_eq_of_add_eq hκ₀]
     exact SetLike.mul_mem_graded (weylKernel_mem_nablaFamily _) (weylKernel_mem_nablaFamily _)
   obtain ⟨ζ, hζ⟩ := exists_toPoly_eq_hookNumber_smul h_mem
   -- The multiplication matrix sends `ζ` to a pure tensor `a ⊗ ev`, with `ev` the evaluation
@@ -415,18 +438,8 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
       ← vec_smul, ← smul_vecMulVec, ← smul_vecMulVec, h_coeff]
   refine ⟨hookNumber α (rankAt n), hookNumber_pos, fun L hL ↦ ?_, η, ?_⟩
   · -- A column of `α` of positive height below `q` does not occur.
-    have h_boxes (τ : Φ) : ∑ h ∈ range (rankAt n τ), h * α τ h ≤
-        ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
-      calc ∑ h ∈ range (rankAt n τ), h * α τ h
-        _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * α τ h := by
-          refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
-          have h_pos : 0 < h := Nat.pos_of_ne_zero (left_ne_zero_of_mul h_ne)
-          have h_rank : h < rankAt n τ := mem_range.mp h_mem
-          refine mem_Ico.mpr ⟨le_of_not_gt fun h_lt ↦ right_ne_zero_of_mul h_ne ?_, h_rank⟩
-          exact hα τ h (mem_Ioo.mpr ⟨h_pos, h_rank⟩) h_lt
-        _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
-          sum_le_sum fun h _ ↦ Nat.mul_le_mul_left h (Nat.le_add_left _ _)
-    exact hookNumber_le ((sum_le_sum fun τ _ ↦ h_boxes τ).trans hL)
+    exact hookNumber_le
+      ((sum_le_sum fun τ _ ↦ sum_range_mul_le_sum_Ico_mul_add hα τ).trans hL)
   · refine smul_right_injective _ (hookNumber_pos (κ := β + α) (N := rankAt n)).ne' ?_
     change hookNumber (β + α) (rankAt n) • hookNumber α (rankAt n) • (K_γ * K_κ') =
       hookNumber (β + α) (rankAt n) • toPoly n (β + α) η

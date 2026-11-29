@@ -590,6 +590,21 @@ lemma IsAppellHumbert.isCompact_range_norm_thetaShift :
     fun_prop
   · simp [thetaShift_add_eq_smul_of_mem hf u hl, norm_exp, hB.norm_eq_one l hl]
 
+omit [IsFullRankLattice L] hf in
+/-- For Appell–Humbert data (B, χ) (instance `hB`), if the Riemann form E of B satisfies
+E(u, iu) ≤ 0, then Re B(su, su) ≤ Re (s²B(u, u)) for every complex s. -/
+private lemma re_apply_smul_smul_le_of_nonpos {u : V} (h_nonpos : B.riemannForm u (I • u) ≤ 0)
+    (s : ℂ) : (B (s • u) (s • u)).re ≤ (s * s * B u u).re := by
+  obtain ⟨x, y⟩ := s
+  have h_im : (B u u).re ≤ (B (I • u) u).im := by
+    simpa [mul_smul, hB.re_symm, riemannForm, fieldLe] using h_nonpos
+  have h_expand :
+      ((⟨x, y⟩ : ℂ) * ⟨x, y⟩ * B u u).re - (B ((⟨x, y⟩ : ℂ) • u) ((⟨x, y⟩ : ℂ) • u)).re =
+        y ^ 2 * ((B (I • u) u).im - (B u u).re) := by
+    simp [mul_smul, hB.re_symm, mk_eq_add_mul_I, add_smul, mul_add]
+    ring
+  linarith [mul_nonneg (sq_nonneg y) (sub_nonneg.mpr h_im)]
+
 /-- Let f be a theta function (hypothesis `hf`) for Appell–Humbert data (B, χ) (instance `hB`) on
 the full lattice L in V. If the Riemann form E of B satisfies E(u, iu) ≤ 0, then
 f(tu) = exp(t²B(u, u)/2)·f(0) for every complex t. -/
@@ -598,16 +613,8 @@ lemma IsAppellHumbert.apply_smul_of_nonpos (u : V) (h_nonpos : B.riemannForm u (
     f (t • u) = exp (t * t * B u u / 2) * f 0 := by
   let g (s : ℂ) : ℂ := exp (-(s * s * B u u / 2)) * f (s • u)
   have f_diff := differentiable_of_mem_thetaSpace hf
-  have re_le (s : ℂ) : (B (s • u) (s • u)).re ≤ (s * s * B u u).re := by
-    obtain ⟨x, y⟩ := s
-    have h_im : (B u u).re ≤ (B (I • u) u).im := by
-      simpa [mul_smul, hB.re_symm, riemannForm, fieldLe] using h_nonpos
-    have h_expand :
-        ((⟨x, y⟩ : ℂ) * ⟨x, y⟩ * B u u).re - (B ((⟨x, y⟩ : ℂ) • u) ((⟨x, y⟩ : ℂ) • u)).re =
-          y ^ 2 * ((B (I • u) u).im - (B u u).re) := by
-      simp [mul_smul, hB.re_symm, mk_eq_add_mul_I, add_smul, mul_add]
-      ring
-    linarith [mul_nonneg (sq_nonneg y) (sub_nonneg.mpr h_im)]
+  have re_le (s : ℂ) : (B (s • u) (s • u)).re ≤ (s * s * B u u).re :=
+    re_apply_smul_smul_le_of_nonpos (χ := χ) h_nonpos s
   obtain ⟨C, hC⟩ := (isCompact_range_norm_thetaShift hf).bddAbove
   have g_le (s : ℂ) : ‖g s‖ ≤ C :=
     calc

@@ -311,8 +311,8 @@ lemma mem_raises_of_standardData
   have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
     simp [Prod.mk_one_one]
   rw [← h_one]
-  refine omega_mem_raises_of_schurJet_le hΦ (one_mem _) (one_mem _) (u := 1) (by simp)
-    fun f hf i' i ↦ ?_
+  refine omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
+    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' i ↦ ?_
   -- The entries of the Schur matrix are homogeneous polynomials with integral coefficients.
   let Q : MvPolynomial (P.Φ s × n' × n) embValRing :=
     schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i
@@ -348,8 +348,8 @@ lemma mem_raises_predictedDivisibility
   have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
     simp [Prod.mk_one_one]
   rw [← h_one]
-  refine omega_mem_raises_of_jet_minorProd_le hΦ (one_mem _) (one_mem _) (d := 1) (u := 1) (by simp)
-    fun f hf i' w ↦ ?_
+  refine omega_mem_raises_of_jet_minorProd_le hΦ (x := 1) (d := 1) (y := 1)
+    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' w ↦ ?_
   simpa [diagonalWeight_one] using norm_jet_minorProd_jetSeries_le hp hf hc i' w
 
 /-- Take the theta kernel (`New.thetaKernel`) of weight `(κ, e)`, with `κ` giving the column numbers

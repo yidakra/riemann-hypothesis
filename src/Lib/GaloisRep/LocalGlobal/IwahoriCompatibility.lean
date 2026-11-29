@@ -10,6 +10,7 @@ public import Lib.Weil.Unramified.HeckeGL
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ExistenceTheorem
+import Lib.ClassField.Places.DecompositionCompletion
 import Lib.ClassField.Places.TameInertia
 import Lib.GaloisRep.BaseChange.IwahoriEigenforms
 import Lib.GaloisRep.Main.OddRank
@@ -415,23 +416,19 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
     exists_baseChange_isIwahoriEigen hu hbelow (by simp [*]) hf_iwahori
   obtain ⟨r', hr'⟩ := (sphericalCompat_std u f'.property he').1
   have h_down : DescendsAt μ r' r A := hsame.descendsAt hr' he' he hr A
-  -- As `χ x = 1`, `x` is a norm: the residue degree `e` divides `k`, and `s` fixes the step.
+  -- The Artin symbol of `x` is the class of `s`. Since `χ x = 1`, `s` lies in the kernel of
+  -- `symmetrize μ` and fixes the step field.
   have hx_ker : abelianLift (symmetrize μ) (artinAt Gal(Ω/E) (u.below E) x) = 1 :=
     (hμχ x).trans (hχD x (mem_zpowers _))
-  let e : ℕ := u.asIdeal.inertiaDeg (NumberField.RingOfIntegers E)
-  have hq : (u.below E).q ^ e = u.q := absNorm_pow_inertiaDeg ..
-  have v_norm (z : (LocField u)ˣ) : v (N z).val = v z.val ^ e := v_localNorm hq z
-  obtain ⟨k', rfl⟩ : e ∣ k := by
-    obtain ⟨z, rfl⟩ := exists_localNorm_of_abelianLift_artinAt hx_ker
-    have h_val : WithZero.exp (-k : ℤ) = v z.val ^ e := hx_val.symm.trans (v_norm z)
-    exact ofNat_dvd.1 (dvd_neg.1 ⟨(v z.val).log, by simpa using congrArg WithZero.log h_val⟩)
-  rw [pow_mul, hq] at hs_frob
   have h_artin : artinAt Gal(Ω/E) (u.below E) x = s.val :=
     hA.artinAt_eq_of_localArtin_eq hx_artin
   have hs_sym : s.val ∈ ker (symmetrize μ) := (h_artin ▸ hx_ker :)
   have hs_μ : s.val ∈ ker μ := (h_artin ▸ hμw x :)
   let s' : Gal(Ω/stepField μ) := (stepField μ).fixingSubgroupEquiv ⟨s, fun z ↦ z.2 ⟨s, hs_sym⟩⟩
-  have hs'_frob : IsFrob A (u.q ^ k') s'⁻¹ := hs_frob
+  -- The restricted element fixes the residue field at u, so its base Frobenius exponent
+  -- is a multiple of the residue degree. Read the same element as a power at u.
+  obtain ⟨k', rfl, hs'_frob⟩ := hAu.exists_isFrob_pow_above (K := E)
+    (show IsFrob A ((u.below E).q ^ k) s'⁻¹ from hs_frob)
   -- Take `y` in the completion at `u` of order `k'` with symbol `s'`. Then `N y` and `x` have the
   -- same symbol and the same order.
   obtain ⟨y, -, hy_artin⟩ := hAu.exists_localArtin_eq hs'_frob k'

@@ -563,6 +563,86 @@ lemma mem_of_mem_normBall (h_le : L ≤ L₀) [IsFullRankLattice L₀]
   have hc : v c ≤ 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using hg_le
   exact M.smul_mem ⟨c, hc⟩ hx
 
+omit [IsFullRankLattice L] G hf in
+/-- If `f` is a theta function for an Appell–Humbert datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`), then
+for any `n : ℕ` and `b : V`, the product `f ^ n * B.thetaShift ((n + 1) • b) f` belongs to
+`((n + 1) • B).thetaSpace (L := L₀)` with multiplier
+`fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b`. -/
+private lemma pow_mul_thetaShift_mem_thetaSpace_shifted
+    (hAH : IsAppellHumbert (L := L₀) B ζ) (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ) (n : ℕ) (b : V) :
+    f ^ n * B.thetaShift ((n + 1) • b) f ∈ ((n + 1) • B).thetaSpace (L := L₀)
+      fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b := by
+  have h_mult : (fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b) =
+      ζ ^ n * fun l ↦ ζ l * B.riemannPhase l ((n + 1) • b) := by
+    ext l
+    have h_rf : ((n + 1) • B).riemannForm l b = B.riemannForm l ((n + 1) • b) := by
+      rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
+        map_nsmul]
+    simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase, h_rf,
+      mul_assoc]
+  rw [h_mult, succ_nsmul B n]
+  exact thetaSpace.mul (thetaSpace.pow hf_L₀ n) (hAH.thetaShift_mem hf_L₀ ((n + 1) • b))
+
+/-- Under good reduction `G` for `(B, χ)` at `v`, if `f` is a theta function for `(L, B, χ)`
+(`hf`), `n ≠ 0`, and `w` belongs to `B.dualLattice`, then the theta norm
+`((n + 1) • B).thetaNorm v (f ^ n * B.thetaShift w f)` equals `B.thetaNorm v f ^ (n + 1)`. -/
+private lemma thetaNorm_pow_mul_thetaShift {n : ℕ} (hn : n ≠ 0) {w : V} (hw : w ∈ B.dualLattice) :
+    ((n + 1) • B).thetaNorm v (f ^ n * B.thetaShift w f) = B.thetaNorm v f ^ (n + 1) := by
+  rw [succ_nsmul, LatticeForm.thetaNorm, sizeAt_mul,
+    G.hasMultiplicativeNorm ⟨G.nsmul hn, thetaSpace.pow hf n⟩
+      ⟨G.toIsAmpleType, G.thetaShift_mem_of_mem_dualLattice hw hf⟩,
+    ← LatticeForm.thetaNorm, ← LatticeForm.thetaNorm, G.thetaNorm_thetaShift hw, thetaNorm_pow,
+    pow_succ]
+
+/-- Under good reduction `G` for `(B, χ)` at `v` with level `r` and `G_nsmul` for
+`(r • B, χ ^ r)`, if `f` is a theta function for `(L, B, χ)` (`hf`) and for an Appell–Humbert
+datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) such that `r • u ∈ L` implies `u ∈ L₀` (`h_div`), then for
+every `b` in `(r • B).dualLattice`, the translate `(r • B).thetaShift b (f ^ r)` belongs to
+`normBall B χ v f ^ r`. -/
+private lemma thetaShift_pow_mem_pow_normBall [IsFullRankLattice L₀]
+    (hAH : IsAppellHumbert (L := L₀) B ζ) (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
+    (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r)
+    {b : V} (hb : b ∈ (r • B).dualLattice) :
+    (r • B).thetaShift b (f ^ r) ∈ normBall B χ v f ^ r := by
+  -- Write `r = n + 1` and apply `mem_of_mem_normBall` over `L₀` to
+  -- `t = f ^ n * B.thetaShift ((n + 1) • b) f`.
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, r = n + 1 := le_iff_exists_add'.mp G.one_lt.le
+  have hAH_pow : IsAppellHumbert (L := L₀) ((n + 1) • B) (ζ ^ (n + 1)) := hAH.nsmul (n + 1)
+  have hf_mem : f ∈ normBall B χ v f := G.mem_normBall.mpr ⟨hf, le_rfl⟩
+  have hb' : (n + 1) • b ∈ B.dualLattice := mem_dualLattice_nsmul.mp hb
+  have h_shift_mem : B.thetaShift ((n + 1) • b) f ∈ normBall B χ v f :=
+    G.thetaShift_mem_normBall hb' hf_mem
+  set t : V → ℂ := f ^ n * B.thetaShift ((n + 1) • b) f with ht
+  have ht_L : t ∈ ((n + 1) • B).thetaSpace (χ ^ (n + 1)) := by
+    rw [succ_nsmul, pow_succ]
+    exact thetaSpace.mul (thetaSpace.pow hf n) (G.mem_normBall.mp h_shift_mem).left
+  -- For `L₀`, the product `t` has the multiplier of the shift of `f ^ (n + 1)` by `b`.
+  have ht_L₀ := pow_mul_thetaShift_mem_thetaSpace_shifted hAH hf_L₀ n b
+  have h_le : L ≤ L₀ := fun l hl ↦ h_div l (nsmul_mem hl (n + 1))
+  -- The dual of `L₀` for `(n + 1) • B` lies in the dual of `L` for `B` (`dualLattice_nsmul_le`),
+  -- and a shift of `t` is a product of `n + 1` shifts of elements of the ball.
+  have h_shift_t : ∀ u ∈ ((n + 1) • B).dualLattice (L := L₀),
+      ((n + 1) • B).thetaShift u t ∈ normBall B χ v f ^ (n + 1) := by
+    intro u hu
+    have hu' : u ∈ B.dualLattice := dualLattice_nsmul_le n.succ_ne_zero h_div hu
+    rw [show ((n + 1) • B).thetaShift u t =
+        B.thetaShift u f ^ n * B.thetaShift u (B.thetaShift ((n + 1) • b) f) by
+      simp [ht, add_smul]]
+    exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) n)
+      (G.thetaShift_mem_normBall hu' h_shift_mem)
+  -- Good reduction: the norm is multiplicative, so both sides equal `B.thetaNorm v f ^ (n + 1)`.
+  have h_norm_le :
+      ((n + 1) • B).thetaNorm v (((n + 1) • B).thetaShift b (f ^ (n + 1))) ≤
+        ((n + 1) • B).thetaNorm v t := by
+    rw [G_nsmul.thetaNorm_thetaShift hb, thetaNorm_pow, ht,
+      G.thetaNorm_pow_mul_thetaShift hf (by simpa using G.one_lt.ne') hb']
+  -- `t` is a theta function for both lattices and the shift of `f ^ (n + 1)` by `b` lies in its
+  -- ball, so `mem_of_mem_normBall` for `L₀` puts that shift into the power of the ball of `f`.
+  exact G_nsmul.mem_of_mem_normBall ht_L h_le (hAH_pow.mul_riemannPhase b) ht_L₀
+    (hAH_pow.thetaShift_mem (thetaSpace.pow hf_L₀ _) b) h_shift_t
+    (G_nsmul.mem_normBall.mpr
+      ⟨G_nsmul.thetaShift_mem_of_mem_dualLattice hb (thetaSpace.pow hf _), h_norm_le⟩)
+
 include G in
 /-- Assume good reduction `G` for `(B, χ)` at `v` with level `r`: the ample-type conditions,
 `v(N) = 1` for some `N` mapping the dual lattice of `L` into `L`, `r > 1` with `v(r) = 1`, and a
@@ -576,67 +656,13 @@ lemma normBall_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L₀) B
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
     (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r) :
     normBall B χ v f ^ r = normBall (r • B) (χ ^ r) v (f ^ r) := by
-  refine le_antisymm (pow_normBall_le r) ?_
-  -- For the reverse inclusion, `mem_of_mem_normBall` reduces the claim to shifts of f ^ r by
-  -- vectors b in the dual lattice for r • B. Applying it again over L₀ reduces to the shifts of
-  -- t = f ^ (r - 1) * (shift of f by r • b).
-  obtain ⟨a, rfl⟩ : ∃ a : ℕ, r = a + 1 := le_iff_exists_add'.mp G.one_lt.le
-  intro x hx
-  have hAH_pow : IsAppellHumbert (L := L₀) ((a + 1) • B) (ζ ^ (a + 1)) := hAH.nsmul (a + 1)
-  have hf_mem : f ∈ normBall B χ v f := G.mem_normBall.mpr ⟨hf, le_rfl⟩
-  have hf_pow : f ^ (a + 1) ∈ ((a + 1) • B).thetaSpace (χ ^ (a + 1)) := thetaSpace.pow hf _
-  -- By `mem_of_mem_normBall` for L₀ = L it suffices to treat each shift of f ^ r.
-  refine G_nsmul.mem_of_mem_normBall hf_pow le_rfl G_nsmul.isAppellHumbert hf_pow
-    (G_nsmul.mem_normBall.mp hx).left (fun b hb ↦ ?_) hx
-  have hb' : (a + 1) • b ∈ B.dualLattice := mem_dualLattice_nsmul.mp hb
-  have h_shift_mem : B.thetaShift ((a + 1) • b) f ∈ normBall B χ v f :=
-    G.thetaShift_mem_normBall hb' hf_mem
-  set t : V → ℂ := f ^ a * B.thetaShift ((a + 1) • b) f with ht
-  have ht_L : t ∈ ((a + 1) • B).thetaSpace (χ ^ (a + 1)) := by
-    rw [succ_nsmul, pow_succ]
-    exact thetaSpace.mul (thetaSpace.pow hf a) (G.mem_normBall.mp h_shift_mem).left
-  -- For L₀ the product t has the multiplier of the shift of f ^ r by b.
-  have ht_L₀ : t ∈ ((a + 1) • B).thetaSpace (L := L₀) fun l ↦
-      (ζ ^ (a + 1)) l * ((a + 1) • B).riemannPhase l b := by
-    have h_mult : (fun l ↦ (ζ ^ (a + 1)) l * ((a + 1) • B).riemannPhase l b) =
-        ζ ^ a * fun l ↦ ζ l * B.riemannPhase l ((a + 1) • b) := by
-      ext l
-      have h_rf : ((a + 1) • B).riemannForm l b = B.riemannForm l ((a + 1) • b) := by
-        rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-          map_nsmul]
-      simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase, h_rf,
-        mul_assoc]
-    rw [h_mult, succ_nsmul B a]
-    exact thetaSpace.mul (thetaSpace.pow hf_L₀ a) (hAH.thetaShift_mem hf_L₀ ((a + 1) • b))
-  have h_le : L ≤ L₀ := fun l hl ↦ h_div l (nsmul_mem hl (a + 1))
-  -- The dual of L₀ for r • B lies in the dual of L for B (`dualLattice_nsmul_le`), and a shift of
-  -- t is a product of r shifts of elements of the ball.
-  have h_shift_t : ∀ u ∈ ((a + 1) • B).dualLattice (L := L₀),
-      ((a + 1) • B).thetaShift u t ∈ normBall B χ v f ^ (a + 1) := by
-    intro u hu
-    have hu' : u ∈ B.dualLattice := dualLattice_nsmul_le a.succ_ne_zero h_div hu
-    rw [show ((a + 1) • B).thetaShift u t =
-        B.thetaShift u f ^ a * B.thetaShift u (B.thetaShift ((a + 1) • b) f) by simp [ht, add_smul]]
-    exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) a)
-      (G.thetaShift_mem_normBall hu' h_shift_mem)
-  -- Good reduction: the norm is multiplicative, so both sides are ‖f‖ ^ r.
-  have ha0 : a ≠ 0 := by simpa using G.one_lt.ne'
-  have h_norm_t :
-      ((a + 1) • B).thetaNorm v t =
-        (a • B).thetaNorm v (f ^ a) * B.thetaNorm v (B.thetaShift ((a + 1) • b) f) := by
-    rw [succ_nsmul, ht, LatticeForm.thetaNorm, sizeAt_mul]
-    exact G.hasMultiplicativeNorm ⟨G.nsmul ha0, thetaSpace.pow hf a⟩
-      ⟨G.toIsAmpleType, (G.mem_normBall.mp h_shift_mem).left⟩
-  have h_norm_le :
-      ((a + 1) • B).thetaNorm v (((a + 1) • B).thetaShift b (f ^ (a + 1))) ≤
-        ((a + 1) • B).thetaNorm v t := by
-    rw [G_nsmul.thetaNorm_thetaShift hb, h_norm_t, G.thetaNorm_thetaShift hb', thetaNorm_pow,
-      thetaNorm_pow, pow_succ]
-  -- t is a theta function for both lattices and the shift of f ^ r by b lies in its ball, so
-  -- `mem_of_mem_normBall` for L₀ puts that shift into the power of the ball of f.
-  exact G_nsmul.mem_of_mem_normBall ht_L h_le (hAH_pow.mul_riemannPhase b) ht_L₀
-    (hAH_pow.thetaShift_mem (thetaSpace.pow hf_L₀ _) b) h_shift_t
-    (G_nsmul.mem_normBall.mpr ⟨G_nsmul.thetaShift_mem_of_mem_dualLattice hb hf_pow, h_norm_le⟩)
+  refine le_antisymm (pow_normBall_le r) fun x hx ↦ ?_
+  -- For the reverse inclusion, `mem_of_mem_normBall` for `L₀ = L` reduces the claim to shifts of
+  -- `f ^ r` by vectors in the dual lattice for `r • B` (`thetaShift_pow_mem_pow_normBall`).
+  have hf_pow : f ^ r ∈ (r • B).thetaSpace (χ ^ r) := thetaSpace.pow hf r
+  exact G_nsmul.mem_of_mem_normBall hf_pow le_rfl G_nsmul.isAppellHumbert hf_pow
+    (G_nsmul.mem_normBall.mp hx).left
+    (fun _ hb ↦ G.thetaShift_pow_mem_pow_normBall hf hAH hf_L₀ h_div G_nsmul hb) hx
 
 include G in
 /-- Integral normal generation: assume good reduction (`G`), and let f be a theta function for (L,

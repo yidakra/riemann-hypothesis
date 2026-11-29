@@ -9,6 +9,16 @@ name: inbox
 # request from a `batch/...` branch of this repository, not of a fork. `scripts/inbox-sync.py` has
 # the exact rules.
 #
+# It also keeps `need human` on the open pull requests whose latest review verdict is "needs
+# maintainer decision". A later verdict that says something else takes it off, and so do the pull
+# request entering review again and a close. `approved`, `deferred` and the labels above take it off
+# while they are on. A comment does not: a maintainer who answers in a comment takes the label off by
+# hand, and the script leaves that until the next verdict. Reviews of pull requests labelled `need
+# human`, or that ask for a decision, are relayed as well (see below). One of `approved`, `deferred`,
+# `batch queue` and `building` coming off starts a run too, since `need human` may come back. A label
+# change made with a workflow token starts no run, such as `awaiting-author` after `aa`: the sweep
+# makes that change.
+#
 # Pull requests based on `alpoge` have an inbox of their own, `alpoge-inbox`, and are all labelled
 # `alpoge`. That branch's future is undecided and it may be phased out; see `scripts/inbox-sync.py`.
 # GitHub runs the default branch's copy of a `pull_request_target` workflow whatever branch a pull
@@ -54,9 +64,11 @@ permissions: {}
 jobs:
   inbox:
     # Forks with Actions turned on would otherwise run against themselves. The rest starts no
-    # runner for events that cannot change anything: comments on issues, comments and label
-    # changes on pull requests that are not in the inbox, other than `awaiting-author` coming
-    # off, and anything a bot or the author did.
+    # runner for events that the sweep can be left to: comments on issues, comments on pull requests
+    # that are not in an inbox, label changes on pull requests that are neither in an inbox nor
+    # labelled `need human`, other than `awaiting-author`, `approved`, `deferred`, `batch queue`
+    # and `building` coming off, changes to the labels this workflow keeps, and anything a bot or
+    # the author did.
     # The label changes this workflow makes start no runs, because the workflow token makes them.
     if: >-
       ${{ github.repository == 'leanprover-community/riemann-hypothesis' && (
@@ -71,11 +83,17 @@ jobs:
           (github.event_name == 'pull_request_target' && (
            contains(fromJSON('["opened", "reopened", "ready_for_review", "converted_to_draft"]'), github.event.action) ||
            (github.event.action == 'unlabeled' && github.event.label.name == 'awaiting-author') ||
+           (github.event.action == 'unlabeled' && github.event.pull_request.state == 'open' &&
+            github.event.sender.type != 'Bot' &&
+            (github.event.label.name == 'approved' || github.event.label.name == 'deferred' ||
+             github.event.label.name == 'batch queue' || github.event.label.name == 'building')) ||
            ((contains(github.event.pull_request.labels.*.name, 'inbox') ||
-             contains(github.event.pull_request.labels.*.name, 'alpoge-inbox')) && (
+             contains(github.event.pull_request.labels.*.name, 'alpoge-inbox') ||
+             contains(github.event.pull_request.labels.*.name, 'need human')) && (
             github.event.action == 'closed' ||
             (github.event.pull_request.state == 'open' && github.event.label.name != 'inbox' &&
              github.event.label.name != 'alpoge-inbox' && github.event.label.name != 'alpoge' &&
+             github.event.label.name != 'need human' &&
              github.event.sender.type != 'Bot' &&
              github.event.sender.login != github.event.pull_request.user.login))))) ) }}
     runs-on: ubuntu-latest
@@ -97,7 +115,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts
-      - name: Put pull requests in the inbox and take them out
+      - name: Put pull requests in the inbox and take them out, and keep `need human` up to date
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

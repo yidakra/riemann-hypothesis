@@ -169,6 +169,72 @@ lemma IntegralPlace.extendedBesselChar_eq_of_inv_mul_mem {g : Aˣ} {y z : T.G}
       extendedBesselChar g z = extendedBesselChar g y := by
   rw [← extendedBesselChar_mul_of_mem_unitaryLevel (y := y) hyz, mul_inv_cancel_left]
 
+/-- Let `K(M) = F.congruenceSubgroup` be the principal congruence subgroup of level
+`M = F.levelUnit`. For `x : T.G` and an integral point `s` of `T.G`, if two pairs `w₁`, `w₂` in
+`F.UnipotentCosets × F.UnipotentCosets` satisfy `s⁻¹ * (w₁.1.out⁻¹ * x * w₁.2.out) ∈ K(M)`,
+`s⁻¹ * (w₂.1.out⁻¹ * x * w₂.2.out) ∈ K(M)`, and the left coset equality
+`x w₁.2.out K(M) = x w₂.2.out K(M)`, then `w₁ = w₂`. -/
+private lemma PlaceData.kloosterman_pair_eq_of_coset_eq {x s : T.G}
+    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
+    {w₁ w₂ : F.UnipotentCosets × F.UnipotentCosets}
+    (h₁ : s⁻¹ * ((w₁.1.out : T.G)⁻¹ * x * (w₁.2.out : T.G)) ∈ F.congruenceSubgroup)
+    (h₂ : s⁻¹ * ((w₂.1.out : T.G)⁻¹ * x * (w₂.2.out : T.G)) ∈ F.congruenceSubgroup)
+    (h_eq : ((x * (w₁.2.out : T.G) : T.G) : T.G ⧸ F.congruenceSubgroup) =
+      (x * (w₂.2.out : T.G) : T.G)) :
+    w₁ = w₂ := by
+  rcases w₁ with ⟨u₁, u₁'⟩
+  rcases w₂ with ⟨u₂, u₂'⟩
+  obtain rfl : u₁' = u₂' :=
+    unipotentCosets_eq_of_inv_mul_mem (by simpa [mul_assoc] using QuotientGroup.eq.1 h_eq)
+  -- Both `u₁⁻¹ x u₁' s⁻¹` and `u₂⁻¹ x u₁' s⁻¹` lie in `K(M)`.
+  rw [inv_mul_mem_congruenceSubgroup_iff hs] at h₁ h₂
+  obtain rfl : u₁ = u₂ :=
+    unipotentCosets_eq_of_inv_mul_mem (by simpa [mul_assoc] using mul_mem h₁ (inv_mem h₂))
+  rfl
+
+/-- Let `K(M) = F.congruenceSubgroup` be the principal congruence subgroup of level
+`M = F.levelUnit` and `χ = extendedBesselChar F.levelUnit` be the finite Bessel function. For
+`x : T.G`, an integral point `s` of `T.G`, and a coset `q` in `T.G ⧸ K(M)`, if
+`χ(q.out * s⁻¹) * star (χ(x⁻¹ * q.out)) ≠ 0`, then there is a pair `w` in
+`F.UnipotentCosets × F.UnipotentCosets` with `s⁻¹ * (w.1.out⁻¹ * x * w.2.out) ∈ K(M)` and
+`x w.2.out K(M) = q`. -/
+private lemma PlaceData.exists_kloosterman_pair_of_ne_zero {x s : T.G}
+    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram) {q : T.G ⧸ F.congruenceSubgroup}
+    (hq : extendedBesselChar F.levelUnit (q.out * s⁻¹) *
+      star (extendedBesselChar F.levelUnit (x⁻¹ * q.out)) ≠ 0) :
+    ∃ w : F.UnipotentCosets × F.UnipotentCosets,
+      s⁻¹ * ((w.1.out : T.G)⁻¹ * x * (w.2.out : T.G)) ∈ F.congruenceSubgroup ∧
+      ((x * (w.2.out : T.G) : T.G) : T.G ⧸ F.congruenceSubgroup) = q := by
+  obtain ⟨u, h_left : (u.out : T.G)⁻¹ * (q.out * s⁻¹) ∈ F.congruenceSubgroup⟩ :=
+    exists_out_inv_mul_mem (exists_besselU_of_extendedBesselChar_ne_zero (left_ne_zero_of_mul hq))
+  obtain ⟨u', h_right : (u'.out : T.G)⁻¹ * (x⁻¹ * q.out) ∈ F.congruenceSubgroup⟩ :=
+    exists_out_inv_mul_mem
+      (exists_besselU_of_extendedBesselChar_ne_zero (star_ne_zero.1 (right_ne_zero_of_mul hq)))
+  exact ⟨(u, u'), (kloosterman_mem_congruenceSubgroup_iff hs h_right).2 h_left,
+    (QuotientGroup.eq.2 (by simpa [mul_assoc] using h_right)).trans q.out_eq'⟩
+
+/-- Let `K(M) = F.congruenceSubgroup` be the principal congruence subgroup of level
+`M = F.levelUnit` and `χ = extendedBesselChar F.levelUnit` be the finite Bessel function. For
+`x : T.G` and an integral point `s` of `T.G`, if a pair `w` in
+`F.UnipotentCosets × F.UnipotentCosets` satisfies `s⁻¹ * (w.1.out⁻¹ * x * w.2.out) ∈ K(M)` and
+`q` is the left coset `x w.2.out K(M)`, then
+`χ(q.out * s⁻¹) * star (χ(x⁻¹ * q.out)) = χ(w.1.out) * star (χ(w.2.out))`. -/
+private lemma PlaceData.extendedBesselChar_mul_star_eq_of_kloosterman_mem {x s : T.G}
+    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
+    {w : F.UnipotentCosets × F.UnipotentCosets}
+    (h_cond : s⁻¹ * ((w.1.out : T.G)⁻¹ * x * (w.2.out : T.G)) ∈ F.congruenceSubgroup)
+    {q : T.G ⧸ F.congruenceSubgroup}
+    (hq : ((x * (w.2.out : T.G) : T.G) : T.G ⧸ F.congruenceSubgroup) = q) :
+    extendedBesselChar F.levelUnit (q.out * s⁻¹) *
+        star (extendedBesselChar F.levelUnit (x⁻¹ * q.out)) =
+      extendedBesselChar F.levelUnit (w.1.out : T.G) *
+        star (extendedBesselChar F.levelUnit (w.2.out : T.G)) := by
+  have h_right : (w.2.out : T.G)⁻¹ * (x⁻¹ * q.out) ∈ F.congruenceSubgroup := by
+    simpa [mul_assoc] using QuotientGroup.eq.1 (hq.trans q.out_eq'.symm)
+  have h_left : (w.1.out : T.G)⁻¹ * (q.out * s⁻¹) ∈ F.congruenceSubgroup :=
+    (kloosterman_mem_congruenceSubgroup_iff hs h_right).1 h_cond
+  rw [extendedBesselChar_eq_of_inv_mul_mem h_left, extendedBesselChar_eq_of_inv_mul_mem h_right]
+
 /-- Let `F` be place data for `T` at the finite place `P`, with level `M = F.levelUnit`, principal
 congruence subgroup `K(M) = F.congruenceSubgroup` and finite Bessel function
 `χ = extendedBesselChar F.levelUnit`. Let `x` be a point of `T.G` and `s` an integral point. Then
@@ -186,39 +252,19 @@ lemma PlaceData.tsum_extendedBesselChar_mul_star_extendedBesselChar {F : PlaceDa
   -- bijection between the supports of the two sums that preserves the terms.
   refine tsum_eq_tsum_of_ne_zero_bij (fun w ↦ (x * (w.val.2.out : T.G) : T.G)) ?_ ?_ ?_
   · -- The map is injective.
-    rintro ⟨⟨w₁, w₁'⟩, hw₁⟩ ⟨⟨w₂, w₂'⟩, hw₂⟩ h_eq
-    obtain rfl : w₁' = w₂' :=
-      unipotentCosets_eq_of_inv_mul_mem (by simpa [mul_assoc] using QuotientGroup.eq.1 h_eq)
-    -- Both `w₁⁻¹ x w₁' s⁻¹` and `w₂⁻¹ x w₁' s⁻¹` lie in `K(M)`.
-    simp only [mem_support, ite_ne_right_iff, inv_mul_mem_congruenceSubgroup_iff hs] at hw₁ hw₂
-    obtain rfl : w₁ = w₂ :=
-      unipotentCosets_eq_of_inv_mul_mem (by simpa [mul_assoc] using mul_mem hw₁.1 (inv_mem hw₂.1))
-    rfl
+    rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ h_eq
+    exact Subtype.ext (kloosterman_pair_eq_of_coset_eq hs
+      (ite_ne_right_iff.1 hw₁).1 (ite_ne_right_iff.1 hw₂).1 h_eq)
   · -- Every coset with a nonzero term is in the image.
     intro q hq
-    obtain ⟨w, h_left : (w.out : T.G)⁻¹ * (q.out * s⁻¹) ∈ F.congruenceSubgroup⟩ :=
-      exists_out_inv_mul_mem (exists_besselU_of_extendedBesselChar_ne_zero (left_ne_zero_of_mul hq))
-    obtain ⟨w', h_right : (w'.out : T.G)⁻¹ * (x⁻¹ * q.out) ∈ F.congruenceSubgroup⟩ :=
-      exists_out_inv_mul_mem
-        (exists_besselU_of_extendedBesselChar_ne_zero (star_ne_zero.1 (right_ne_zero_of_mul hq)))
-    have h_cond : s⁻¹ * ((w.out : T.G)⁻¹ * x * (w'.out : T.G)) ∈ F.congruenceSubgroup :=
-      (kloosterman_mem_congruenceSubgroup_iff hs h_right).2 h_left
-    have h_coset : ((x * (w'.out : T.G) : T.G) : T.G ⧸ F.congruenceSubgroup) = q :=
-      (QuotientGroup.eq.2 (by simpa [mul_assoc] using h_right)).trans q.out_eq'
-    refine ⟨⟨(w, w'), ?_⟩, h_coset⟩
-    rwa [mem_support, ite_eq_left h_cond, ← extendedBesselChar_eq_of_inv_mul_mem h_left,
-      ← extendedBesselChar_eq_of_inv_mul_mem h_right]
+    obtain ⟨w, h_cond, h_coset⟩ := exists_kloosterman_pair_of_ne_zero hs hq
+    refine ⟨⟨w, ?_⟩, h_coset⟩
+    rwa [mem_support, ite_eq_left h_cond,
+      ← extendedBesselChar_mul_star_eq_of_kloosterman_mem hs h_cond h_coset]
   · -- The terms agree.
-    rintro ⟨⟨w, w'⟩, hw⟩
-    have h_cond : s⁻¹ * ((w.out : T.G)⁻¹ * x * (w'.out : T.G)) ∈ F.congruenceSubgroup :=
-      (ite_ne_right_iff.1 hw).1
-    let y : T.G := ((x * (w'.out : T.G) : T.G) : T.G ⧸ F.congruenceSubgroup).out
-    have h_right : (w'.out : T.G)⁻¹ * (x⁻¹ * y) ∈ F.congruenceSubgroup := by
-      simpa [mul_assoc] using inv_mul_out_coe_mem F.congruenceSubgroup (x * (w'.out : T.G))
-    have h_left : (w.out : T.G)⁻¹ * (y * s⁻¹) ∈ F.congruenceSubgroup :=
-      (kloosterman_mem_congruenceSubgroup_iff hs h_right).1 h_cond
-    rw [ite_eq_left h_cond, extendedBesselChar_eq_of_inv_mul_mem h_left,
-      extendedBesselChar_eq_of_inv_mul_mem h_right]
+    rintro ⟨w, hw⟩
+    have h_cond := (ite_ne_right_iff.1 hw).1
+    rw [ite_eq_left h_cond, extendedBesselChar_mul_star_eq_of_kloosterman_mem hs h_cond rfl]
 
 /-- Assume `P.IsLargeLatticeData F`, which says, with `R = P.integers`, that: the form is unimodular
 over `R`, and the basis and the level `M = F.levelUnit` are integral;

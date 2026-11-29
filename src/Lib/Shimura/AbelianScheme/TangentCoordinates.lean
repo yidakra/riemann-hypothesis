@@ -222,6 +222,26 @@ lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f)
 @[simp]
 lemma tangentCoords_zero : tangentCoords z (0 : mk t ⟶ A) = 0 := sub_self _
 
+/-- Let `q` be a square matrix over `B` with `q + ρ(b')·1 = m(b)`, whose columns are eigenvectors
+of every `m(a)` with eigenvalue `ρ(a)` and whose 2 × 2 minors vanish. If `φ : B → C` maps the
+trace of `q` to a unit of the local ring `C`, then `New.HasSignature` holds after applying `φ`. -/
+private lemma HasSignature.of_isUnit_map_trace [Fintype ι] [DecidableEq ι] {ρ : O →+* B} {b b' : O}
+    {m : O → Matrix ι ι B} {q : Matrix ι ι B} (hq : q + ρ b' • 1 = m b)
+    (h_col : ∀ (a : O) (i l : ι), ∑ j : ι, m a i j * q j l - ρ a * q i l = 0)
+    (h_minor : ∀ i j l : ι, q l l * q i j - q i l * q l j = 0) (φ : B ⟶ C) [IsLocalRing C]
+    (h_unit : IsUnit (∑ i, φ (q i i))) :
+    HasSignature (φ.hom.comp ρ) b b' fun a : O ↦ (m a).map φ := by
+  obtain ⟨l, -, c, hc⟩ := exists_of_isUnit_sum h_unit
+  -- The eigenvector is the `l`-th column of `q`, and `ξ` is the `l`-th row divided by `q l l`.
+  refine ⟨fun i ↦ φ (q i l), fun j ↦ ↑c⁻¹ * φ (q l j), l, ⟨c, hc⟩, fun a ↦ funext fun i ↦ ?_, ?_⟩
+  · simpa [mulVec, dotProduct, sub_eq_zero] using congrArg φ (h_col a i l)
+  · have h_entry (i j : ι) : φ (q i j) = φ (q i l) * (↑c⁻¹ * φ (q l j)) := by
+      have h_minor_φ : c * φ (q i j) = φ (q i l) * φ (q l j) := by
+        rw [hc, ← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, h_minor i j l, map_zero]
+      rw [← one_mul (φ (q i j)), ← c.inv_mul, mul_assoc, h_minor_φ]
+      ring
+    simpa [← hq, Matrix.map_add, map_smul', ← ext_iff, vecMulVec] using h_entry
+
 /-- Let `ρ : O → B` be a ring map, `b, b'` elements of `O`, and `m(a)` square matrices over `B`
 indexed by `ι`. `New.HasSignature` means that some vector `X` with a unit coordinate has
 `m(a)X = ρ(a)X` for all `a`, and `m(b) − ρ(b')·1 = Xξᵀ` for some vector `ξ`. If ring maps
@@ -259,22 +279,14 @@ lemma HasSignature.of_points [Fintype ι] [DecidableEq ι]
       rw [h_rank n (k n) j, h_rank n j j]
       ring
     simp [sub_mul, Finset.sum_mul, ← h_eigen_b n (k n), h_comm]
-  -- The columns of `q` are eigenvectors of every `m a`, and the 2 × 2 minors of `q` vanish.
+  -- The columns of `q` are eigenvectors of every `m a`, and the 2 × 2 minors of `q` vanish; with
+  -- the unit trace this gives the signature in `C`.
   have h_col (a : O) (i l : ι) : ∑ j : ι, m a i j * q j l - ρ a * q i l = 0 :=
     h_inj _ fun n ↦ by simp [← mul_assoc, ← Finset.sum_mul, h_rank, h_eigen]
   have h_minor (i j l : ι) : q l l * q i j - q i l * q l j = 0 :=
     h_inj _ fun n ↦ by simp only [map_sub, map_mul, h_rank]; ring
   rw [sub_eq_zero.1 h_trace, map_sum] at h_unit
-  obtain ⟨l, -, c, hc⟩ := exists_of_isUnit_sum h_unit
-  -- The eigenvector is the `l`-th column of `q`, and `ξ` is the `l`-th row divided by `q l l`.
-  refine ⟨fun i ↦ φ (q i l), fun j ↦ ↑c⁻¹ * φ (q l j), l, ⟨c, hc⟩, fun a ↦ funext fun i ↦ ?_, ?_⟩
-  · simpa [mulVec, dotProduct, sub_eq_zero] using congrArg φ (h_col a i l)
-  · have h_entry (i j : ι) : φ (q i j) = φ (q i l) * (↑c⁻¹ * φ (q l j)) := by
-      have h_minor_φ : c * φ (q i j) = φ (q i l) * φ (q l j) := by
-        rw [hc, ← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, h_minor i j l, map_zero]
-      rw [← one_mul (φ (q i j)), ← c.inv_mul, mul_assoc, h_minor_φ]
-      ring
-    simpa [← hq, Matrix.map_add, map_smul', ← ext_iff, vecMulVec] using h_entry
+  exact HasSignature.of_isUnit_map_trace hq h_col h_minor φ h_unit
 
 lemma IsInfinitesimal.smul (hy : IsInfinitesimal ψ y) (c : O) : IsInfinitesimal ψ (c • y) := by
   simp_all [IsInfinitesimal]

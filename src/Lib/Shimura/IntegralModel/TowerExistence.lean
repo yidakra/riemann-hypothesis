@@ -472,6 +472,40 @@ private lemma UniversalFamily.GraphClosure.eq_of_point_comp_deck_eq
   rw [Subgroup.mem_subgroupOf]
   simpa only [Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc] using h_level_M
 
+open scoped Classical in
+/-- Let `deck` be an action of `New.Variety.TowerQuot D M` on `C` such that `deck ⟦κ⟧` translates
+`C.point a` by `κ⁻¹`. Let `leg` be a `deck`-invariant map from `C` to the base that sends
+`C.point a` to `U.datumPoint 1 a`. Then `leg` is a Galois covering (`New.Variety.IsGaloisCovering`)
+for `deck`: its image is closed and contains the dense points `U.datumPoint 1 a`, and `deck` acts
+simply transitively on complex fibers. -/
+private lemma UniversalFamily.GraphClosure.isGaloisCovering_towerCover [NeZero ν]
+    (hN : IsNeat D.Index D.level) {M : nonZeroDivisors (𝓞 E)}
+    {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
+    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
+      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (C : U.GraphClosure (towerPairs D M i) ν)
+    {deck : TowerQuot D M →* End C.scheme}
+    (pt_deck : ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
+      C.point a ≫ (deck ⟦κ⟧).asHom =
+        C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩))
+    (dense : IsDenseFamily fun a : ModuliPoint E D.Index ν ↦ (U.datumPoint 1 a).left)
+    {leg : C.scheme ⟶ (Over.map U.base.hom).obj
+      (ThetaFamily.fibrePower (NonzeroTorsion 1 D.Index ⊕ Fin ν))}
+    (h_pt : ∀ a : ModuliPoint E D.Index ν, C.point a ≫ leg = U.datumPoint 1 a)
+    (h_inv : ∀ κ : levelGU D.Index D.level, (deck ⟦κ⟧).asHom ≫ leg = leg) :
+    IsGaloisCovering (Δ := FiniteGrp.of (TowerQuot D M)) leg deck := by
+  refine isGaloisCovering_of_complex_points (injective_of_subalgebra_of_charZero R)
+    (Quot.ind h_inv) ?_ ?_
+  · -- Its image is closed and contains the dense points `U.datumPoint 1 a`.
+    exact dense.surjective _ _ fun a ↦ congr($(h_pt a).1)
+  · -- The deck group acts simply transitively on fibers; every complex point is some `C.point x`.
+    refine (C.point_surjective h_pt).forall₂.2 fun x y h ↦ ?_
+    rw [h_pt, h_pt] at h
+    obtain ⟨κ, hκ⟩ := C.exists_point_act_eq h
+    rw [← pt_deck] at hκ
+    exact ⟨⟦κ⟧, hκ, Quot.ind fun κ' hκ' ↦
+      C.eq_of_point_comp_deck_eq hN hM pt_deck (hκ'.trans hκ.symm)⟩
+
 end TowerHelpers
 
 end New.Variety
@@ -573,21 +607,11 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
            point_leg g α a h := by rw [← assoc, h.2, hm, pt_u_one]
            dimension := _
            smooth := smooth
-           covering i := by
-             refine isGaloisCovering_of_complex_points (injective_of_subalgebra_of_charZero R)
-               (Quot.ind fun κ ↦ ?_) ?_ ?_
-             · -- `u i ⟦1⟧` is invariant under the deck group
-               exact (comp_u (pt_p κ) 1 (one_mem_s i)).trans (congrArg (u i) (QuotientGroup.eq.mpr
+           covering i := (C i).isGaloisCovering_towerCover hN (hM i) pt_p dense pt_u_one
+             fun κ ↦
+               -- `u i ⟦1⟧` is invariant under the deck group.
+               (comp_u (pt_p κ) 1 (one_mem_s i)).trans (congrArg (u i) (QuotientGroup.eq.mpr
                  (by rw [mul_one, mul_one, Subgroup.coe_inv, inv_inv]; exact κ.property)))
-             · -- its image is closed and contains the dense points `U.datumPoint 1 a`
-               exact dense.surjective _ _ fun a ↦ congr($(pt_u_one a).1)
-             · -- simply transitive on fibres; every complex point is some `(C i).point x`
-               refine ((C i).point_surjective pt_u_one).forall₂.2 fun x y h ↦ ?_
-               rw [pt_u_one, pt_u_one] at h
-               obtain ⟨κ, hκ⟩ := (C i).exists_point_act_eq h
-               rw [← pt_p] at hκ
-               exact ⟨⟦κ⟧, hκ, Quot.ind fun κ' hκ' ↦
-                 (C i).eq_of_point_comp_deck_eq hN (hM i) (fun κ a ↦ pt_p κ a) (hκ'.trans hκ.symm)⟩
            tangent i g α a z μ h :=
              (C i).isTangentPoly_localTerm_of_translate pt_u_one fun a ↦ by
                rw [← assoc, h.2, hm]

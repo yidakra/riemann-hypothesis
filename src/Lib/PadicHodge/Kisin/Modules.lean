@@ -737,7 +737,7 @@ private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (i : Letter) (u : ℤ)
   · -- The leading coefficient of the difference vanishes, so its pole has order at most `u - 1`.
     have lead :
         thetaBdR (L.formsOfTypeCoeff i u μ t - ∑ m, c' m • L.formsOfTypeCoeff i u (ν m) t) = 0 := by
-      simpa [leadingSymbol, smul_def', sub_eq_zero, -toRingHom_ofId] using!
+      simpa [leadingSymbol, smul_def' (R := PadicAlgCl p), sub_eq_zero, -toRingHom_ofId] using!
         LinearMap.congr_fun h_sym.symm t
     simpa [← L.formsOfTypeCoeff_smul i u, ↓← smul_def', sub_smul, sum_smul] using!
       mul_mem_hodgeFil (n := -u) (algebraMap_mem_hodgeFil_one_iff.2 lead) (subset_span rfl)

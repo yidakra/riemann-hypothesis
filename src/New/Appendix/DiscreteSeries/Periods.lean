@@ -282,6 +282,14 @@ section Cone
 
 open Norms.Frobenius
 
+/-- The scale in the cone estimates is at least one when the first dimension is nonzero
+and `log β ≥ 1`. -/
+private lemma one_le_laplace_scale {n m : Type*} [Fintype n] [Fintype m] [Nonempty n]
+    {β T : ℝ} (h_log_β : 1 ≤ β.log) (hT : T = (card n + card m : ℝ) ^ 2 * β.log) :
+    1 ≤ T := by
+  have h_card : (1 : ℝ) ≤ card n + card m := mod_cast Nat.add_pos_left Fintype.card_pos _
+  nlinarith
+
 /-- **The cone near the identity.** Let `j` and `φ` satisfy `IsLaplaceDatum`: in particular `φ` is
 additive, and for `(g, g') = j s` it is `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))`. Let both
 parameters have gap `500 · (dimension)³ + h` and entries bounded by `L`, let
@@ -299,7 +307,7 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add_of_near
   -- The phases cancel, so the value is close to a product of two numbers in `[0, 1]`.
   have hn_pos : (1 : ℝ) ≤ card n := Nat.one_le_cast.2 Fintype.card_pos
   have hm_pos : (1 : ℝ) ≤ card m := Nat.one_le_cast.2 Fintype.card_pos
-  have hT_one : 1 ≤ T := by nlinarith
+  have hT_one : 1 ≤ T := one_le_laplace_scale h_log_β hT
   have hδ_half : δ ≤ 2⁻¹ := by nlinarith [(norm_nonneg _).trans h_fst]
   have h_dim (d : ℝ) (hd : 1 ≤ d) (hd' : d + 1 ≤ card n + card m) :
       d ^ 2 ≤ T ∧ d ^ 2 * (d + L + 1).log ≤ T := by
@@ -345,9 +353,7 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add (h_datum : IsLaplaceDat
     (hβ_le : card n + card m + L ≤ β) (h_log_β : 1 ≤ β.log)
     (hT : T = (card n + card m : ℝ) ^ 2 * β.log) (hh : 10 ^ 30 * T ^ 3 ≤ h) (s : S) :
     ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re + 12 * rexp (-100 * T) := by
-  have hT_one : 1 ≤ T := by
-    have h_card : (1 : ℝ) ≤ card n + card m := mod_cast Nat.add_pos_left Fintype.card_pos _
-    nlinarith
+  have hT_one : 1 ≤ T := one_le_laplace_scale h_log_β hT
   obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ, T * ρ = 1e-13 := ⟨1e-13 / T, by field_simp⟩
   rcases le_total (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) (ρ ^ 2) with
     h_near | h_far

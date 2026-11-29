@@ -776,8 +776,7 @@ lemma HasBoundedIncrements.subst_swapVar_mem_iteratedGaussFiltration [NeZero N]
       T.iteratedGaussFiltration c (D.slope c) D.zeroOrder (c z) := by
   refine sub_mem (C_monomial_mul_X_mem_iteratedGaussFiltration fun _ ↦ ?_)
     (C_monomial_mul_X_mem_iteratedGaussFiltration
-      (by simp only [swapVar, ne_eq, Equiv.swap_apply_self, Prod.mk.eta, sub_add_cancel,
-        Std.le_refl, implies_true]))
+      (by simp only [swapVar_swapVar, ne_eq, sub_add_cancel, Std.le_refl, implies_true]))
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · simp only [swapVar_varY, merge_varX, zeroOrder_varX, cast_zero, zero_mul, sub_zero,
       poleOrder_varX, frobPower_letter, mul_one, card_mul_slope, add_sub_cancel, Std.le_refl]

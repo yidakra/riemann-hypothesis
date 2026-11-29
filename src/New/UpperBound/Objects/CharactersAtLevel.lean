@@ -160,7 +160,8 @@ theorem doubleLiftChain_eq_zero_of_ramified
       exact h_fix
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), TensorProduct.map_one,
         one_apply_eq_self]
-  rw [doubleLiftChain, ← TensorChain.lift_ofPairs]
+  dsimp only [doubleLiftChain]
+  rw [← TensorChain.lift_ofPairs]
   exact D.tensorChainLift_eq_zero_of_ramified ϑ w (by omega) _ h_regrouped hφ
 
 end Scalings

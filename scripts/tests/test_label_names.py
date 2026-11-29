@@ -34,8 +34,9 @@ inbox = load("inbox_sync_for_names", "inbox-sync.py")
 CONSTANTS = {name: value for name, value in vars(labels).items()
              if name.isupper() and isinstance(value, str) and name != "PREFIX"}
 BATCH_LABELS = set(CONSTANTS.values())
-# Labels the workflows use that are not batch labels: the inbox's own.
-OTHER = set(inbox.OWN)
+# Labels the workflows use that are not batch labels: the inbox's own, and those that take
+# `need human` off while they are on.
+OTHER = set(inbox.OWN) | set(inbox.SETTLED)
 
 CONTAINS = re.compile(r"labels\.\*\.name\s*,\s*'([^']*)'")
 COMPARED = re.compile(r"label\.name\s*[!=]=\s*'([^']*)'")

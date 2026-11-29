@@ -191,22 +191,17 @@ lemma exists_int_eq_sum_two_mul_re {E : Type} [Field E] [CMType E] {y : E} (hy :
     IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
   exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
 
-/-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
-`-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
-the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
-lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {x : E}
-    (hx : IsIntegral ℤ x) :
-    ∃ n : ℤ, ∑ v : InfinitePlace E, (Φ v x).re = n := by
-  -- Let `i² = -1` in `E`, and let `t v` be the image of `x` under the embedding at `v` that sends
-  -- `i` to `I`. The sum of the `t v` is an algebraic integer equal to `(p - q I) / 2`, for the
-  -- traces `p` of `x` and `q` of `i x`. So its squared absolute value `(p² + q²) / 4` is an
-  -- integer, and `p` is even.
-  obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
-  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p :=
-    exists_int_eq_sum_two_mul_re hx
-  obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
-    exists_int_eq_sum_two_mul_re (i.property.mul hx)
+/-- In a CM field `E` with chosen complex embeddings `Φ v` at the infinite places `v`, given an
+algebraic integer `x : E`, an element `i : 𝓞 E` with `i * i = -1`, and integers `p` and `q` equal
+to `∑ v, 2 * (Φ v x).re` and `∑ v, 2 * (Φ v (i * x)).re`, the complex number
+`((p : ℂ) - q * Complex.I) / 2` is integral over `ℤ`. -/
+private lemma isIntegral_sub_mul_I_div_two_of_sum_re {E : Type} [Field E] [CMType E] {x : E}
+    (hx : IsIntegral ℤ x) {i : 𝓞 E} (hi : i * i = -1) {p q : ℤ}
+    (hp : ∑ v : InfinitePlace E, 2 * (Φ v x).re = p)
+    (hq : ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q) :
+    IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2) := by
+  -- Let `t v` be the image of `x` under the embedding at `v` that sends `i` to `I`.
+  -- The sum of the `t v` is an algebraic integer equal to `(p - q I) / 2`.
   let t (v : InfinitePlace E) : ℂ := if Φ v i = Complex.I then Φ v x else star (Φ v x)
   have h_term (v : InfinitePlace E) : t v = (Φ v x).re - (Φ v (i * x)).re * Complex.I := by
     have h_sq : Φ v i ^ 2 = Complex.I ^ 2 := by
@@ -219,27 +214,54 @@ lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040
     unfold t
     split_ifs
     exacts [map_isIntegral_int _ hx, map_isIntegral_int (starRingEnd ℂ) (map_isIntegral_int _ hx)]
-  have h_sum : ∑ v : InfinitePlace E, t v = ((p : ℝ) - (q : ℝ) * Complex.I) / 2 := by
-    simp only [h_term, ← hp, ← hq, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum]
+  have h_sum : ∑ v : InfinitePlace E, t v = ((p : ℂ) - q * Complex.I) / 2 := by
+    simp only [h_term, ← Complex.ofReal_intCast, ← hp, ← hq, Finset.sum_sub_distrib,
+      ← Finset.sum_mul, ← Finset.mul_sum]
     push_cast
     ring
+  rw [← h_sum]
+  exact h_int
+
+/-- For integers `p` and `q`, if the complex number `((p : ℂ) - q * Complex.I) / 2` is integral
+over `ℤ`, then `p` is even. -/
+private lemma even_of_isIntegral_sub_mul_I_div_two {p q : ℤ}
+    (h : IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2)) :
+    Even p := by
+  -- The squared absolute value `(p² + q²) / 4` of `(p - q I) / 2` is an integer, so `p` is even.
+  let z : ℂ := ((p : ℂ) - q * Complex.I) / 2
   have h_norm : IsIntegral ℤ (algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4)) := by
-    have h_eq : algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4) =
-        (∑ v : InfinitePlace E, t v) * starRingEnd ℂ (∑ v : InfinitePlace E, t v) := by
-      rw [h_sum, Complex.mul_conj, Complex.normSq_div]
-      simp [Complex.normSq_apply, sq]
-      norm_num
+    have h_eq : algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4) = z * starRingEnd ℂ z := by
+      rw [Complex.mul_conj]
+      simp [z, Complex.normSq_apply]
+      ring
     rw [h_eq]
-    exact h_int.mul (map_isIntegral_int (starRingEnd ℂ) h_int)
+    exact h.mul (map_isIntegral_int (starRingEnd ℂ) h)
   obtain ⟨m, hm⟩ : ∃ m : ℤ, algebraMap ℤ ℚ m = (p ^ 2 + q ^ 2) / 4 :=
     IsIntegrallyClosed.isIntegral_iff.1 h_norm.tower_bot_of_field
   have h_four : 4 * m = p ^ 2 + q ^ 2 := by
     rw [eq_intCast, eq_div_iff four_ne_zero, mul_comm] at hm
     exact_mod_cast hm
-  obtain ⟨n, rfl⟩ : Even p := by
-    obtain ⟨a, rfl | rfl⟩ := Int.even_or_odd' p
-    · exact even_two_mul a
-    · obtain ⟨b, rfl | rfl⟩ := Int.even_or_odd' q <;> lia
+  obtain ⟨a, rfl | rfl⟩ := Int.even_or_odd' p
+  · exact even_two_mul a
+  · obtain ⟨b, rfl | rfl⟩ := Int.even_or_odd' q <;> lia
+
+/-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
+`-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
+the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
+lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {x : E}
+    (hx : IsIntegral ℤ x) :
+    ∃ n : ℤ, ∑ v : InfinitePlace E, (Φ v x).re = n := by
+  -- Let `i² = -1` in `E`. For the traces `p` of `x` and `q` of `i x`, the number `(p - q I) / 2`
+  -- is an algebraic integer, so `p` is even.
+  obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
+    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
+  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p :=
+    exists_int_eq_sum_two_mul_re hx
+  obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
+    exists_int_eq_sum_two_mul_re (i.property.mul hx)
+  have h_int : IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2) :=
+    isIntegral_sub_mul_I_div_two_of_sum_re hx hi hp hq
+  obtain ⟨n, rfl⟩ : Even p := even_of_isIntegral_sub_mul_I_div_two h_int
   rw [← Finset.mul_sum] at hp
   push_cast at hp
   exact ⟨n, by linarith⟩

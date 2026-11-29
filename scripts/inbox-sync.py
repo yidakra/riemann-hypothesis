@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the `inbox` label on the pull requests that are waiting for a maintainer's first response.
+"""Keep the `inbox` and `need human` labels on the pull requests that are waiting for a maintainer.
 
 The inbox workflow runs this from its trusted checkout: for one pull request when it is opened,
 reopened, marked ready, turned back into a draft, commented on, reviewed, relabelled or closed,
@@ -28,6 +28,32 @@ A maintainer who takes `inbox` off by hand is not overruled until the pull reque
 again. One who puts it back asks for another look: it then stays until the next response, not
 counting their own in the ten minutes after, which usually just say why.
 
+The inbox is for a first response. A review can also say that the next step is a maintainer's
+decision, and `need human` marks the pull requests where that is the latest word. A review gives a
+verdict in its first line, "**Review of `<commit>`: <verdict>**" or, for a later look,
+"**Follow-up on `<commit>`: <verdict>**", and a review that approves or requests changes gives one
+without that line. Only verdicts by someone with triage access or more count, and not the author's.
+An open pull request has the label when its latest verdict is "needs maintainer decision". A later
+verdict that says something else takes it off, and so does the pull request entering review again,
+since it is then in the inbox: it stays off until the next verdict. (On a branch with no inbox,
+entering review again changes nothing.) Being a draft or a batch, or carrying `approved`, `deferred`
+or a label that keeps a pull request out of the inbox, takes it off while that lasts, and it comes
+back when one of those labels comes off, except `awaiting-author`, whose coming off is the pull
+request entering review again. Only the latest 50 reviews are read. When all 50 give no verdict, or
+there is no verdict and no hand change, the label is left as it is, unless the pull request entered
+review again after the label last changed, so that reviews by anyone cannot push a verdict out and
+change it. Closing takes it off. A push
+does not: the question usually stands until a reviewer looks again. Nor does a comment, since what it
+decides cannot be read from it, so a maintainer who answers the question in a comment takes the
+label off by hand. A person who puts the label on or takes it off by hand is followed until the next
+verdict or until the pull request enters review again, apart from the states above, which take it
+off while they last. Putting it on or taking it off is not a response for the inbox. Only the latest
+100 label changes are read too, and a hand change older than those is forgotten.
+
+The list of open pull requests can show a timeline as it was days before, while its labels and
+reviews are current. So the sweep decides `need human` from that list only to see whether a change
+might be needed, and makes it only after reading the pull request again.
+
 The branch `alpoge` holds the work done before `main` was replaced, and about 1,200 open pull
 requests are based on it. Whether it will be kept up is undecided, and it may be phased out. Until
 then its pull requests have an inbox of their own, `alpoge-inbox`, so that they do not crowd the
@@ -51,6 +77,7 @@ import argparse
 import datetime
 import importlib.util
 from pathlib import Path
+import re
 import sys
 
 _REST_SPEC = importlib.util.spec_from_file_location("rh_github_rest", Path(__file__).with_name("github-rest.py"))
@@ -65,8 +92,10 @@ MAIN = "main"
 INBOXES = {MAIN: INBOX, "alpoge": "alpoge-inbox"}
 # On every open pull request based on `alpoge`, whose future is undecided (see above).
 ALPOGE = "alpoge"
+# On an open pull request whose latest verdict asks for a maintainer's decision (see above).
+NEED = "need human"
 # Labels that this script keeps up to date. Someone adding or removing one has not responded.
-OWN = set(INBOXES.values()) | {ALPOGE}
+OWN = set(INBOXES.values()) | {ALPOGE, NEED}
 # A sweep changes the labels of at most about this many pull requests, those based on `main` first,
 # and leaves the rest to the next sweep. The workflows share an allowance of REST requests an hour,
 # and one sweep could otherwise spend it, such as the first, which labels some 1,200 pull requests
@@ -76,6 +105,19 @@ CHANGES = 100
 WAITING = _labels.WAITING
 # Labels that mean a maintainer has already decided what happens next.
 DECIDED = (_labels.QUEUED, _labels.BUILDING, _labels.MEMBER, WAITING)
+# Labels that take `need human` off while they are on: those that keep a pull request out of the
+# inbox, and `approved` and `deferred`.
+SETTLED = DECIDED + ("approved", "deferred")
+# The first line of a review that gives a verdict: "**Review of `<commit>`: <verdict>**", or
+# "**Follow-up on `<commit>`: <verdict>**" for a later look. The backquotes may be left out. Anyone
+# can post a review, so the pattern has no two parts that can match the same text, which would let a
+# long run of spaces take it hours, and only the start of the line is read (VERDICT_LENGTH).
+VERDICT = re.compile(r"\*\*(?:Review of|Follow-up on) `?[0-9a-f]{7,40}`?:([^*\n]*)\*\*", re.IGNORECASE)
+VERDICT_LENGTH = 300
+# The verdict that asks for a maintainer's decision.
+ASKS = "needs maintainer decision"
+# The verdict of a review that approves or requests changes and has no verdict line.
+STATES = {"APPROVED": "approved", "CHANGES_REQUESTED": "changes requested"}
 # Labels that label-pr.yml keeps up to date from the files a pull request changes and its size.
 # Someone adding or removing one of these by hand has not responded to the pull request: they were
 # all put on by hand once, before that workflow existed.
@@ -88,6 +130,7 @@ ROLES = ("admin", "maintain", "write", "triage")
 GRACE = datetime.timedelta(minutes=10)
 
 # The latest 50 comments and reviews and 100 timeline events are enough for any pull request here.
+REVIEWS = 50
 ACTOR = "{ __typename login }"
 FIELDS = f"""
   number state isDraft baseRefName headRefName createdAt
@@ -95,7 +138,7 @@ FIELDS = f"""
   author {{ login }}
   labels(first: 100) {{ nodes {{ name }} }}
   comments(last: 50) {{ nodes {{ createdAt author {ACTOR} }} }}
-  reviews(last: 50) {{ nodes {{ state submittedAt author {ACTOR} }} }}
+  reviews(last: {REVIEWS}) {{ nodes {{ state submittedAt body author {ACTOR} }} }}
   timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, READY_FOR_REVIEW_EVENT,
                                        REOPENED_EVENT]) {{
     nodes {{
@@ -146,8 +189,8 @@ class GitHub(_rest.GitHub):
                 return found
             after = page["pageInfo"]["endCursor"]
 
-    def closed_in_inbox(self, name=INBOX):
-        """The numbers of closed pull requests that still carry the inbox label `name`."""
+    def closed_with(self, name=INBOX):
+        """The numbers of closed pull requests that still carry the label `name`."""
         found = self.graphql(CLOSED, q=f'repo:{self.repo} is:pr is:closed label:"{name}"')
         return [node["number"] for node in found["search"]["nodes"] if node]
 
@@ -199,13 +242,25 @@ def person(actor):
     return actor.get("login")
 
 
+def verdict(review):
+    """What a review says of the pull request, in lower case, or None if it gives no verdict (see
+    VERDICT and STATES)."""
+    first = (review.get("body") or "").lstrip().split("\n", 1)[0][:VERDICT_LENGTH]
+    found = VERDICT.match(first)
+    said = found.group(1).strip().rstrip(".").lower() if found else ""
+    return said or STATES.get(review.get("state"))
+
+
 def pull(node, repo):
     """What this script needs to know about a pull request, from GraphQL's answer. `repo` is this
     repository, as `owner/name`."""
     entered = when(node["createdAt"])
     inbox = INBOXES.get(node["baseRefName"])
+    author = (node.get("author") or {}).get("login")
     added = added_by = removed = removed_by = None
-    responses = []
+    # The latest time a person put `need human` on or took it off, and the latest time anyone did.
+    marked = changed = None
+    responses, verdicts = [], []
     # Timeline events come oldest first, so the last of each kind is the latest.
     for item in node["timelineItems"]["nodes"]:
         kind, at = item["__typename"], when(item["createdAt"])
@@ -224,6 +279,10 @@ def pull(node, repo):
                 added, added_by = at, actor
             else:
                 removed, removed_by = at, actor
+        elif name == NEED:
+            changed = at
+            if actor:
+                marked = {"by": actor, "at": at, "on": kind == "LabeledEvent"}
         elif actor and name not in AUTOMATIC and name not in OWN:
             responses.append({"login": actor, "at": at, "did": "changed its labels"})
     for comment in node["comments"]["nodes"]:
@@ -233,17 +292,25 @@ def pull(node, repo):
     for review in node["reviews"]["nodes"]:
         login = person(review.get("author"))
         if login and review.get("submittedAt") and review.get("state") != "PENDING":
-            responses.append({"login": login, "at": when(review["submittedAt"]), "did": "reviewed it"})
+            moment = when(review["submittedAt"])
+            responses.append({"login": login, "at": moment, "did": "reviewed it"})
+            said = verdict(review) if login != author else None
+            if said:
+                verdicts.append({"login": login, "at": moment, "said": said})
     responses.sort(key=lambda response: response["at"])
+    verdicts.sort(key=lambda found: found["at"])
     return {
         "number": node["number"], "open": node["state"] == "OPEN", "draft": node["isDraft"],
         "base": node["baseRefName"], "inbox": inbox,
         "batch": _labels.holds_batch(repo, (node.get("headRepository") or {}).get("nameWithOwner"),
                                      node["headRefName"]),
-        "ref": node["headRefName"], "author": (node.get("author") or {}).get("login"),
+        "ref": node["headRefName"], "author": author,
         "labels": {label["name"] for label in node["labels"]["nodes"]},
         "entered": entered, "responses": responses,
         "added": added, "added_by": added_by, "removed": removed, "removed_by": removed_by,
+        "verdicts": verdicts, "marked": marked, "changed": changed,
+        # Whether as many reviews were read as the query asks for, so that older ones may be missing.
+        "full": len(node["reviews"]["nodes"]) >= REVIEWS,
     }
 
 
@@ -305,10 +372,57 @@ def decide(gh, pr):
     return "add", "it is waiting for a response"
 
 
+def need(gh, pr):
+    """What to do with `need human`: ("add" or "remove" or None, and why)."""
+    off = "remove" if NEED in pr["labels"] else None
+    if not pr["open"]:
+        return off, "it is closed"
+    if pr["draft"]:
+        return off, "it is a draft"
+    if pr["batch"]:
+        return off, "it is a batch"
+    settled = [label for label in SETTLED if label in pr["labels"]]
+    if settled:
+        return off, "it is labelled " + " and ".join(f"`{label}`" for label in settled)
+    # The latest verdict by someone with triage access. Each reviewer's access is looked up once a
+    # run, and almost every verdict here is by the same few people.
+    found = next((each for each in reversed(pr["verdicts"]) if gh.can_triage(each["login"])), None)
+    marked = pr["marked"]
+    if found is None and (marked is None or pr["full"]):
+        # Only the latest 50 reviews are read, and anyone can post reviews, so the verdict the
+        # label was last put on or taken off for may be one of those no longer read. The label
+        # stays as it is then, so that fifty reviews by someone else cannot change it, unless the
+        # pull request entered review again after its last change. A hand change is itself the
+        # label's last change. Without a verdict, a hand change that fewer reviews leave in view
+        # is followed below.
+        changed = pr["changed"]
+        if off and pr["inbox"] and changed is not None and pr["entered"] > changed:
+            return "remove", "it entered review again, so it is in the inbox"
+        return None, "no review read gives a verdict"
+    # Whichever came last decides, a hand change winning a tie with a verdict and both winning one
+    # with entering review: (when, whether the label should be on, why).
+    choices = []
+    if marked:
+        choices.append((marked["at"], marked["on"],
+                        f"{marked['by']} {'put it on' if marked['on'] else 'took it off'} by hand"))
+    if found:
+        asks = found["said"].startswith(ASKS)
+        said = "asks for a maintainer's decision" if asks else f"is \"{found['said']}\""
+        choices.append((found["at"], asks, f"the latest verdict, {found['login']}'s, {said}"))
+    if pr["inbox"]:
+        # A pull request based on a branch with no inbox goes nowhere when it enters review.
+        choices.append((pr["entered"], False, "it entered review again, so it is in the inbox"))
+    _, on, why = max(choices, key=lambda choice: choice[0])
+    if on != (off is not None):
+        return ("add" if on else "remove"), why
+    return None, why
+
+
 def tidy(pr):
     """The other labels this script keeps, as ("add" or "remove", label, why) for each change: the
     inbox labels of other branches come off, and `alpoge` is on the open pull requests based on
-    `alpoge` and on no other open pull request."""
+    `alpoge` and on no other open pull request. `need human` is decided apart, by `need`, since that
+    can need GitHub's API."""
     changes = [("remove", name, f"it is based on `{pr['base']}`") for name in sorted(INBOXES.values())
                if name != pr["inbox"] and name in pr["labels"]]
     if pr["open"]:
@@ -320,6 +434,11 @@ def tidy(pr):
 
 def where(name):
     return "the inbox" if name == INBOX else f"the `{name}` inbox"
+
+
+def taken_off(name):
+    """What the log says when the label `name` comes off."""
+    return f"taken out of {where(name)}" if name in INBOXES.values() else f"no longer labelled `{name}`"
 
 
 def sync(gh, number=None, log=None):
@@ -347,6 +466,31 @@ def sync(gh, number=None, log=None):
         gh.label(pr["number"], action == "add", name)
         pr["labels"] = (pr["labels"] | {name}) if action == "add" else (pr["labels"] - {name})
 
+    def flagging(pr):
+        """need(gh, pr) and no error, or (None, None, the error) when an access lookup failed,
+        which should not hold up the pull request's other labels."""
+        try:
+            return need(gh, pr) + (None,)
+        except RuntimeError as error:
+            return None, None, error
+
+    need_label = {}
+
+    def can_flag():
+        # `need human` missing, or renamed on GitHub, or a lookup that fails, is reported once and
+        # fails the run, but stops nothing else: the inbox labels are what this workflow is for.
+        if NEED not in need_label:
+            try:
+                need_label[NEED] = gh.label_exists(NEED)
+                why = f"there is no `{NEED}` label in {gh.repo}. Was it renamed?"
+            except RuntimeError as error:
+                need_label[NEED], why = False, f"its label could not be looked up: {error}"
+                gh.failed = True
+            if not need_label[NEED]:
+                gh.failed = gh.failed or not gh.dry_run
+                log.append(f"`{NEED}` is put on no pull request this run, because {why}")
+        return need_label[NEED]
+
     if number is None:
         pulls = gh.pulls()
     else:
@@ -360,21 +504,30 @@ def sync(gh, number=None, log=None):
     for i, pr in enumerate(pulls):
         try:
             action, why = decide(gh, pr) if pr["inbox"] else (None, unavailable(pr))
+            flag = flagging(pr)
             if budget is not None and budget <= 0:
-                deferred += bool(action or tidy(pr))
+                deferred += bool(action or tidy(pr) or flag[0])
                 continue
-            if (action or tidy(pr)) and number is None:
+            if (action or tidy(pr) or flag[0]) and number is None:
                 # The sweep read this pull request a while ago. A response, a close, a label put
                 # back or a pull request marked ready since then would otherwise be missed.
                 pr = pulls[i] = gh.pull(pr["number"]) or pr
                 action, why = decide(gh, pr) if pr["inbox"] else (None, unavailable(pr))
+                flag = flagging(pr)
             if action:
                 change(pr, action, pr["inbox"])
                 log.append(f"#{pr['number']}: {'put in' if action == 'add' else 'taken out of'} "
                            f"{where(pr['inbox'])}, because {why}")
             elif number is not None:
                 log.append(f"#{pr['number']}: left as it was, because {why}")
-            for action, name, because in tidy(pr):
+            changes = tidy(pr)
+            action, because, error = flag
+            if error:
+                gh.failed = True
+                log.append(f"#{pr['number']}: `{NEED}` left as it was, because {error}")
+            elif action and (action == "remove" or can_flag()):
+                changes.append((action, NEED, because))
+            for action, name, because in changes:
                 change(pr, action, name)
                 log.append(f"#{pr['number']}: {'labelled' if action == 'add' else 'no longer labelled'} "
                            f"`{name}`, because {because}")
@@ -386,20 +539,22 @@ def sync(gh, number=None, log=None):
         log.append(f"{deferred} more pull requests need their labels changed: the next sweep carries on")
     if number is None:
         # A closed pull request whose `closed` run failed would keep the label for good otherwise.
-        for name in INBOXES.values():
+        for name in [*INBOXES.values(), NEED]:
             try:
-                for closed in gh.closed_in_inbox(name):
+                for closed in gh.closed_with(name):
                     gh.label(closed, False, name)
-                    log.append(f"#{closed}: taken out of {where(name)}, because it is closed")
+                    log.append(f"#{closed}: {taken_off(name)}, because it is closed")
             except RuntimeError as error:
                 gh.failed = True
-                log.append(f"closed pull requests in {where(name)}: skipped, because {error}")
+                log.append(f"closed pull requests labelled `{name}`: skipped, because {error}")
         for branch, name in INBOXES.items():
             # The pull requests the sweep read as open, some of which may have closed since.
             based = [pr for pr in pulls if pr["base"] == branch]
             waiting = sum(name in pr["labels"] and pr["open"] for pr in based)
             log.append(f"{waiting} of the {len(based)} open pull requests based on `{branch}` are in "
                        f"{where(name)}")
+        needing = sum(NEED in pr["labels"] and pr["open"] for pr in pulls)
+        log.append(f"{needing} open pull requests are labelled `{NEED}`")
     return log
 
 

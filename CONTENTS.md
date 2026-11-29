@@ -95,7 +95,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/Objects/LiftChains` (361): Chains of theta lifts, jointly invariant combinations, and free levels
 - `New/UpperBound/Objects/Parameters` (669): Index sets, signs and parameters of the grids; the parameters of every step correspond
 - `New/UpperBound/Objects/Columns` (566): Levels of the chain, chain data, and the composite lift
-- `New/UpperBound/Objects/Rows` (541): Spaces Y_j and W_j, the forms on them, and the target parameter
+- `New/UpperBound/Objects/Rows` (549): Spaces Y_j and W_j, the forms on them, and the target parameter
 - `New/UpperBound/Objects/RowChain` (290): The chain of theta lifts ι_μ along the spaces Y_j: level, character and 𝖦-equivariance
 - `New/UpperBound/Objects/PoincareMap` (157): The Poincaré map
 - `New/UpperBound/Objects/CharactersAtLevel` (102): Characters of the lifts of the chain above the level N
@@ -195,8 +195,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/SquareExpansion` (474): The expansion of the squares and the second moment near the Bessel subgroup
 - `New/Spanning/Unfolding/MomentBounds` (376): The second moment over the whole group
 - `New/Spanning/Unfolding/Moments` (746): The second moments of the operators `P* s P`, and good forms
-- `New/Spanning/Unfolding/PoincareSeries` (649): Poincaré series of fitting spaces, unfolding, Petersson products and source form coordinates
-- `New/Spanning/Unfolding/BesselFormula` (249): The Bessel function as an integral over `R(F_∞)`
+- `New/Spanning/Unfolding/PoincareSeries` (620): Poincaré series of fitting spaces, unfolding, Petersson products and source form coordinates
+- `New/Spanning/Unfolding/BesselFormula` (236): The Bessel function as an integral over `R(F_∞)`
 - `New/Spanning/Unfolding/FrameMass` (239): Masses of spheres and of frames
 - `New/Spanning/Unfolding/FillingAdmissible` (529): Filling data for admissible data: fit to Y₀, Bessel bounds, standing hypotheses
 - `New/Spanning/Unfolding/SeriesPeriod` (503): The Poincaré map as a Poincaré series of the Bessel function
@@ -230,7 +230,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: products, positivity and lower semicontinuity
 - `New/Spanning/MainTerm/KloostermanSum` (148): The orbital integral at the finite places is a Kloosterman sum
-- `New/Spanning/MainTerm/Frequencies` (197): Sums over frequencies
 - `New/Spanning/MainTerm/GlobalSieve` (811): One-sided Poisson summation, sums over frequencies, and the sieve over all places
 - `New/Spanning/MainTerm/FillingLevel` (380): The place and level of a set of primes, orbit sums and the set of entries
 - `New/Spanning/MainTerm/GlobalToLocal` (599): Class sums as orbit sums, and unfolding at a set of primes
@@ -864,6 +863,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/SharpMinors` (181): Maximal minors and lengths
 - `Lib/General/Algebra/LevelModulus` (229): Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
 - `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality
+- `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers of a nonzero field element
 
 **Analysis**: Real and complex analysis
 
@@ -890,7 +890,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `Lib/General/Groups/CongruenceSubgroups` (254): Integral, congruence and unitary matrix groups over a ring, with their topology
 - `Lib/General/Groups/IndexOfProduct` (9): The index of a product of subgroups is the product of the indices
-- `Lib/General/Groups/BesselGroups` (138): Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
+- `Lib/General/Groups/BesselGroups` (143): Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
 - `Lib/General/Groups/ProfiniteCharacters` (234): ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
 - `Lib/General/Groups/CharacterTheory` (495): Characters of finite groups: averages, virtual characters and central projections
 

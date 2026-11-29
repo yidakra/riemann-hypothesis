@@ -148,20 +148,22 @@ lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsCon
   -- the same norm as `y`.
   let e : 𝔸f E := idem R
   have h_idem : e * e = e := idem_mul_self R
-  have h_idem_star : star e * star e = star e := by rw [← star_mul', h_idem]
+  have h_idem_star : star e * star e = star e := IsIdempotentElem.star h_idem
   have h_disj : e * star e = 0 := idem_mul_star hR
-  let cut (y : 𝔸f E) : 𝔸f E := y + e * (1 - y) - star (e * (1 - y)) * y
-  have h_mem {y : 𝔸f E} (hy : y ∈ Ô E) : cut y ∈ Ô E :=
-    have h_part : e * (1 - y) ∈ Ô E := mul_mem (idem_mem_Ô R) (sub_mem (one_mem _) hy)
-    sub_mem (add_mem hy h_part) (mul_mem (star_mem_Ô h_part) hy)
+  let cut (y : 𝔸f E) : 𝔸f E := e + star e * (y * star y) + (1 - e - star e) * y
+  have h_mem {y : 𝔸f E} (hy : y ∈ Ô E) : cut y ∈ Ô E := by
+    have he := idem_mem_Ô R
+    have he_star := star_mem_Ô he
+    exact add_mem (add_mem he (mul_mem he_star (mul_mem hy (star_mem_Ô hy))))
+      (mul_mem (sub_mem (sub_mem (one_mem _) he) he_star) hy)
   have h_norm (y : 𝔸f E) : cut y * star (cut y) = y * star y := by
-    simp only [cut, star_sub, star_add, star_mul', star_star, star_one]
+    simp only [cut, star_add, star_mul', star_star, star_sub, star_one]
     grind -- uses that `e` and `star e` are orthogonal idempotents
   have h_mul (y z : 𝔸f E) : cut y * cut z = cut (y * z) := by
-    simp only [cut, star_sub, star_mul', star_one]
+    simp only [cut, star_mul']
     grind
   have h_cut_on (y : 𝔸f E) : e * cut y = e := by
-    simp only [cut, star_mul']
+    dsimp only [cut]
     grind
   have h_inv : cut x.val * cut x⁻¹.val = 1 := by
     simp only [h_mul, ← Subring.coe_mul, x.mul_inv, Subring.coe_one]
@@ -196,27 +198,13 @@ lemma Space.finsum_finHeisenbergOp_unit_smul (a : (Ô E)ˣ) (g : Gf E n) :
     ∑ᶠ q : stdLattice E n ⧸
         ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n),
       V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
-  let Λ : AddSubgroup (n → 𝔸f E) := stdLattice E n
-  let Λ' : AddSubgroup Λ := (Λ.comap g.val.val.mulVecLin).addSubgroupOf Λ
-  -- Multiplication by `a` is an automorphism `mulUnit` of `Λ` that preserves `Λ' = Λ ∩ g⁻¹ Λ`.
-  let mulUnit : Λ ≃+ Λ :=
-    { toFun x := ⟨a.val.val • x.val, smul_mem_stdLattice a.val.property x.property⟩
-      invFun x := ⟨a⁻¹.val.val • x.val, smul_mem_stdLattice a⁻¹.val.property x.property⟩
-      left_inv x := Subtype.ext (inv_smul_smul a x.val)
-      right_inv x := Subtype.ext (smul_inv_smul a x.val)
-      map_add' x y := Subtype.ext (smul_add a.val.val x.val y.val) }
-  have h_map : Λ'.map mulUnit = Λ' := AddSubgroup.ext fun x ↦ by
-    rw [AddSubgroup.map_equiv_eq_comap_symm]
-    change g.val.val *ᵥ a⁻¹.val.val • x.val ∈ Λ ↔ g.val.val *ᵥ x.val ∈ Λ
-    rw [mulVec_smul]
-    exact ⟨fun h ↦ by simpa [smul_smul,
-      ← Subring.coe_mul] using smul_mem_stdLattice a.val.property h,
-      smul_mem_stdLattice a⁻¹.val.property⟩
-  -- The term at a coset times `a` is the term at the coset moved by `mulUnit`.
-  let perm : Λ ⧸ Λ' ≃+ Λ ⧸ Λ' := QuotientAddGroup.congr Λ' Λ' mulUnit h_map
+  let Λ := intVectors (Ô E) n
+  let Λ' := (preimageLattice (Ô E) g.val.val).comap Λ.subtype
+  -- The quotient is an Ô-module, so multiplication by a unit permutes its cosets.
+  let perm := LinearEquiv.smulOfUnit (M := Λ ⧸ Λ') a
   have h_term (q : Λ ⧸ Λ') : V.finHeisenbergOp (a.val.val • g.val.val *ᵥ q.out.val) V.vacElem =
       V.finHeisenbergOp (g.val.val *ᵥ (perm q).out.val) V.vacElem := by
-    have h_rep : QuotientAddGroup.mk (mulUnit q.out) = perm q := congrArg perm q.out_eq'
+    have h_rep : QuotientAddGroup.mk (a • q.out : Λ) = perm q := congrArg perm q.out_eq'
     rw [← mulVec_smul]
     exact (V.finHeisenbergOp_mulVec_out_vacElem h_rep).symm
   exact finsum_eq_of_bijective perm perm.bijective h_term

@@ -10,7 +10,7 @@ public import Lib.General.Combinatorics
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.DiscreteSeries.Character.WeylCharacterFormula
 import Lib.GLn.SchurModule.SchurNorm
-import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.General.Algebra.IntegerPowerProducts
 import Lib.Shimura.TraceFormula.MarkedDefiniteSums
 import Lib.Shimura.Transfer.MarkedPairs
 

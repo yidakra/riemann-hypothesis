@@ -94,11 +94,7 @@ lemma commute_affineAction_iff (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g
     (hφ : IsFrob A k φ ∨ IsFrob A k φ⁻¹) (hγ : γ ∈ inertiaGroup Gal(Ω/E) A) :
     Commute (affineAction hc φ) (affineAction hc γ) ↔
       k ≡ 1 [MOD orderOf (affineAction hc γ)] := by
-  have h_one : c 1 = 0 := by simpa using hc 1 1
-  have h_near : ∀ᶠ g : Gal(Ω/E) in nhds 1,
-      g ∈ inertiaGroup Gal(Ω/E) A → affineAction hc g = 1 := by
-    filter_upwards [hc_lc.eventually_eq 1, h_open] with g hcg hρg hg
-    exact Equiv.ext fun u ↦ by simp [affineAction_apply, hcg, h_one, hρg hg]
+  have h_near := affineAction_eq_one_near hc (hc_lc.eventually_eq 1) h_open
   let f := affineAction hc
   have at_frob {σ : Gal(Ω/E)} (hf : IsFrob A k σ) :
       Commute (f σ) (f γ) ↔ k ≡ 1 [MOD orderOf (f γ)] := by

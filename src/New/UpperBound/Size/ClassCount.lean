@@ -184,7 +184,7 @@ lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [Ne
   have h_card : (Set.univ : Set (StdClasses (stdLevel E n))).encard ≤
       ENNReal.ofReal ((1 + 2 * shortBasisConst E n N ^ 3) ^
         (card (Bool × n × n) * Core.numInfPlaces E * 2)) :=
-    Filling.encard_le_of_isIntegral_norm_le invariant (by positivity)
+    Filling.encard_le_of_isIntegral_norm_le invariant
       (fun g _ ⟨k, i, j⟩ ↦ ⟨h_invariant_int g k i j, h_invariant_le g k i j⟩)
       h_invariant_inj.injOn
   rw [← Set.ncard_univ, show 4 * Core.numInfPlaces E * card n ^ 2 =

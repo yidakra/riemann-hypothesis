@@ -9,7 +9,7 @@ public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.LinearAlgebra.PolarDecomposition
-import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.General.Algebra.IntegerPowerProducts
 
 /-!
 # Adelic Minkowski theorems and counts of rational points in boxes

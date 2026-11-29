@@ -256,6 +256,71 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     simp [(block b).2 (mem_filter.1 hb).2, swap_d, glOp, raiseOp, lowerOp]
   exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
+omit [Fintype R] in
+variable (T) in
+/-- For `∂_{r, c} = pderiv (T.varEquiv (r, c))`, the sum of Fischer inner products
+`⟪∂_{a, c} (∂_{a, d} P), ∂_{b, c} (∂_{b, d} P)⟫_ℂ` over columns `c` and `d` with
+`T.varSign (a, c) = s` and `T.varSign (a, d) = -s`. -/
+private def DiscreteSeries.polarizationInnerSum (P : MvPolynomial ι ℂ) (s : ℤˣ) (a b : R) : ℂ :=
+  ∑ d with T.varSign (a, d) = -s, ∑ c with T.varSign (a, c) = s,
+    ⟪pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (a, d)) P),
+      pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P)⟫_ℂ
+
+omit [Fintype R] in
+/-- Changing the sign `s` to `-s` does not change `polarizationInnerSum T P s a b`. -/
+private theorem DiscreteSeries.polarizationInnerSum_neg {P : MvPolynomial ι ℂ} (s : ℤˣ)
+    (a b : R) :
+    polarizationInnerSum T P (-s) a b = polarizationInnerSum T P s a b := by
+  simp only [polarizationInnerSum, neg_neg]
+  rw [sum_comm]
+  refine sum_congr rfl fun d _ ↦ sum_congr rfl fun c _ ↦ ?_
+  rw [pderiv_comm (T.varEquiv (a, d)), pderiv_comm (T.varEquiv (b, d))]
+
+omit [Fintype R] in
+/-- For rows `a` and `b` with `ε a = ε b`, the Fischer inner product
+`⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ` equals
+`polarizationInnerSum T P s a b`. -/
+private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (s : ℤˣ)
+    {a b : R} (hab : ε a = ε b) :
+    ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = polarizationInnerSum T P s a b := by
+  -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
+  have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
+  simp only [polarization, sum_inner, sign_eq, polarizationInnerSum]
+  refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
+  have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
+    grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
+  rw [inner_X_mul.1, pderiv_mul, pderiv_X_of_ne hcd, zero_mul, zero_add, inner_X_mul.2,
+    pderiv_comm (T.varEquiv (b, d))]
+
+/-- If `l` is injective and the compact raising operators of the rows for `l` kill `P`, then
+`0 ≤ polarizationInnerSum T P 1 a b` for all rows `a` and `b` with `ε a = ε b`. -/
+private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [DecidableEq C]
+    {P : MvPolynomial ι ℂ} (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
+    {a b : R} (hab : ε a = ε b) :
+    0 ≤ polarizationInnerSum T P 1 a b := by
+  -- `polarizationInnerSum T P 1 a b` is a sum of squared norms for `a = b`, and one squared norm
+  -- by `polarization_one_eq_of_lt` otherwise.
+  obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
+  · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
+    exact CStarModule.inner_self_nonneg
+  · obtain rfl : b = a := hl h_eq
+    exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
+  · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
+      polarization_one_eq_of_lt h_prim hab.symm h_gt]
+    exact CStarModule.inner_self_nonneg
+
+/-- If the column Laplacians kill `P`, then the sum of `polarizationInnerSum T P 1 a b` over
+all rows `b` with `ε b = ε a` is `0`. -/
+private theorem DiscreteSeries.sum_polarizationInnerSum_eq_zero
+    {P : MvPolynomial ι ℂ} (h_harm : T.swap.IsLaplaceHarmonic P) (a : R) :
+    ∑ b with ε b = ε a, polarizationInnerSum T P 1 a b = 0 := by
+  -- Summing `pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P)` over the block of `a`
+  -- gives a Laplacian of `P`, up to sign.
+  simp only [polarizationInnerSum]
+  refine sum_comm.trans <| sum_eq_zero fun d hd ↦ sum_comm.trans <| sum_eq_zero fun c hc ↦ ?_
+  rw [← inner_sum, sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
+    inner_zero_right]
+
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. For rows `a`, `b` of equal sign, the
 polarisations `∑ X_bc ∂_ac P` over the columns `c` where `(a, c)` has sign `-s` and `∑ X_ac ∂_bc P`
@@ -266,50 +331,16 @@ theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C
     (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P) (s : ℤˣ)
     {a b : R} (hab : ε a = ε b) :
     ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = 0 := by
-  -- The pairing in the claim is `N s a b`, which does not depend on `s`. The numbers `N 1 a b` are
-  -- `≥ 0`, and their sum over the rows `b` with `ε b = ε a` is a pairing with the Laplacians of the
-  -- columns, which is `0`. So all of them vanish.
-  let u (a : R) (c d : C) : MvPolynomial ι ℂ :=
-    pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (a, d)) P)
-  let N (s : ℤˣ) (a b : R) : ℂ :=
-    ∑ d with T.varSign (a, d) = -s, ∑ c with T.varSign (a, c) = s, ⟪u a c d, u b c d⟫_ℂ
-  have u_comm (a : R) (c d : C) : u a c d = u a d c := pderiv_comm ..
-  have N_neg (s : ℤˣ) (a b : R) : N (-s) a b = N s a b := by
-    simp only [N, neg_neg]
-    rw [sum_comm]
-    simp only [u_comm a, u_comm b]
-  -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
-  have inner_pol (s : ℤˣ) {a b : R} (hab : ε a = ε b) :
-      ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = N s a b := by
-    have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
-    simp only [polarization, sum_inner, sign_eq, N]
-    refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
-    have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
-      grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
-    rw [inner_X_mul.1, pderiv_mul, pderiv_X_of_ne hcd, zero_mul, zero_add, inner_X_mul.2,
-      u_comm b]
-  -- `N 1 a b` is a sum of squared norms for `a = b`, and one squared norm by
-  -- `polarization_one_eq_of_lt` otherwise.
-  have N_nonneg (a b : R) (hb : b ∈ univ.filter (ε · = ε a)) : 0 ≤ N 1 a b := by
-    have hab : ε a = ε b := (mem_filter.1 hb).2.symm
-    obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
-    · rw [← inner_pol 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
-      exact CStarModule.inner_self_nonneg
-    · obtain rfl : b = a := hl h_eq
-      exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
-    · rw [← N_neg, ← inner_pol (-1) hab, neg_neg, polarization_one_eq_of_lt h_prim hab.symm h_gt]
-      exact CStarModule.inner_self_nonneg
-  -- Summing `u b c d` over the block of `a` gives a Laplacian of `P`, up to sign.
-  have N_sum (a : R) : ∑ b with ε b = ε a, N 1 a b = 0 := by
-    simp only [N]
-    refine sum_comm.trans <| sum_eq_zero fun d hd ↦ sum_comm.trans <| sum_eq_zero fun c hc ↦ ?_
-    rw [← inner_sum, show (∑ b with ε b = ε a, u b c d) = 0 from
-      sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
-      inner_zero_right]
-  have N_zero : N 1 a b = 0 :=
-    (sum_eq_zero_iff_of_nonneg (N_nonneg a)).1 (N_sum a) b (mem_filter.2 ⟨mem_univ b, hab.symm⟩)
-  rw [inner_pol s hab]
-  obtain rfl | rfl := units_eq_one_or s <;> simp only [N_neg, N_zero]
+  -- The pairing in the claim is `polarizationInnerSum T P s a b`, which does not depend on `s`.
+  -- The numbers `polarizationInnerSum T P 1 a b` are `≥ 0`, and their sum over the rows `b`
+  -- with `ε b = ε a` is a pairing with the Laplacians of the columns, which is `0`. So all of
+  -- them vanish.
+  have h_zero : polarizationInnerSum T P 1 a b = 0 :=
+    (sum_eq_zero_iff_of_nonneg fun b' hb' ↦
+      polarizationInnerSum_nonneg hl h_prim (mem_filter.1 hb').2.symm).1
+      (sum_polarizationInnerSum_eq_zero h_harm a) b (mem_filter.2 ⟨mem_univ b, hab.symm⟩)
+  rw [inner_polarization_eq s hab]
+  obtain rfl | rfl := units_eq_one_or s <;> simp only [polarizationInnerSum_neg, h_zero]
 
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. If the rows `a`, `b` have equal sign and

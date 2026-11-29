@@ -306,15 +306,14 @@ lemma genIndex_det_eq_one (hO_open : IsOpen (O : Set R)) (hO_compact : IsCompact
 lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
     (hO_compact : IsCompact (O : Set R)) {k : GL n R} (hk : k ∈ intGL n O) :
     distribHaarChar (n → R) k = 1 := by
-  -- `k` preserves the compact open subgroup `L` of vectors with entries in `O`, so both indices
-  -- in `inv_distribHaarChar_eq_relIndex_div` are `1`.
-  let L : AddSubgroup (n → R) := (intVectors O n).toAddSubgroup
-  have h_stab : k⁻¹ • L = L :=
-    AddSubgroup.ext fun v ↦ mem_inv_pointwise_smul_iff.trans (mulVec_mem_intVectors_iff hk)
-  have h_div : (distribHaarChar (n → R) k⁻¹ : ℝ)⁻¹ = (k⁻¹ • L).relIndex L / L.relIndex (k⁻¹ • L) :=
-    inv_distribHaarChar_eq_relIndex_div L (isOpen_intVectors hO_open)
-      (isCompact_pi_infinite fun _ ↦ hO_compact) k⁻¹
-  simpa [h_stab] using h_div
+  borelize R
+  -- `k` preserves the compact open lattice, so its finite positive Haar measure forces scale one.
+  refine distribHaarChar_eq_of_measure_smul_eq_mul
+    ((isOpen_intVectors hO_open).measure_ne_zero addHaar ⟨0, zero_mem (intVectors O n)⟩)
+    (isCompact_pi_infinite fun _ ↦ hO_compact).measure_ne_top ?_
+  have h_stab : k • (intVectors O n : Set (n → R)) = intVectors O n :=
+    Set.ext fun _ ↦ mem_smul_set_iff_inv_smul_mem.trans (mulVec_mem_intVectors_iff (inv_mem hk))
+  simp [h_stab]
 
 /-- The diagonal matrix `diagGL d` with unit entries `d i` scales Haar measure on `n → R` by the
 product of the factors by which the `d i` scale Haar measure on `R`. -/

@@ -266,18 +266,18 @@ lemma beta_mul_realVac (x y : ι → ℂ) :
   simp only [realHeisenberg, realVac, ← exp_add]
   rw [h_exponent]
 
+omit [DecidableEq ι] in
 /-- For every real C, the function u ↦ exp(C‖u‖) exp(−|u|²/2) on ℂ^ι, with ‖u‖ the maximum norm
 and |u| the Euclidean norm, is integrable for the normalised Lebesgue measure
 `New.Fock.normalizedVolume`. -/
 lemma integrable_exp_mul_realVac (C : ℝ) :
     Integrable (fun u : ι → ℂ ↦ Real.exp (C * ‖u‖) * ‖realVac u‖) (normalizedVolume ι) := by
-  -- The wider Gaussian `exp (-|u|² / 4)` is integrable, since its integral is not zero.
-  have h_accretive : (scalar ι (4⁻¹ : ℂ)).IsAccretive := by norm_num [IsAccretive]
-  have h_gauss : ∫ u : ι → ℂ, exp (-(star u ⬝ᵥ scalar ι (4⁻¹ : ℂ) *ᵥ (u - 0))) ∂normalizedVolume ι =
-      (scalar ι (4⁻¹ : ℂ)).det⁻¹ :=
-    integral_gauss h_accretive 0
+  -- The wider diagonal Gaussian `exp (-|u|² / 4)` is integrable.
+  have h_gauss := TauCeti.integrable_cexp_neg_sum_mul_norm_sq_add
+    (a := fun _ : ι ↦ (4 : ℂ)⁻¹) (fun _ ↦ by norm_num) 0 0
   have h_int : Integrable (fun u : ι → ℂ ↦ exp (-(4⁻¹ * star u ⬝ᵥ u))) (normalizedVolume ι) := by
-    simpa using Integrable.of_integral_ne_zero (h_gauss.trans_ne (by simp))
+    simpa [normalizedVolume, star_dotProduct_self_eq_sum, Finset.mul_sum, ofReal_pow] using
+      h_gauss.smul_measure_nnreal (c := NNReal.pi⁻¹ ^ Fintype.card ι)
   refine (h_int.norm.const_mul (C ^ 2).exp).mono' (by fun_prop [realVac]) (.of_forall fun u ↦ ?_)
   -- As `realVac u = exp (-|u|² / 2)`, the bound on exponents `C ‖u‖ - |u|² / 2 ≤ C² - |u|² / 4`
   -- follows from `C ‖u‖ ≤ C² + ‖u‖² / 4 ≤ C² + |u|² / 4` (sup norm against Euclidean norm).

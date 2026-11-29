@@ -353,6 +353,29 @@ theorem IsMarked.exists_frobeniusCycle {P : Parameters} {D : Data P} {p : ℕ} [
 
 end Ring
 
+/-- Let `t` list the a-places that induce `l` or `star l`, each once, and let `i` be even for the
+Frobenius cycle `T` exactly when `t i` induces `l`. Then `D.heckeScalingExponent l` is `D.a` times
+the number of even `i`. -/
+private lemma heckeScalingExponent_eq_mul_card_isEven {P : Parameters} {D : Data P} {p : ℕ}
+    [Fact p.Prime] [PadicPlace p] {l : FinPlace D.E} {N : ℕ} [NeZero N] {W R : Type}
+    [CommRing W] [IsLocalRing W] [CommRing R] {T : FrobeniusCycle N W R} {t : ZMod N → D.Φ}
+    (ht_inj : t.Injective)
+    (ht_range : ∀ σ : D.Φ, σ ∈ Set.range t ↔
+      σ ∈ D.aPlaces ∧ (inducedPlace σ = l ∨ inducedPlace σ = star l))
+    (hT_even : ∀ i : ZMod N, T.isEven i ↔ inducedPlace (t i) = l) :
+    heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} := by
+  classical
+  have h_image : {σ ∈ D.aPlaces | inducedPlace σ = l} = image t {i : ZMod N | T.isEven i} := by
+    ext σ
+    simp only [mem_filter, mem_image, mem_univ, true_and, hT_even]
+    constructor
+    · rintro ⟨hσ_top, hσ_ind⟩
+      obtain ⟨i, rfl⟩ : σ ∈ Set.range t := (ht_range σ).2 ⟨hσ_top, .inl hσ_ind⟩
+      exact ⟨i, hσ_ind, rfl⟩
+    · rintro ⟨i, hi, rfl⟩
+      exact ⟨((ht_range (t i)).1 ⟨i, rfl⟩).1, hi⟩
+  rw [heckeScalingExponent, h_image, card_image_of_injective _ ht_inj]
+
 /-- Let `Λ` be a marked set of finite places above `p`, let `l ∈ Λ`, and let `j₀` be a natural
 number. The scaled Hecke operator at `l` acts on `D.SourceForm`, the forms of weight `D.columnCount`
 and level `D.levelX 0`; it is `p ^ A` times the Hecke operator of index `r` at `l`, where
@@ -399,17 +422,8 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
   have hι (i : ZMod N) (x : l.valuationSubringAtPrime D.E) :
       T.embedding i x = (if T.isEven i then Φ (t i) else (Φ (t i)).comp (starRingEnd D.E)) x := by
     simp only [hT_ι, hT_even, coe_letterEmbedding, embeddingToward]
-  have h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} := by
-    have h_image : {σ ∈ D.aPlaces | inducedPlace σ = l} = image t {i : ZMod N | T.isEven i} := by
-      ext σ
-      simp only [mem_filter, mem_image, mem_univ, true_and, hT_even]
-      constructor
-      · rintro ⟨hσ_top, hσ_ind⟩
-        obtain ⟨i, rfl⟩ : σ ∈ Set.range t := (ht_range σ).2 ⟨hσ_top, .inl hσ_ind⟩
-        exact ⟨i, hσ_ind, rfl⟩
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨((ht_range (t i)).1 ⟨i, rfl⟩).1, hi⟩
-    rw [heckeScalingExponent, h_image, card_image_of_injective _ ht_inj]
+  have h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} :=
+    heckeScalingExponent_eq_mul_card_isEven ht_inj ht_range hT_even
   have hfrobExp_pos : 0 < T.frobExp := h_odd.pos.trans_eq hT_o₀.symm
   have hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p := by
     simpa only [hT_o₀, hT_p] using h_orbits.o₀_le_ceilLogLifts

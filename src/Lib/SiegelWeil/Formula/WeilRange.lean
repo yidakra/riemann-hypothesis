@@ -138,6 +138,39 @@ lemma exists_compact_parabolic_normal_form :
     simp [hδ, ← (adeleMatrix _).mul_assoc, Matrix.mul_assoc, actsOnFrame_levi,
       actsOnFrame_radicalElement]
 
+include P in
+/-- Let the columns of the rational basis `Y` indexed by `I` span an isotropic subspace for `S.J`,
+let `W` be the basis dual to `Y` for `S.J` (`formDual`) and `D = projectionOff E I`. Then some
+`n × p` matrix `R` has `D R` left invertible and is isotropic for the Gram matrix of `W D`:
+`Rᴴ (W D)ᴴ J (W D) R = 0`. -/
+private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Finset n}
+    (h_isotropic : ∀ i ∈ I, ∀ j ∈ I, (Y.valᴴ * S.isUnit_J.unit.val * Y.val) i j = 0) :
+    ∃ R : Matrix n p E, HasLeftInv (projectionOff E I * R) ∧
+      Rᴴ * (((formDual S.isUnit_J.unit Y).val * projectionOff E I)ᴴ * S.J *
+        ((formDual S.isUnit_J.unit Y).val * projectionOff E I)) * R = 0 := by
+  let W : GL n E := formDual S.isUnit_J.unit Y
+  let D : Matrix n n E := projectionOff E I
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
+  -- `γ k`, which is then fixed by `W D W⁻¹`.
+  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
+  have hA_inv : HasLeftInv A :=
+    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
+  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ h_isotropic i i.property j j.property
+  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
+  let γk : Matrix n p E := γ.val.val * P.k
+  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
+    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
+    ext i j
+    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
+    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
+  -- So `R = W⁻¹ γ k` serves.
+  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
+    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
+      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
+  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
+  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
+  exact ⟨_, left_inv, isotropic⟩
+
 /-- Siegel sets for a hermitian space `S` with complete splitting `P`: there is a compact `Ω` such
 that every adelic point `g` of the unitary group is a rational point (embedded by `S.ratEmbed`)
 times the Levi element of `dyadicDiag x`, the diagonal matrix with entries `2 ^ x i` at infinity and
@@ -173,27 +206,11 @@ lemma exists_siegel_set :
   let D : Matrix n n E := projectionOff E I
   have mem_F : (W.val * D)ᴴ * S.J * (W.val * D) ∈ F := hY.gram_mem
   have mem_C : (S.move g).x⁻¹.val * (W.val * D).map toAdele ∈ C := hY.frame_mem
-  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
-  -- `γ k`, which is then fixed by `W D W⁻¹`.
-  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
-  have hA_inv : HasLeftInv A :=
-    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
-  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ hY.isotropic i i.property j j.property
-  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
-  let γk : Matrix n p E := γ.val.val * P.k
-  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
-    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
-    ext i j
-    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
-    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
-  -- So `W⁻¹ γ k` has the property asked of `r`; hence so does the value `R` of `r`, and by Witt's
-  -- theorem `W D R = a k` for a rational isometry `a`.
-  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
-    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
-      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
-  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
-  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
-  obtain ⟨⟨L, hL⟩, R_iso⟩ := hr I _ ⟨_, left_inv, isotropic⟩
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so `W⁻¹ γ k` has the property asked
+  -- of `r` for a rational isometry `γ` (`exists_hasLeftInv_projectionOff_mul_isotropic`); hence so
+  -- does the value `R` of `r`, and by Witt's theorem `W D R = a k` for a rational isometry `a`.
+  obtain ⟨⟨L, hL⟩, R_iso⟩ :=
+    hr I _ (exists_hasLeftInv_projectionOff_mul_isotropic P hY.isotropic)
   let R : Matrix n p E := r I ((W.val * D)ᴴ * S.J * (W.val * D))
   have frame_left_inv : L * W.val⁻¹ * (W.val * D * R) = 1 := by
     simpa [R, D, Matrix.mul_assoc] using hL

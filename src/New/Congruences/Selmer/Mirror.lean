@@ -388,6 +388,60 @@ lemma dualSelmer_frob_add_conj_frob_eq_zero {hp : IsTiedPrimes ℓ S₀ V W N P�
       (by simp [p, p', hPR, hPR']) _ h_mem
   simpa [p, p', hk, hk'] using h_zero
 
+/-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. As both vanish at
+`γ₀ = (x P₀).1.tameGenerator` and at `γ₀^c`, the form `Ψ = mirrorForm z y t` has the same value
+at `(h, h)` and at `(γ₀ h, γ₀ h)` for `h ∈ H`. -/
+private lemma mirrorForm_self_eq_tameGenerator_mul {hp : IsTiedPrimes ℓ S₀ V W N P₀ J x}
+    {hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1} {hN : M < N} {ha : a ∣ ℓ ^ M}
+    {A : ∀ v : FinPlace E, {A : ClosurePlace // IsPlaceOver A v}} {R : Finset (FinPlace E)}
+    {y : Gal(Ω/E) → CharacterModule (n → QuotSpan a)} {z : Gal(Ω/E) → n → QuotSpan a}
+    (hy : y ∈ T.dualSelmer hp hV hN ha A R) (hz : z ∈ T.tiedSelmer J J x i a) (t : O)
+    {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) :
+    mirrorForm z y t h h =
+      mirrorForm z y t ((x P₀).1.tameGenerator * h) ((x P₀).1.tameGenerator * h) := by
+  obtain ⟨hz_coc, -, -, -⟩ := mem_selmerModule_iff.1 hz
+  obtain ⟨hγ₀, hγ₀_conj⟩ := T.γ₀_mem_reductionKerInfConj (M := M) hp
+  obtain ⟨hU, hU_conj⟩ : h ∈ T.reductionKerInfConj M N := T.sahGroup_le_reductionKerInfConj hh
+  have hz₀ : z (x P₀).1.tameGenerator = 0 :=
+    T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz true
+  have hz₀_conj : z (conjGal (x P₀).1.tameGenerator) = 0 :=
+    (cocycleKer _ hz_coc).inv_mem_iff.1 (T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz
+      false)
+  obtain ⟨hy₀, hy₀_conj⟩ := apply_first_tameGenerator_eq_zero_of_mem_dualSelmer hy
+  simp only [mirrorForm, map_mul, hz_coc, hz₀, hz₀_conj, hy.map_mul _ hγ₀ _ hU,
+    hy.map_mul _ hγ₀_conj _ hU_conj, hy₀, hy₀_conj, zero_add,
+    T.smul_eq_self_of_mem_reductionKer ha hγ₀, T.smul_eq_self_of_mem_reductionKer ha hγ₀_conj]
+
+/-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group, and let `P ∉ R` with
+`P̄ ∉ R` be a new auxiliary prime for datum `i` with data `l`, whose Frobenius element `φ` has
+`φ, φ^c ∈ U`. If `z` lies in `frobInTameImage` at `P`, then `Ψ(φ, φ) = 0` for the form
+`Ψ = mirrorForm z y t`. -/
+private lemma mirrorForm_frob_self_eq_zero {hp : IsTiedPrimes ℓ S₀ V W N P₀ J x}
+    {hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1} {hN : M < N} {ha : a ∣ ℓ ^ M}
+    {A : ∀ v : FinPlace E, {A : ClosurePlace // IsPlaceOver A v}} {R : Finset (FinPlace E)}
+    {y : Gal(Ω/E) → CharacterModule (n → QuotSpan a)} {z : Gal(Ω/E) → n → QuotSpan a}
+    (hy : y ∈ T.dualSelmer hp hV hN ha A R) (hz : z ∈ T.tiedSelmer J J x i a)
+    {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l)
+    (hPR : P ∉ R) (hPR' : star P ∉ R) (hφ : l.frob ∈ T.reductionKer M N)
+    (hφ_conj : conjGal l.frob ∈ T.reductionKer M N)
+    (hz_img : z ∈ T.frobInTameImage J x i a P l) (t : O) :
+    mirrorForm z y t l.frob l.frob = 0 := by
+  obtain ⟨hz_coc, -, -, -⟩ := mem_selmerModule_iff.1 hz
+  -- Some `z'` has `z'(γ) = z(φ)` and `z'(γ^{-c}) = z(φ^{-c}) = -z(φ^c)`.
+  obtain ⟨z', hz', h_ev⟩ := hz_img
+  have h_val (b : Bool) : z' (idOrConjInv b l.tameGenerator) = z (idOrConjInv b l.frob) :=
+    funext fun j ↦ by simpa only [evalConjPair_apply] using congrFun h_ev (b, j)
+  have h_γ : z' l.tameGenerator = z l.frob := h_val true
+  have h_γ_conj : z' (conjGal l.tameGenerator)⁻¹ = -z (conjGal l.frob) :=
+    calc z' (conjGal l.tameGenerator)⁻¹ = z (conjGal l.frob)⁻¹ := h_val false
+      _ = -(T.ρ (conjGal l.frob)⁻¹ • z (conjGal l.frob)) := cocycle_apply_inv hz_coc _
+      _ = -z (conjGal l.frob) := by rw [T.smul_eq_self_of_mem_reductionKer ha (inv_mem hφ_conj)]
+  calc
+    mirrorForm z y t l.frob l.frob = y l.frob (t • z' l.tameGenerator) + y (conjGal l.frob)
+      (t • z' (conjGal l.tameGenerator)⁻¹) := by
+      rw [h_γ, h_γ_conj, smul_neg, map_neg, mirrorForm, sub_eq_add_neg]
+    _ = 0 := dualSelmer_frob_add_conj_frob_eq_zero hy hl hPR hPR' hφ hφ_conj hz' t
+
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
 auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
 a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
@@ -404,21 +458,9 @@ lemma mirrorForm_self_eq_zero {hp : IsTiedPrimes ℓ S₀ V W N P₀ J x}
       z ∈ T.frobInTameImage J x i a P l)
     (t : O) {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) :
     mirrorForm z y t h h = 0 := by
-  obtain ⟨hz_coc, -, -, hz_lc⟩ := mem_selmerModule_iff.1 hz
-  -- As `z` and `y` vanish at `γ₀` and `γ₀^c`, the form has the same value at `h` and at `g = γ₀ h`.
+  obtain ⟨-, -, -, hz_lc⟩ := mem_selmerModule_iff.1 hz
+  -- The form has the same value at `h` and at `g = γ₀ h`.
   let g : Gal(Ω/E) := (x P₀).1.tameGenerator * h
-  obtain ⟨hγ₀, hγ₀_conj⟩ := T.γ₀_mem_reductionKerInfConj (M := M) hp
-  obtain ⟨hU, hU_conj⟩ : h ∈ T.reductionKerInfConj M N := T.sahGroup_le_reductionKerInfConj hh
-  have hz₀ : z (x P₀).1.tameGenerator = 0 :=
-    T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz true
-  have hz₀_conj : z (conjGal (x P₀).1.tameGenerator) = 0 :=
-    (cocycleKer _ hz_coc).inv_mem_iff.1 (T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz
-      false)
-  obtain ⟨hy₀, hy₀_conj⟩ := apply_first_tameGenerator_eq_zero_of_mem_dualSelmer hy
-  have h_shift : mirrorForm z y t h h = mirrorForm z y t g g := by
-    simp only [mirrorForm, g, map_mul, hz_coc, hz₀, hz₀_conj, hy.map_mul _ hγ₀ _ hU,
-      hy.map_mul _ hγ₀_conj _ hU_conj, hy₀, hy₀_conj, zero_add,
-      T.smul_eq_self_of_mem_reductionKer ha hγ₀, T.smul_eq_self_of_mem_reductionKer ha hγ₀_conj]
   -- Take a new auxiliary prime with Frobenius element `φ` so near `g` that `Ψ(φ, φ) = Ψ(g, g)`.
   have h_lc : IsLocallyConstant fun u : Gal(Ω/E) ↦ mirrorForm z y t u u :=
     have h_pair := hy.isLocallyConstant.comp₂ hz_lc fun f b ↦ f (t • b)
@@ -429,20 +471,11 @@ lemma mirrorForm_self_eq_zero {hp : IsTiedPrimes ℓ S₀ V W N P₀ J x}
       mul_mem (T.γ₀_mem_reductionKerInfConj hp) (T.sahGroup_le_reductionKerInfConj hh)
   obtain ⟨P, l, hl, hPR, hPR', h_same, hφ, hφ_conj⟩ :=
     T.exists_isNewAuxiliaryPrime hp hV hh R h_near
-  -- By hypothesis some `z'` has `z'(γ) = z(φ)` and `z'(γ^{-c}) = z(φ^{-c}) = -z(φ^c)`.
-  obtain ⟨z', hz', h_ev⟩ := hz_frobInTameImage P l hl
-  have h_val (b : Bool) : z' (idOrConjInv b l.tameGenerator) = z (idOrConjInv b l.frob) :=
-    funext fun j ↦ by simpa only [evalConjPair_apply] using congrFun h_ev (b, j)
-  have h_γ : z' l.tameGenerator = z l.frob := h_val true
-  have h_γ_conj : z' (conjGal l.tameGenerator)⁻¹ = -z (conjGal l.frob) :=
-    calc z' (conjGal l.tameGenerator)⁻¹ = z (conjGal l.frob)⁻¹ := h_val false
-      _ = -(T.ρ (conjGal l.frob)⁻¹ • z (conjGal l.frob)) := cocycle_apply_inv hz_coc _
-      _ = -z (conjGal l.frob) := by rw [T.smul_eq_self_of_mem_reductionKer ha (inv_mem hφ_conj)]
-  calc mirrorForm z y t h h = mirrorForm z y t l.frob l.frob := h_shift.trans h_same.symm
-    _ = y l.frob (t • z' l.tameGenerator) + y (conjGal l.frob)
-      (t • z' (conjGal l.tameGenerator)⁻¹) := by
-      rw [h_γ, h_γ_conj, smul_neg, map_neg, mirrorForm, sub_eq_add_neg]
-    _ = 0 := dualSelmer_frob_add_conj_frob_eq_zero hy hl hPR hPR' hφ hφ_conj hz' t
+  calc mirrorForm z y t h h = mirrorForm z y t g g :=
+        mirrorForm_self_eq_tameGenerator_mul hy hz t hh
+    _ = mirrorForm z y t l.frob l.frob := h_same.symm
+    _ = 0 := mirrorForm_frob_self_eq_zero hy hz hl hPR hPR' hφ hφ_conj
+      (hz_frobInTameImage P l hl) t
 
 /-! ### Second step: `Ψ = 0` -/
 

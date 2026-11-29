@@ -277,6 +277,24 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (hν : orbitMeas
   simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
     a h_inv h_meas.measurable).integral_eq
 
+/-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, and let `k` be bounded and measurable with
+`k g = ∫ ψ t⁻¹ k (g t) dt` and `k g = ∫ ψ t k (t⁻¹ g) dt` for all `g`. Then `k` is `ψ / d` times
+`k 1`. -/
+private lemma IsIdempotentKernel.eq_div_mul_apply_one (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
+    {k : G → ℂ} (k_bdd : IsBoundedMeasurable k)
+    (right : ∀ g : G, k g = ∫ t : G, ψ t⁻¹ * k (g * t))
+    (left : ∀ g : G, k g = ∫ t : G, ψ t * k (t⁻¹ * g)) (g : G) :
+    k g = ψ g / d * k 1 := calc
+  k g = ∫ s : G, ψ s * ∫ t : G, ψ t⁻¹ * k (s⁻¹ * g * t) := by simp only [left g, ← right]
+  _ = ∫ t : G, (∫ s : G, ψ s * ψ ((s * t)⁻¹ * g)) * k t := by
+    simpa only [smul_eq_mul, mul_inv_rev, inv_inv, mul_assoc] using
+      (integral_conv (fun s ↦ s⁻¹ * g) hψ.integrable hψ.integrable.comp_inv k_bdd).2
+  _ = ψ g / d * ∫ t : G, ψ t⁻¹ * k t := by
+    simp only [hψ.convolution_eq, hψ_one, ← integral_const_mul]
+    congr with t
+    ring
+  _ = ψ g / d * k 1 := by simp only [right 1, one_mul]
+
 /-- Let `F * ψ = F` for an idempotent kernel `ψ` with `ψ 1 = d`, where `F` is bounded, transforms
 under `S` by factors `c s` of modulus one and is integrable for the measure `ν` of `S \ G`. Then
 the inner product in `L²(ν)` of the right translates of `F` by `a` and `b` is `ψ (a⁻¹ b) / d`
@@ -310,17 +328,7 @@ theorem IsBoundedMeasurable.integral_inner_translate (hν : orbitMeasure ρ volu
   have left (g : G) : k g = ∫ t : G, ψ t * k (t⁻¹ * g) := by
     rw [← inv_inv g, k_inv, right]
     simp [← integral_conj, ← k_inv, ← hψ.apply_inv]
-  have key (g : G) : k g = ψ g / d * k 1 := calc
-    k g = ∫ s : G, ψ s * ∫ t : G, ψ t⁻¹ * k (s⁻¹ * g * t) := by simp only [left g, ← right]
-    _ = ∫ t : G, (∫ s : G, ψ s * ψ ((s * t)⁻¹ * g)) * k t := by
-      simpa only [smul_eq_mul, mul_inv_rev, inv_inv, mul_assoc] using
-        (integral_conv (fun s ↦ s⁻¹ * g) hψ.integrable hψ.integrable.comp_inv k_bdd).2
-    _ = ψ g / d * ∫ t : G, ψ t⁻¹ * k t := by
-      simp only [hψ.convolution_eq, hψ_one, ← integral_const_mul]
-      congr with t
-      ring
-    _ = ψ g / d * k 1 := by simp only [right 1, one_mul]
-  rw [shift, key]
+  rw [shift, hψ.eq_div_mul_apply_one hψ_one k_bdd right left]
   simp [k, ← integral_complex_ofReal, inner_self_eq_norm_sq_to_K]
 
 end Translates

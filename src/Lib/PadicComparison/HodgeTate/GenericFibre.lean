@@ -436,9 +436,11 @@ lemma isLeftRegular_xi {p : ℕ} [ThePrime p] (c : PadicTest) :
     rw [← mk_fontaineTheta, WittVector.theta_natural, theta_xi, map_zero, map_zero]
   have : IsHausdorff (span {ξ.coeff 0}) c.TiltRing :=
     Perfection.isHausdorff_span_singleton_of_coeff_zero_eq_zero h_coeff
-  exact (isRegular_iff_mem_nonZeroDivisors.mpr <| IsLocalization.nonZeroDivisors_le_comap
-    (Submonoid.powers (p : WittVector p c.TiltRing)) (Localization.Away _)
-    (h_dist.mem_nonZeroDivisors (le_radical (mem_span_singleton_self _)))).left
+  have h_mem : algebraMap _ (Localization.Away (p : WittVector p c.TiltRing)) ξ ∈
+      nonZeroDivisors (Localization.Away (p : WittVector p c.TiltRing)) :=
+    IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : WittVector p c.TiltRing))
+      (Localization.Away _) (h_dist.mem_nonZeroDivisors (le_radical (mem_span_singleton_self _)))
+  exact (isRegular_iff_mem_nonZeroDivisors.mpr h_mem).left
 
 /-- For a `p`-adic test `c` with ring `R`, `proj c : W(R♭)[1/p] / (ker θ)² → R[1/p]` is the map
 induced by `θ`, and `mulMu c : R[1/p] → W(R♭)[1/p] / (ker θ)²` sends `θ(x)` to the class of `μx`,

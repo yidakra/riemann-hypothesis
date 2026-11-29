@@ -629,14 +629,7 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
     le_sub_iff_add_le.mpr (D.le_of_hasLogBound (h_exp := by
       clear_aux_decl
       clear * - D
-      obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' D
-      simp only [Bool.false_eq_true, ↓reduceIte, ← max_add_add_right, ← max_add_add_left,
-        ← max_sub_sub_right, Nat.cast_ofNat, max_lt_iff]
-      and_intros
-      all_goals
-        try simp only [max_def]
-        try split_ifs
-      all_goals linarith))
+      scale_grind D))
   rw [mainSecondMoment_div_identitySecondMoment_eq, h_order]
   simp only [eq_tsub_of_add_eq D.r_add_one] at *
   -- Expand the logarithms and the sums: `sum_range_sub` telescopes the mass terms, and

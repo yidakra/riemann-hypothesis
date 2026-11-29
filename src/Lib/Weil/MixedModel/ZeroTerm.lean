@@ -223,6 +223,10 @@ the image under its embedding ι of the frame k of the second. -/
 lemma comp_kAdelic : (D.comp D').kAdelic = D.kAdelic.fromCols (D.iAdelic * D'.kAdelic) := by
   simp [kAdelic, comp, fromCols_map, iAdelic, ratMap, Matrix.mul_assoc]
 
+/-- The adelic embedding of a composite splitting is the product of the two embeddings. -/
+lemma comp_iAdelic : (D.comp D').iAdelic = D.iAdelic * D'.iAdelic :=
+  (V.ratMap_mul_ratMap V₀ D.i D'.i).symm
+
 /-- Zero terms can be taken in stages. For splittings `D` of V over V₀ and `D'` of V₀ over V₁, the
 zero term of the composite splitting `D.comp D'` is the zero term of `D'` applied after that of `D`.
 Here the zero term along `k` is the map 𝒮(V) → 𝒮(V₀) sending f to y ↦ the mean of θ(ϱ(ιy + kb) f)
@@ -237,8 +241,7 @@ lemma zeroTerm_comp [WeilData E]
     (New.ratVectors E p) φ (Homeomorph.sumArrowHomeomorphProdArrow.continuous_invFun.comp
       continuous_swap) (by simp_all [φ, mem_ratVectors])
     fun b ↦ ⟨(b ∘ Sum.inr, b ∘ Sum.inl), Sum.elim_comp_inl_inr b⟩]
-  simp [φ, zeroTerm_apply, iAdelic, ratMap, comp, Matrix.mul_assoc, kAdelic, fromCols_map,
-    mulVec_add, add_right_comm, add_assoc]
+  simp [φ, zeroTerm_apply, comp_kAdelic, comp_iAdelic, mulVec_add, add_right_comm, add_assoc]
 
 /-- If the frame k′ of a second splitting D′ of V over V₀ has no l-coordinate in D and both
 splittings read off the same V₀-coordinate, then k′ is spanned by k, with its k-coordinates in D as

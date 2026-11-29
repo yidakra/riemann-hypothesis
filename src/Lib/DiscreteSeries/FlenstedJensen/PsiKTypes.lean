@@ -11,7 +11,7 @@ import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel
-import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.General.Algebra.IntegerPowerProducts
 
 /-!
 # First properties of c_λ and its K-types

@@ -188,10 +188,7 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
   -- Apply `exists_isResolutionProduct_of_isTightFrame` to `δ = q₁ e`, the frame of the repeated
   -- powers of `ζ` and the monomial `θ` of degree one.
   let δ : NumberField.RingOfIntegers P.K := P.q₁ s * e
-  have hδ_coe : (δ : ℂ) = (P.q₁ s : ℂ) * (e : ℂ) := by
-    dsimp only [δ]
-    push_cast
-    rfl
+  have hδ_coe : (δ : ℂ) = (P.q₁ s : ℂ) * (e : ℂ) := by simp [δ]
   have hN : (δ : ℂ) * starRingEnd ℂ δ = (((P.q₁ s * e) ^ 2 : ℕ) : ℂ) := by
     rw [hδ_coe, map_mul, map_natCast, map_natCast]
     push_cast
@@ -227,10 +224,7 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
   have h_mon : C.monomialSection (1, 0, 0) = C.θ := by
     ext z
     simp only [monomialSection, Pi.mul_apply, pow_one, pow_zero, Pi.one_apply, mul_one]
-  have hδ_E : algebraMap P.K (P.E s) δ = (P.q₁ s * e : P.E s) := by
-    dsimp only [δ]
-    push_cast
-    rfl
+  have hδ_E : algebraMap P.K (P.E s) δ = (P.q₁ s * e : P.E s) := by simp [δ]
   -- With these two identities the values and series of `hF` are those of a theta product; the
   -- repeated frame vectors give the powers.
   refine ⟨F, hF.mem_finitePart, fun γ ↦ ?_, fun γ c ↦ ?_, h_int, by rwa [hδ_E] at h_periods⟩
@@ -319,8 +313,7 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
       _ ≤ ∏ _k : Fin N, rexp M ^ N := by
         gcongr
         exact (hM σ _).trans (by linarith [add_one_le_exp M])
-      _ = rexp M ^ (N * N) := by
-        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul]
+      _ = rexp M ^ (N * N) := by simp [← pow_mul]
   refine ⟨c, hc_ne, fun p _ _ x ↦ ?_, fun σ x ↦ ?_⟩
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
@@ -330,8 +323,7 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
         exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
           V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ * rexp M ^ (N * N) :=
-        (sum_le_sum fun k _ ↦ h_value σ _).trans_eq (by
-          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul])
+        (sum_le_sum fun k _ ↦ h_value σ _).trans_eq (by simp)
       _ ≤ rexp N ^ (2 * N) * rexp ⌈M⌉₊ ^ (N * N) := by
         grw [h_card, sq_q₁_pow_card_infinitePlace_le P s, ← Nat.le_ceil M]
       _ = rexp ((⌈M⌉₊ + 2 : ℕ) * N ^ 2) := by

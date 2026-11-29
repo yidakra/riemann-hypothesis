@@ -124,27 +124,21 @@ lemma mapRel_crysRelations_subset [DecidableEq n] {O' : CoeffRing ℓ} (hO : O �
       exact sum_congr rfl fun g _ ↦ h_mulVec (f g) (z g) i
     _ = 0 := congrFun (hf lz h_mem) i
 
-/-- Let `S₀` be a finite set of places of `E` containing those above `ℓ`, and let `Q` be auxiliary
-for `S₀`: its places have prime norm, and `Q`, its conjugate `Q̄` and `S₀` are pairwise disjoint.
-Let `ψ` satisfy `IsSmallTwist T Y ε Q ψ`, the list of conclusions of `exists_anticyclotomic_twist`
-for Galois lattices with local conditions `T i` and families `Y k` of group ring elements, both
-attached to `S₀` and `g₀ ∈ Gal(Ω/E)`. Only two clauses are used, which involve neither `T` nor `Y`:
-`ψ` comes by `x ↦ x / x̄` from an idele class character of modulus `Q` trivial above `ℓ`, and the
-valuations of `ψ γ_w - 1` for tame inertia generators `γ_w`, `w ∈ Q ∪ Q̄`, have sum at most `ε`.
-Then `IsAuxTwist S₀ Q ψ ε` holds: `Q` is auxiliary for `S₀` and prime to `ℓ`, `ψ` has the form
-above, and the sum of these valuations over `w ∈ Q` is at most `ε`. -/
+/-- Let `Q` be auxiliary for a finite set `S₀` of places of `E`, and let `ψ` satisfy
+`IsSmallTwist T Y ε Q ψ`. The character is ramified at every place in `Q` and trivial on the
+decomposition groups above `ℓ`, so `Q` is prime to `ℓ`. The conclusion `IsAuxTwist S₀ Q ψ ε`
+records this auxiliary set, the same idele description of `ψ`, and a tame-generator sum over
+`Q` of at most `ε`, obtained by restricting the sum over `Q ∪ Q̄`. -/
 lemma IsSmallTwist.isAuxTwist {S₀ Q : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} {ι κ : Type}
     {r : ι → Type} [∀ i : ι, Fintype (r i)] [∀ i : ι, DecidableEq (r i)]
     {T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O (r i)} {Y : κ → StickelbergerSystem ℓ S₀ g₀} {ε : ℝ≥0}
-    {ψ : Gal(Ω/E) →* PadicAlgCl ℓ} (hψ : IsSmallTwist T Y ε Q ψ) (hS₀ : placesDividing E ℓ ⊆ S₀)
+    {ψ : Gal(Ω/E) →* PadicAlgCl ℓ} (hψ : IsSmallTwist T Y ε Q ψ)
     (hQ : IsAuxiliary S₀ Q) :
     IsAuxTwist S₀ Q ψ ε := by
   classical
   let γ (w : FinPlace E) : Gal(Ω/E) := w.isPlaceOver_placeOver.tameGenerator
   refine ⟨hQ, hψ.isFromU1, fun v ↦ γ v, fun v ↦ ?_, ?_⟩
-  · have hvℓ : v.val ∉ placesDividing E ℓ := fun hv ↦ by
-      obtain ⟨hvS, -⟩ := hQ v v.property
-      exact hvS (hS₀ hv)
+  · have hvℓ := hψ.isFromU1.notMem_of_ramified (hψ.ramified v v.property)
     exact ⟨hvℓ, map_one _, placeOver v.val, v.val.isPlaceOver_placeOver, rfl⟩
   · calc
       ∑ v : Q, ellVal (ψ (γ v) - 1) = ∑ w ∈ Q, ellVal (ψ (γ w) - 1) :=
@@ -387,8 +381,6 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data 
       w₀ ∈ placesAboveM D \ placesDividing D.E ℓ ∧ w₀.q = D.levelPrime i₀ :=
     exists_chosen_notMem_placesDividing D ℓ
   obtain ⟨hw₀_above, hw₀_notMem⟩ := hw₀ℓ
-  have hS₀ : placesDividing D.E ℓ ⊆ badPlaces D ℓ :=
-    Set.subset_union_left.trans (placesDividing_union_subset_badPlaces D ℓ)
   let g₀ : AbsGal D := w₀.isPlaceOver_placeOver.tameGenerator
   have hg₀ : g₀ ∈ inertiaAbove (badPlaces D ℓ \ placesDividing D.E ℓ) :=
     ⟨w₀, ⟨placesDividing_union_subset_badPlaces D ℓ (.inr hw₀_above), hw₀_notMem⟩,
@@ -416,7 +408,7 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data 
   choose Y hY using h_systems
   obtain ⟨Q, ψ, hQ, hψ⟩ : ∃ (Q : Finset (FinPlace D.E)) (ψ : AbsGal D →* PadicAlgCl ℓ),
       IsAuxiliary (badPlaces D ℓ) Q ∧ ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε Q (ψ ^ j) :=
-    exists_anticyclotomic_twist T Y hS₀ hg₀ h_level hm (by positivity)
+    exists_anticyclotomic_twist T Y hg₀ h_level hm (by positivity)
   -- `ψ` is the avatar of the inverse of a tame character `τ`, an `m`-fold twist because
   -- `ψ, …, ψ ^ m` ramify at all primes of `Q`.
   have hψ_U1 : IsFromU1 (placesDividing D.E ℓ) Q ψ := by simpa using (hψ 1 h_one).isFromU1
@@ -434,7 +426,7 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data 
   have h_small : IsSmallTwist T Y ε τ.Q (τ.pow j).invAvatar := h_pow j hj
   refine ⟨?_, fun i ↦ ?_, fun p s hp ↦ ?_⟩
   · have hε : ε ≤ twistError ℓ D := le_add_self
-    exact (h_small.mono T Y hε).isAuxTwist hS₀ hQ
+    exact (h_small.mono T Y hε).isAuxTwist hQ
   · have h_length : (T i).TwistedLengthLe τ.Q (τ.pow j).invAvatar (twistError ℓ D) := by
       refine (h_small.length_le i).mono ?_
       grw [h_error, hβ_le i]

@@ -21,6 +21,7 @@ The file also defines the Kronecker product of a finite family of matrices and t
 * `New.BesselIndex.level`, `New.Shape.besselFrame`, `New.Shape.Form.frameGram`: the levels of the
   basis vectors, the frame `(e₁, …, e_ϱ, z)`, and the products of the frame with its image under
   a matrix `γ`.
+* `New.Shape.besselIndexEquiv`: the labelling of the basis by `κ` and a string of length `2ϱ + 1`.
 * `New.parabolic`, `New.agreeWithOneOn`, `New.unitriangular`: the block upper triangular matrices
   for a level function, the invertible matrices that agree with the identity on the entries picked
   out by a relation, and the block upper triangular matrices with all diagonal blocks `1`.
@@ -129,6 +130,20 @@ abbrev Shape.r : ℕ := Fintype.card 𝔰.BesselIndex
 block, 2ϱ−i for index i of the last block. -/
 def BesselIndex.level {ϱ : ℕ} {μ : Type} : SplitIndex ϱ μ → ℕ :=
   (fun a ↦ a) ⊕ᵥ ((fun _ ↦ ϱ) ⊕ᵥ fun a ↦ 2 * ϱ - a)
+
+/-- The bijection from κ plus a string of length 2ϱ + 1 to the basis indices
+`New.Shape.BesselIndex`: κ goes to the x_i, and the string index a goes to e_a if a < ϱ, to z if
+a = ϱ and to e*_{2ϱ−a} if a > ϱ (e and e* numbered from 0). -/
+def Shape.besselIndexEquiv : 𝔰.κ ⊕ Fin (2 * 𝔰.ϱ + 1) ≃ 𝔰.BesselIndex :=
+  -- The inverse sends `e_i` to `i`, keeps `κ`, sends `z` to `ϱ` and `e*_i` to `2 ϱ - i`.
+  Equiv.symm <|
+    Equiv.ofBijective
+        (Sum.elim (fun i ↦ Sum.inr ⟨i, by grind⟩)
+          (Sum.elim (Sum.elim Sum.inl fun _ ↦ Sum.inr ⟨𝔰.ϱ, by grind⟩) fun i ↦
+            Sum.inr ⟨2 * 𝔰.ϱ - i, by grind⟩)) <| by
+      -- an injection between finite sets of the same size
+      simp [↓Fintype.bijective_iff_injective_and_card, Function.Injective]
+      grind
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {α : Type*} [LinearOrder α] (lev : n → α)
 

@@ -308,14 +308,11 @@ lemma centreCoeff_mul_radicalCentre (hf : IsAutFunction W f) {T : Matrix p p E} 
     rw [hX, ← map_mul, D.mul_radicalCenter hg M, map_mul]
   -- Off `S ∪ S̄` both sides below are `X`; on `S ∪ S̄` they are the two sides of `h_part`.
   have h_comm : X * closurePart S (D.radicalCenter M) =
-      closurePart S (D.radicalCenter (c * M * cᴴ)) * X := ext_adeleMatrix <| by
-    have h_mat := congrArg adeleMatrix h_part
-    simp only [adeleMatrix_mul, closurePart_radicalCentre, adeleMatrix_closurePart,
-      adeleMatrix_radicalCenter, conjTranspose_smul, star_idemAdele_conjClosure, Matrix.mul_sub,
-      Matrix.sub_mul, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, smul_add, smul_sub,
-      sub_smul, smul_smul, Matrix.mul_smul, smul_mul, Matrix.mul_one, Matrix.one_mul, one_smul,
-      idemAdele_conjClosure_mul_self, sub_self, add_zero] at h_mat ⊢
-    exact sub_eq_zero.1 ((by abel : _ = _).trans (sub_eq_zero.2 h_mat))
+      closurePart S (D.radicalCenter (c * M * cᴴ)) * X := by
+    refine Prod.ext (by simp [closurePart, Prod.map]) (Gf.ext fun w ↦ ?_)
+    by_cases hw : w ∈ S.conjClosure
+    · simpa [closurePart, Prod.map, hw] using congrArg (fun a : G E s ↦ Gf.atPlace w a.2) h_part
+    · simp [closurePart, Prod.map, hw]
   have h_char : selfDualAddChar E (idemAdele S.conjClosure * (M * siegelBracket T c).trace).2 =
       stdAddChar E (T.map toAdele * idemAdele S.conjClosure • (c * M * cᴴ)).trace := by
     rw [← stdAddChar_idemAdele_mul S.conjClosure]

@@ -68,6 +68,12 @@ def frobModPd [Fact ¬IsUnit (p : S)] : S ⧸ pdIdeal S →+* ModP S p :=
   Ideal.Quotient.lift (pdIdeal S) ((frobenius _ p).comp (mk _)) fun _ hx ↦
     (eq_zero_iff_dvd ..).2 ((dvd_factorial Fin.pos' le_rfl).natCast.trans (hx p))
 
+/-- Frobenius from the divided-power quotient to the mod-`p` quotient, followed by reduction
+back to the divided-power quotient, is the `p`-th power map. -/
+private lemma factor_frobModPd [Fact ¬IsUnit (p : S)]
+    (h : span {(p : S)} ≤ pdIdeal S) : ∀ y : S ⧸ pdIdeal S, factor h (frobModPd y) = y ^ p :=
+  Quot.ind fun _ ↦ rfl
+
 /-- In a `p`-torsion-free, `p`-complete ring `S`, `p` has divided powers: `n !` divides `p ^ n`. -/
 lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S := by
   -- Write `n! = p ^ v * m` with `m` prime to `p`. Then `m` is a unit, since `p` lies in the
@@ -115,14 +121,13 @@ lemma IsCompleteTorsionFree.monoidHom_lift_bijective (h : IsCompleteTorsionFree 
   let red : S ⧸ span {(p : S)} →+* S ⧸ pdIdeal S := factor h_span_le
   -- On representatives both composites are `x ↦ x ^ p`.
   have h_left : ∀ y : S ⧸ span {(p : S)}, frobModPd (red y) = y ^ p := Quot.ind fun _ ↦ rfl
-  have h_right : ∀ y : S ⧸ pdIdeal S, red (frobModPd y) = y ^ p := Quot.ind fun _ ↦ rfl
   have h_root_pow {N : Type} [Monoid N] (x : M →* N) (m : M) :
       x ((powMulEquiv M p).symm m) ^ p = x m := by simp [← map_pow x]
   let modDp : (M →* S ⧸ span {(p : S)}) ≃ (M →* S ⧸ pdIdeal S) :=
     { toFun := red.toMonoidHom.comp
       invFun x := frobModPd.toMonoidHom.comp (x.comp (powMulEquiv M p).symm)
       left_inv x := MonoidHom.ext fun m ↦ (h_left _).trans (h_root_pow x m)
-      right_inv x := MonoidHom.ext fun m ↦ (h_right _).trans (h_root_pow x m) }
+      right_inv x := MonoidHom.ext fun m ↦ (factor_frobModPd h_span_le _).trans (h_root_pow x m) }
   exact ((liftMonoidHom p M S).symm.bijective.of_comp_iff _).mp (modP.trans modDp).bijective
 
 /-- Let `S` be `p`-torsion-free and `p`-complete, and `b` a perfect ring with `p = 0`. Each ring
@@ -147,7 +152,6 @@ lemma IsCompleteTorsionFree.existsUnique_witt_lift (h : IsCompleteTorsionFree S)
   refine existsUnique_of_exists_of_unique
     ⟨(fontaineTheta S p).comp (WittVector.map toTilt), fun x ↦ ?_⟩ fun g g' hg hg' ↦ ?_
   · let red : S ⧸ span {(p : S)} →+* S ⧸ pdIdeal S := factor h_span_le
-    have h_frob : ∀ y : S ⧸ pdIdeal S, red (frobModPd y) = y ^ p := Quot.ind fun _ ↦ rfl
     -- Modulo `p`, `θ` reads the zeroth coefficient, here `frobModPd (f r)` for the `p`-th root `r`
     -- of `x₀`; and `f r ^ p = f x₀`.
     let r : b := (frobeniusEquiv b p).symm (x.coeff 0)
@@ -155,7 +159,7 @@ lemma IsCompleteTorsionFree.existsUnique_witt_lift (h : IsCompleteTorsionFree S)
         = red (PreTilt.coeff 0 ((WittVector.map toTilt x).coeff 0)) :=
           congrArg red (mk_fontaineTheta (WittVector.map toTilt x))
       _ = red (frobModPd (f r)) := rfl
-      _ = f r ^ p := h_frob (f r)
+      _ = f r ^ p := factor_frobModPd h_span_le (f r)
       _ = f (x.coeff 0) := by simp [r, ← f.map_pow]
   · -- Two lifts agree on Teichmüller representatives, which determine a ring map on Witt vectors
     -- since `S` is `p`-adically separated.

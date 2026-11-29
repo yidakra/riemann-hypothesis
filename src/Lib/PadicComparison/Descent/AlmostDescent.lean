@@ -528,17 +528,14 @@ private lemma isPrime_ker_of_dvd_total {S₀ R B : Type*} [CommRing S₀] [CommR
     (RingHom.ker k).IsPrime := by
   refine ⟨fun h_top ↦ hk (LinearMap.ext fun x ↦ (eq_top_iff.mp h_top trivial : x ∈ RingHom.ker k)),
     fun {x y} hxy ↦ ?_⟩
-  -- If `k (x * y) = 0` and `k y ∣ k x`, then `k x ^ 2 = 0`; and symmetrically.
+  -- If `a ∣ b`, then `ab ∣ b²`. A zero product therefore forces `b = 0` by reducedness.
+  have eq_zero_of_dvd {a b : B} (h_dvd : a ∣ b) (h_mul : a * b = 0) : b = 0 := by
+    have h_square : a * b ∣ b * b := mul_dvd_mul_right h_dvd b
+    rw [h_mul, zero_dvd_iff] at h_square
+    exact IsReduced.eq_zero b ⟨2, by rwa [pow_two]⟩
   have h_mul : k x * k y = 0 := (map_mul k x y).symm.trans hxy
-  rcases h_total y x with ⟨w, hw⟩ | ⟨w, hw⟩
-  · refine .inl (IsReduced.eq_zero (k x) ⟨2, ?_⟩)
-    rw [sq]
-    nth_rw 2 [hw]
-    rw [← mul_assoc, h_mul, zero_mul]
-  · refine .inr (IsReduced.eq_zero (k y) ⟨2, ?_⟩)
-    rw [sq]
-    nth_rw 1 [hw]
-    rw [mul_right_comm, h_mul, zero_mul]
+  exact (h_total x y).elim (fun h ↦ .inr (eq_zero_of_dvd h h_mul))
+    (fun h ↦ .inl (eq_zero_of_dvd h ((mul_comm _ _).trans h_mul)))
 
 /-- For a map `f : R →ₐ[S₀] A` of perfect `S₀`-algebras with `(p : A) = 0`, the saturation of the
 image of `f` by its nonzerodivisors in `A` is again a perfect ring. -/

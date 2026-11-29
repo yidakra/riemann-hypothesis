@@ -83,6 +83,37 @@ lemma Gauge.IsShell.inv_height_mul_height {Γ : Gauge F} {j : ℕ} {p q : ℕ �
     (hS : Γ.IsShell j p q W S height) : height⁻¹ * height = 1 :=
   ENNReal.inv_mul_cancel (one_pos.trans_le hS.one_le_height).ne' hS.height_ne_top
 
+/-- Let `S` be a shell of height `height`, let `e ≤ 1` and `9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤
+F.volumeExponent`. If `a` is bounded with the gain `V * g ^ F.volumeExponent` for some `g ≤ e` such
+that `g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4)` pays for `height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2)`, then `a` is at most
+`height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W)`. -/
+private lemma Gauge.IsShell.le_inv_height_of_exists_gain {Γ : Gauge F} {j r : ℕ}
+    {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height V e a : ℝ≥0∞}
+    (hS : Γ.IsShell j p q W S height) (he : e ≤ 1)
+    (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent)
+    (h_split : ∃ g : ℝ≥0∞, g ≤ e ∧
+      g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) ≤
+        Γ.loss ^ (29 * 10 ^ 7 * 𝔰.n ^ 4) ∧
+      a ≤ V * g ^ F.volumeExponent * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) *
+        F.shellNormalization W) :
+    a ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
+  obtain ⟨g, hg, h_pay, h_bound⟩ := h_split
+  have h_exp : g ^ F.volumeExponent ≤ g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * e ^ r := by
+    grw [pow_le_pow_right_of_le_one' (hg.trans he) hr, pow_add, ← hg]
+  have h_scale : Γ.loss ^ (29 * 10 ^ 7 * 𝔰.n ^ 4) * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) ≤
+      Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) := by
+    rw [← pow_add]
+    exact pow_le_pow_right₀ Γ.one_le_loss (by lia)
+  calc a
+      = height⁻¹ * height * a := by rw [hS.inv_height_mul_height, one_mul]
+    _ ≤ height⁻¹ * (V * e ^ r *
+          (g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) *
+            Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3)) * F.shellNormalization W) := by
+        grw [h_bound, h_exp]
+        exact le_of_eq (by ring)
+    _ ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
+        grw [h_pay, h_scale]
+
 variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
   {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}
 
@@ -187,29 +218,7 @@ theorem Gauge.IsShell.setLIntegral_le_inv_height {S : Set T.G} {height : ℝ≥0
   -- It suffices to find `g ≤ e` such that the integral has the bound with the gain
   -- `V * g ^ F.volumeExponent` and `g ^ (9 · 10⁷ n⁴) height ^ (1 + 10⁵ n²) ≤ Γ.loss ^ (29 · 10⁷
   -- n⁴)`.
-  suffices h_split : ∃ g : ℝ≥0∞, g ≤ e ∧
-      g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) ≤
-        Γ.loss ^ (29 * 10 ^ 7 * 𝔰.n ^ 4) ∧
-      F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure ≤
-        V * g ^ F.volumeExponent * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) *
-          F.shellNormalization W by
-    obtain ⟨g, hg, h_pay, h_bound⟩ := h_split
-    have h_exp : g ^ F.volumeExponent ≤ g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * e ^ r := by
-      grw [pow_le_pow_right_of_le_one' (hg.trans he) hr, pow_add, ← hg]
-    have h_scale : Γ.loss ^ (29 * 10 ^ 7 * 𝔰.n ^ 4) * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) ≤
-        Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) := by
-      rw [← pow_add]
-      exact pow_le_pow_right₀ Γ.one_le_loss (by lia)
-    calc F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure
-        = height⁻¹ * height * (F.headDensity j p q * ∫⁻ x in S, f x ∂F.groupMeasure) := by
-          rw [h_cancel, one_mul]
-      _ ≤ height⁻¹ * (V * e ^ r *
-            (g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) *
-              Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3)) * F.shellNormalization W) := by
-          grw [h_bound, h_exp]
-          exact le_of_eq (by ring)
-      _ ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
-          grw [h_pay, h_scale]
+  refine hS.le_inv_height_of_exists_gain he hr ?_
   let τ : ℝ≥0∞ := height⁻¹ ^ ((800 * 𝔰.n ^ 2 : ℕ) : ℝ)⁻¹
   have hτ : τ ^ (800 * 𝔰.n ^ 2) = height⁻¹ := rpow_inv_natCast_pow (by positivity) _
   have hτ_pay : τ ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) ≤ 1 := by

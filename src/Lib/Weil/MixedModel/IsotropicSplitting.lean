@@ -160,10 +160,14 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace :
 namespace Exchange.IsOrthoIntegral
 
 omit [WeilData E] in
+/-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
+integral (`IsOrthoIntegral`). -/
 lemma of_stdForm [Fintype n] (s : n → ℤˣ) : IsOrthoIntegral (stdForm E s) := by
   simp [stdForm, apply_ite, ← Int.cast_mul, diagonal_apply]
 
 omit [WeilData E] in
+/-- The identity matrix over the adeles is orthonormal at infinity and
+integral (`IsOrthoIntegral`). -/
 lemma one [Fintype n] :
     IsOrthoIntegral (1 : Matrix n n (𝔸 E)) := by aesop (add simp Matrix.one_apply)
 
@@ -379,9 +383,12 @@ section
 
 omit [WeilData E]
 
+/-- For a splitting `D`, the Gram pairing `D.kᴴ * V.J * D.l` equals `1`. -/
 lemma gram_kl : D.kᴴ * V.J * D.l = 1 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_lk, conjTranspose_one]
 
+/-- For a splitting `D`, the Gram pairing `D.kᴴ * V.J * D.i` between `k`
+and `i` vanishes. -/
 lemma gram_ki : D.kᴴ * V.J * D.i = 0 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_ik, conjTranspose_zero]
 
@@ -399,6 +406,8 @@ def symm : V.Splitting V₀ p where
   gram_il := D.gram_ik
   card_eq := D.card_eq
 
+/-- For a splitting `D`, the Gram pairing `D.lᴴ * V.J * D.i` between `l`
+and `i` vanishes. -/
 lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_il, conjTranspose_zero]
 

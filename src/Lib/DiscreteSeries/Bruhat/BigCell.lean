@@ -258,11 +258,8 @@ lemma heisenbergElem_mem_intGL [IsHermitianUnit T.splitGram]
     simp only [w, inclMatrix_val_mulVec, floorOf.eq_1, Nat.not_le.2 (Nat.lt_succ_self j.val),
       ↓reduceDIte]
   have h_perp : star w ⬝ᵥ T.splitGram *ᵥ Pi.single (eStar j) 1 = 0 := by
-    rw [dotProduct, mulVec_single_one, Fintype.sum_sum_type, Fintype.sum_sum_type]
-    simp only [col_apply, Shape.Form.splitGram, hyperbolicGram, eStar, fromBlocks_apply₁₂,
-      fromBlocks_apply₂₂, fromCols_apply_inr, Matrix.zero_apply, Matrix.one_apply, mul_zero,
-      Finset.sum_const_zero, add_zero, mul_ite, mul_one, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte, Pi.star_apply, hw_zero, star_zero]
+    rw [mulVec_single_one, splitGram_col (T := T) (eStar j) j.isLt]
+    simpa [oppositeIndex, eStar] using congrArg star hw_zero
   rw [heisenbergElem_mulVec, h_perp] at hv
   replace hv : Pi.single (eStar j) 1 + w + μ • Pi.single (inl j) 1 ∈
       intVectors R 𝔰.BesselIndex := by

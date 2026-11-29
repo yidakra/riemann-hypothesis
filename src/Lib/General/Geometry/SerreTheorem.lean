@@ -85,18 +85,18 @@ lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
     simpa using congr((Scheme.ΓSpecIso B).inv $hB)
   rw [absFrobenius, ← Scheme.iterateFrobenius_naturality hSpecB _]
   congr 1
-  -- Compare on global sections, which also works for the zero ring.
-  refine AlgebraicGeometry.ext_of_isAffine (CommRingCat.hom_ext <| RingHom.ext fun s ↦ ?_)
-  let φ := CommRingCat.ofHom (frobPow hB f)
-  have h := congr($(Scheme.ΓSpecIso_naturality φ).hom s)
-  apply (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv.injective
-  rw [Scheme.iterateFrobenius_appTop_apply]
-  simp only [φ, CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-    frobPow_apply] at h
-  change (Scheme.ΓSpecIso B).hom.hom (s ^ l ^ f) =
-    (Scheme.ΓSpecIso B).hom.hom ((Spec.map φ).appTop.hom s)
-  rw [map_pow]
-  exact h.symm
+  -- On an affine spectrum, each Frobenius step comes from the p-th power map on its ring.
+  induction f with
+  | zero =>
+    rw [Scheme.iterateFrobenius_zero, ← Spec.map_id]
+    congr 1
+    ext x
+    simp [frobPow_apply]
+  | succ f ih =>
+    rw [Scheme.iterateFrobenius_succ, ih, ← Scheme.Spec_map_powRingHom B hB, ← Spec.map_comp]
+    congr 1
+    ext x
+    simp [frobPow_apply, TauCeti.powRingHom_apply, Nat.pow_succ', pow_mul]
 
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f

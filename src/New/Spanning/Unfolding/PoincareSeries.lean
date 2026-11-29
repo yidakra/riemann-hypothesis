@@ -5,8 +5,9 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Integral.Pi
+public import Lib.Adelic.AutomorphicForms.HeckeEigenforms
+public import Lib.Adelic.AutomorphicForms.RealConvolution
 public import New.Spanning.Bessel.LargeFunction
-public import New.UpperBound.Objects.Rows
 public import New.Spanning.Unfolding.Terms
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import New.Spanning.Unfolding.AmplitudeSums
@@ -141,7 +142,8 @@ def adelicEquiv : New.G E ε ≃* S.G (𝔸 E) :=
 group. -/
 theorem adelicEquiv_ratEquiv (γ : S.G E) : X.adelicEquiv (X.ratEquiv γ) = S.ratToAdelic γ := by
   -- The conjugations by the point of `V` in `X.adelicEquiv` and in `X.ratEquiv` cancel.
-  exact X.adelicEquiv.apply_symm_apply (S.ratToAdelic γ)
+  rw [adelicEquiv, MulEquiv.trans_apply]
+  exact congrArg _ (V.toRatCoords.apply_symm_apply _)
 
 /-- Let the hermitian space V fit the filling data S, and let x_v be the component of the point
 `V.x` at an infinite place v. Then x_vᴴ J x_v is the diagonal matrix of the signs ε, where J is the
@@ -175,10 +177,12 @@ theorem realHomeomorph_mul (g' : New.G E ε) :
   refine Subtype.ext ?_
   have h_comp : (g.1 v).val = GeneralLinearGroup.map (evalInf v) (G.toUnitary g).val := rfl
   -- `X.adelicEquiv` is conjugation by the point of `V`, and `X.realHomeomorph` multiplies by `x`.
+  -- (By `rfl`: unfolding `adelicEquiv` in the `simp` below is slow to check in a kernel replay.)
+  have h_conj : (X.adelicEquiv g).val = V.x * (G.toUnitary g).val * V.x⁻¹ := rfl
   let x : GL 𝔰.BesselIndex ℂ := (S.basisScaleGL v)⁻¹ * GeneralLinearGroup.map (evalInf v) V.x
   change x * p.matrix⁻¹ * (p.matrix * (g * g').1 v * p.matrix⁻¹) =
     S.adelicToInf (X.adelicEquiv g) v * (x * p.matrix⁻¹ * (p.matrix * g'.1 v * p.matrix⁻¹))
-  simp [x, adelicToInf, adelicEquiv, U.map, Space.toRatCoords, mul_assoc, h_comp]
+  simp [x, adelicToInf, U.map, h_conj, mul_assoc, h_comp]
 
 /-- The isomorphism from the standard finite adelic unitary group onto that of S in the lattice
 basis: conjugate by the finite point of V, change to the lattice basis, then conjugate by the

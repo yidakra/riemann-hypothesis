@@ -762,13 +762,11 @@ private lemma besselValueRep_mul_val (k₁ k₂ : U (1 : Matrix 𝔰.κ 𝔰.κ 
       (besselValueRep rep k₁).val ((besselValueRep rep k₂).val w) := by
   rw [(besselValueRep rep).map_mul k₁ k₂, Submonoid.coe_mul, mul_apply_eq_comp]
 
-private lemma besselValueRep_inv_val (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
-    (besselValueRep rep k⁻¹).val = ContinuousLinearMap.adjoint (besselValueRep rep k).val := by
-  have hBA : (besselValueRep rep k⁻¹).val * (besselValueRep rep k).val = 1 := by
-    have h : besselValueRep rep k⁻¹ * besselValueRep rep k = 1 := by
-      rw [← (besselValueRep rep).map_mul, inv_mul_cancel, (besselValueRep rep).map_one]
-    exact congrArg Subtype.val h
-  exact left_inv_eq_right_inv hBA (besselValueRep rep k).property.2
+/-- Conjugating a matrix coefficient exchanges its vectors and inverts the group element. -/
+private lemma conj_inner_besselValueRep (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (u w : EuclideanSpace ℂ I) :
+    conj ⟪u, (besselValueRep rep k).val w⟫_ℂ = ⟪w, (besselValueRep rep k⁻¹).val u⟫_ℂ := by
+  rw [inner_conj_symm, map_inv]
+  exact (ContinuousLinearMap.adjoint_inner_right (besselValueRep rep k).val w u).symm
 
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a unit vector of `ℂ^I`,
 `x` a point of `G₁`, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame` and large
@@ -967,14 +965,10 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
         congr 1
         simp only [map_sub, map_neg, RingHomCompTriple.comp_apply, RingHom.id_apply]
         ring
-      have h_adj : ⟪v, (besselValueRep rep s.val.snd).val (W y)⟫_ℂ =
-          conj ⟪W y, (besselValueRep rep s.val.snd⁻¹).val v⟫_ℂ := by
-        rw [inner_conj_symm, besselValueRep_inv_val]
-        exact (ContinuousLinearMap.adjoint_inner_left
-          (besselValueRep rep s.val.snd).val (W y) v).symm
       dsimp only [Φ, W, besselIntegrand]
       rw [besselAverage_mul x h_cont hv_norm h_gap s y, inner_smul_right, inner_smul_right,
-        inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj, h_adj]
+        inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj,
+        conj_inner_besselValueRep, inv_inv]
       ring
     simp_rw [h_point, integral_const_mul, integral_conj,
       integral_inner (integrable_besselIntegrand x h_cont hv_norm h_gap y), inner_conj_symm]
@@ -994,7 +988,7 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
 
 /-- If the matrix coefficients `⟪v, rep k v⟫` are the discrete series coefficients of `u`, then `v`
 is a unit vector. -/
-private lemma norm_eq_one_of_inner_eq_dsCoeff {u : HCParam (1 : 𝔰.κ → ℤˣ)}
+lemma norm_eq_one_of_inner_eq_dsCoeff {u : HCParam (1 : 𝔰.κ → ℤˣ)}
     (hv : ∀ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ⟪v, (besselValueRep rep k).val v⟫_ℂ = u.dsCoeff k) :
     ‖v‖ = 1 := by
   have h_sq : ‖v‖ ^ 2 = 1 := by
@@ -1037,11 +1031,6 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
       rw [mul_assoc]
     have h_snd : u.dsCoeff (besselPairHom (ε := ε) x s).snd =
         ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ := (hv s.val.snd).symm
-    have h_adj : conj ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ =
-        ⟪v, (besselValueRep rep s.val.snd⁻¹).val v⟫_ℂ := by
-      rw [inner_conj_symm, besselValueRep_inv_val]
-      exact (ContinuousLinearMap.adjoint_inner_right
-        (besselValueRep rep s.val.snd).val v v).symm
     have h_exp : cexp (-(simpleRootSum s.val.fst - conj (simpleRootSum s.val.fst))) =
         wave (-simpleRootSum s.val.fst) := by
       rw [wave]
@@ -1049,7 +1038,8 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
       rw [map_neg]
       ring
     dsimp only [laplaceIntegrand, besselIntegrand]
-    rw [h_fst, ← dsCoeffInFrame, h_snd, h_adj, h_exp, inner_smul_right, inner_smul_right]
+    rw [h_fst, ← dsCoeffInFrame, h_snd, conj_inner_besselValueRep, h_exp, inner_smul_right,
+      inner_smul_right]
     ring
   have h_nonneg :
       0 ≤ l.formalDegree * ∫ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ ^ 2 ∂besselQuotMeasure :=

@@ -563,15 +563,16 @@ lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
   rw [← h_conj, hP g]
   simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
 
-/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
-every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
-there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
-lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-    (hr : Continuous r) :
-    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
-  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
-  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+/-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
+group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
+entries all have norm at most `1`. -/
+private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G n : Type*}
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    [Fintype n] [DecidableEq n] (r : G →* GL n (PadicAlgCl ℓ)) (hr : Continuous r) :
+    ∃ (s : G →* GL n (PadicAlgCl ℓ)) (P : GL n (PadicAlgCl ℓ)),
+      (∀ g : G, (P⁻¹).val * (r g).val * P.val = (s g).val) ∧
+      (∀ (g : G) (p : n × n), ‖s g p.fst p.snd‖ ≤ 1) ∧
+      (∀ p : n × n, Continuous fun g : G ↦ s g p.fst p.snd) := by
   -- The family of linear forms `v ↦ (r g v) i`, for `⟨i, g⟩` in the compact space `Σ _ : n, G`.
   let forms (x : Σ _ : n, G) : Module.Dual (PadicAlgCl ℓ) (n → PadicAlgCl ℓ) :=
     .proj x.fst ∘ₗ (r x.snd).val.toLin'
@@ -601,6 +602,18 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
       simpa [s] using this
     fun_prop
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+
+/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
+every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
+there is a representation `u` with entries in `O` that is a lattice in `r`
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    (hr : Continuous r) :
+    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
+  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
+  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+  obtain ⟨s, P, h_conj_s, hs_norm, hs_cont⟩ := exists_conj_continuous_norm_le_one r hr
   -- The values of an entry lie in the closure of a countable set `D p`, hence in the field that
   -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
   choose D hD_count hD_dense using fun p : n × n ↦ (isCompact_range (hs_cont p)).isSeparable
@@ -646,8 +659,8 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     { toFun := fun x ↦ of fun i j ↦ ⟨s x i j, h_mem x i j⟩
       map_one' := by simp [← ext_iff, Subtype.ext_iff, Matrix.one_apply, apply_ite]
       map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, Matrix.mul_apply] }
-  -- `(P⁻¹)⁻¹ * r g * P⁻¹ = s g`, whose entries are those of `u g`
-  exact ⟨u, P⁻¹, fun g ↦ by ext i j; simp [u, s]⟩
+  -- `P⁻¹ * r g * P = s g` (`h_conj_s`), whose entries are those of `u g`
+  exact ⟨u, P, fun g ↦ by ext i j; simp [u, ← h_conj_s g]⟩
 
 end New
 

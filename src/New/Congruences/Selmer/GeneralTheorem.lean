@@ -230,22 +230,21 @@ lemma exists_mem_inertiaAbove_twist_eq (hζ : ∀ v : X.auxPrimes, (ζ v : Padic
 
 /-- Let `X` be twist polynomials, with auxiliary primes `X.auxPrimes` and homomorphisms `λ_u` from
 `Gal(Ω/E)` to `ℤ / ℓ ^ N`, one for each prime `u` of `X.auxPrimes`. Let `ζ u` be `ℓ ^ N`-th roots of
-unity and `ψ = X.twist hζ = ∏ (ζ u) ^ λ_u`. Let `S₀` contain the places above `ℓ`, let `v` be an
-auxiliary prime and `w` be `v` or its conjugate. For a generator `γ` of tame inertia at a place `A`
-of `Ω` above `w`, the valuation of `ψ γ - 1` is at most that of `ζ v - 1`, since `ζ v` is a power of
-`ψ γ`. -/
+unity and `ψ = X.twist hζ = ∏ (ζ u) ^ λ_u`. Let `v` be an auxiliary prime and `w` be `v` or its
+conjugate. For a generator `γ` of tame inertia at a place of `Ω` above `w`, the valuation of
+`ψ γ - 1` is at most that of `ζ v - 1`, since `ζ v` is a power of `ψ γ`. -/
 lemma ellVal_twist_tameGenerator_sub_one_le
     (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1)
-    (hS₀ : placesDividing E ℓ ⊆ S₀) (v : X.auxPrimes) {w : FinPlace E}
+    (v : X.auxPrimes) {w : FinPlace E}
     (hw : w = v ∨ w = star (v : FinPlace E)) {A : ClosurePlace} (hA : IsPlaceOver A w)
     {γ : inertiaGroup Gal(Ω/E) A} (hγ : IsTameGenerator γ) :
     ellVal (X.twist hζ γ - 1) ≤ ellVal (ζ v - 1).val := by
-  have hwℓ : w ∉ placesDividing E ℓ := by
-    obtain ⟨hv : v.val ∉ S₀, -, -, hv_star : star v.val ∉ S₀⟩ := X.auxiliary v v.property
-    obtain rfl | rfl := hw
-    exacts [fun hvℓ ↦ hv (hS₀ hvℓ), fun hvℓ ↦ hv_star (hS₀ hvℓ)]
+  by_cases h_one : ζ v = 1
+  · simp [h_one, ellVal_zero]
   obtain ⟨g, hg, h_value⟩ : ∃ g ∈ inertiaAbove {w}, X.twist hζ g = ζ v :=
     X.exists_mem_inertiaAbove_twist_eq hζ v hw
+  have hwℓ : w ∉ placesDividing E ℓ :=
+    (X.isFromU1_twist hζ).notMem_of_ramified ⟨g, hg, by simpa [h_value] using h_one⟩
   obtain ⟨a, ha⟩ : ∃ a : ℕ, X.twist hζ g = X.twist hζ γ ^ a :=
     exists_map_eq_map_pow_of_isTameGenerator (X.isFromU1_twist hζ).isLocallyConstant
       (X.twist_pow_eq_one hζ) hA (by simp [hA.valuation_natCast_eq_one_iff.2 hwℓ]) hγ hg
@@ -261,14 +260,14 @@ lemma ellVal_twist_tameGenerator_sub_one_le
 open scoped Classical in
 /-- Let `X` be twist polynomials, with a set `X.auxPrimes` of at most `s₀ / 2` auxiliary primes and
 homomorphisms `λ_v` from `Gal(Ω/E)` to `ℤ / ℓ ^ N`, one for each prime `v` of `X.auxPrimes`. Let
-`ζ v` be `ℓ ^ N`-th roots of unity and `ψ = X.twist hζ = ∏ (ζ v) ^ λ_v`. Let `S₀` contain the
-places above `ℓ`, and let all `ζ v - 1` have valuation at most `r`, for the valuation `ellVal`
-that is `1` at `ℓ`. For any generators `γ w` of tame inertia at places `A w` of `Ω` above `w`, the
+`ζ v` be `ℓ ^ N`-th roots of unity and `ψ = X.twist hζ = ∏ (ζ v) ^ λ_v`. Suppose every `ζ v - 1`
+has valuation at most `r`, for the valuation `ellVal` that is `1` at `ℓ`. For any generators `γ w`
+of tame inertia at places `A w` of `Ω` above `w`, the
 sum of the valuations of `ψ (γ w) - 1`, over the primes `w` of `X.auxPrimes` and their conjugates,
 is at most `s₀ r`. -/
 lemma sum_ellVal_twist_tameGenerator_sub_one_le
     (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1)
-    (hS₀ : placesDividing E ℓ ⊆ S₀) (h_far : ∀ v : X.auxPrimes, ellVal (ζ v - 1).val ≤ (r : ℝ≥0))
+    (h_far : ∀ v : X.auxPrimes, ellVal (ζ v - 1).val ≤ (r : ℝ≥0))
     {A : FinPlace E → ClosurePlace} (hA : ∀ w : FinPlace E, IsPlaceOver (A w) w)
     {γ : ∀ w : FinPlace E, inertiaGroup Gal(Ω/E) (A w)}
     (hγ : ∀ w : FinPlace E, IsTameGenerator (γ w)) :
@@ -281,7 +280,7 @@ lemma sum_ellVal_twist_tameGenerator_sub_one_le
       · exact ⟨⟨w, hw⟩, .inl rfl⟩
       · obtain ⟨v, hv, rfl⟩ := mem_image.1 hw
         exact ⟨⟨v, hv⟩, .inr rfl⟩
-    exact (X.ellVal_twist_tameGenerator_sub_one_le hζ hS₀ v hv (hA w) (hγ w)).trans (h_far v)
+    exact (X.ellVal_twist_tameGenerator_sub_one_le hζ v hv (hA w) (hγ w)).trans (h_far v)
   have h_card : #(X.auxPrimes ∪ X.auxPrimes.image star) ≤ s₀ := by
     grw [card_union_le, card_image_le, ← two_mul, X.two_mul_card_le]
   grw [sum_le_card_nsmul _ _ _ h_term, h_card, nsmul_eq_mul]
@@ -291,15 +290,15 @@ open scoped Classical in
 primes `Q = X.auxPrimes`, let `ζ v` be `ℓ ^ N`-th roots of unity for `v ∈ Q`, let `ψ = X.twist hζ`
 and let `x` be the point `(ζ v - 1)_v`. The valuation of `X.datumPoly i` at `x` bounds the length of
 the Selmer group of `T i` twisted by `ψ` when it is below `O.normLength (T i).β + 1`, and the value
-of `X.systemPoly k` at `x` is `ψ(Θ_Q)`. Suppose that `S₀` contains the places above `ℓ`, that all
-`ζ v - 1` have valuation at most `r`, with `s₀ r ≤ ε < 1`, and that these polynomials have at `x`
-valuation at most `O.normLength (T i).β + ε` and `(Y k).β + ε`. Then `ψ` satisfies `IsSmallTwist`:
+of `X.systemPoly k` at `x` is `ψ(Θ_Q)`. Suppose that all `ζ v - 1` have valuation at most `r`,
+with `s₀ r ≤ ε < 1`, and that the polynomials at `x` have valuations at most
+`O.normLength (T i).β + ε` and `(Y k).β + ε`. Then `ψ` satisfies `IsSmallTwist`:
 it is anticyclotomic of tame level `Q` and ramified at every prime of `Q`; the
 Selmer lengths are at most `O.normLength (T i).β + ε`; the valuations of the `ψ(Θ_Q)` are at most
 `(Y k).β + ε`; and the valuations of `ψ(γ_w) - 1`, for generators `γ_w` of tame inertia above the
 primes `w` of `Q` and their conjugates, have sum at most `ε`. -/
 lemma isSmallTwist_twist (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1)
-    (hS₀ : placesDividing E ℓ ⊆ S₀) {ε : ℝ≥0} (hε : ε < 1) (hr : s₀ * (r : ℝ≥0) ≤ ε)
+    {ε : ℝ≥0} (hε : ε < 1) (hr : s₀ * (r : ℝ≥0) ≤ ε)
     (h_far : ∀ v : X.auxPrimes, ellVal (ζ v - 1).val ≤ (r : ℝ≥0))
     (h_datum : ∀ i : ι,
       ellVal (eval (fun v : X.auxPrimes ↦ ζ v - 1) (X.datumPoly i)).val ≤ O.normLength (T i).β + ε)
@@ -313,7 +312,7 @@ lemma isSmallTwist_twist (hζ : ∀ v : X.auxPrimes, (ζ v : PadicAlgCl ℓ) ^ �
     exact (X.length_le ζ hζ i ((h_datum i).trans_lt h_lt)).mono (h_datum i)
   ellVal_value_le k := (congrArg ellVal (X.groupRingEval_eq_eval ζ hζ k)).trans_le (h_system k)
   sum_le_of_isTameGenerator _ hA _ hγ :=
-    (X.sum_ellVal_twist_tameGenerator_sub_one_le hζ hS₀ h_far hA hγ).trans (mod_cast hr)
+    (X.sum_ellVal_twist_tameGenerator_sub_one_le hζ h_far hA hγ).trans (mod_cast hr)
 
 end TwistPolynomials
 
@@ -372,8 +371,8 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
 /-- The twisting theorem, general form. Let `E` be a CM number field inside the algebraic closure
 `Ω` of `ℚ`, let `ℓ` be a prime, `v` the valuation of `PadicAlgCl ℓ` with `v(ℓ) = 1`, and `O` the
 ring of integers of a finite Galois extension of `ℚ_ℓ`; lengths are scaled so that
-`len (O / ℓ) = 1`. Let `S₀` be a finite set of places of `E` that contains those above `ℓ`, and let
-`g₀` be inertial at a place of `S₀` prime to `ℓ`. Finitely many objects of two kinds are given.
+`len (O / ℓ) = 1`. Let `S₀` be a finite set of places of `E` and `g₀` be inertial at a place of `S₀`
+prime to `ℓ`. Finitely many objects of two kinds are given.
 * A Selmer datum `T i` is a lattice over `O` with an action `ρ` of `Gal(Ω/E)` unramified outside
   `S₀` and local conditions above `ℓ`. Its number `β_T` is a finite sum of lengths: a global term,
   local terms at places of `S₀` prime to `ℓ`, and the valuations of `det(ρ g - 1)` for `g = g₀` and
@@ -394,7 +393,7 @@ every prime of `Q`, and
 * `v(χ(Θ_Q)) ≤ β + ε` for each `Y k`;
 * `∑ v(χ(γ_w) - 1) ≤ ε`, over the primes `w` of `Q` and their conjugates, for any generators `γ_w`
   of tame inertia above `w`. -/
-theorem exists_anticyclotomic_twist [Finite ι] [Finite κ] (hS₀ : placesDividing E ℓ ⊆ S₀)
+theorem exists_anticyclotomic_twist [Finite ι] [Finite κ]
     (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) {M : ℕ} (hM : IsTorsionLevel T M)
     {m : ℕ} (hm : 1 ≤ m) {ε : ℝ≥0} (hε : 0 < ε) :
     ∃ (Q : Finset (FinPlace E)) (ψ : Gal(Ω/E) →* PadicAlgCl ℓ),
@@ -453,7 +452,7 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ] (hS₀ : placesDivid
   have h_far : ∀ v : X.auxPrimes, ellVal ((ζ ^ j) v - 1).val ≤ (r : ℝ≥0) :=
     fun v ↦ ellVal_pow_sub_one_le hr_lt hj (hζ v) (hζ_far v)
   rw [X.twist_pow hζ_N j]
-  exact X.isSmallTwist_twist _ hS₀ hε_one (hr_ε.trans (half_le_self hε.le)) h_far
+  exact X.isSmallTwist_twist _ hε_one (hr_ε.trans (half_le_self hε.le)) h_far
     (fun i ↦ h_value (.inl i) hj) fun k ↦ h_value (.inr k) hj
 
 end New.Selmer

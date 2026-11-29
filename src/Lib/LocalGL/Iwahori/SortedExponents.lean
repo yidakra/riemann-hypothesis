@@ -180,6 +180,20 @@ private lemma IsExponent.apply_permGL_swap_compactMean_of_forall_transvectionGL
     simp [hz _ c.prop, Representation.inv_apply_eq_iff]
   exact ⟨_, hc, h_fix⟩
 
+/-- Let `ϖ` be a uniformiser, `j = i + 1` and `w = stepTorus ϖ j`. The transvections `1 + c E_ji`
+with `c` integral fix `U_w z`, the mean of `z` over `New.proIwahori` followed by `ρ (diagGL w)`. -/
+private lemma transvectionGL_apply_diagGL_stepTorus_compactMean (hϖ : v ϖ.val = exp (-1))
+    {i j : Fin N} (hcov : i ⋖ j) (z : ρ) {c : F} (hc : v c ≤ 1) :
+    ρ (transvectionGL hcov.ne' c) (ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z)) =
+      ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) := by
+  -- the rescaled entry is `ϖ c`, of valuation less than `1`
+  have h_small : v ((stepTorus ϖ j i).val / (stepTorus ϖ j j).val * c) < 1 := by
+    have h_lt : exp (-1 : ℤ) * v c < 1 :=
+      (mul_le_of_le_one_right' hc).trans_lt (exp_lt_exp.2 neg_one_lt_zero)
+    simpa [stepTorus, hcov.lt, hϖ] using h_lt
+  exact transvectionGL_apply_diagGL_compactMean
+    (transvectionGL_mem_proIwahori hcov.ne' (.inl h_small))
+
 /-- The quadratic relation at the vector `U_w z`, for `w = stepTorus ϖ j` and `j = i + 1`. Here
 `U_w` is the mean over `New.proIwahori` followed by `ρ (diagGL w)`, and `q` is the order of the
 residue field. Let `l` be an exponent for `ξ` that takes the value `κ` at the translates of `U_w z`
@@ -206,14 +220,8 @@ private lemma IsExponent.quadratic_relation_stepTorus {ξ : (Fin N → Fˣ) →*
   -- The transvections `1 + c E_ji` with `c` integral fix `U_w z`.
   have h_fix (c : F) (hc : v c ≤ 1) :
       ρ (transvectionGL hcov.ne' c) (ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z)) =
-        ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) := by
-    -- the rescaled entry is `ϖ c`, of valuation less than `1`
-    have h_small : v ((stepTorus ϖ j i).val / (stepTorus ϖ j j).val * c) < 1 := by
-      have h_lt : exp (-1 : ℤ) * v c < 1 :=
-        (mul_le_of_le_one_right' hc).trans_lt (exp_lt_exp.2 neg_one_lt_zero)
-      simpa [stepTorus, hij, hϖ] using h_lt
-    exact transvectionGL_apply_diagGL_compactMean
-      (transvectionGL_mem_proIwahori hcov.ne' (.inl h_small))
+        ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) :=
+    transvectionGL_apply_diagGL_stepTorus_compactMean hϖ hcov z hc
   exact quadratic_relation hcov κ hl.apply_proIwahori h_fix fun u hu ↦
     hκ u hu (v_mulSingle_neg_inv_mul_mulSingle_eq_one hu)
 

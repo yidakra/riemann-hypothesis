@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Weil.Periods.PointLattice
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Unitary.GramMatrix
@@ -115,14 +116,9 @@ variable {E X ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
 matrix `g * gᴴ` is the image in the finite adeles of the inverse of the Gram matrix `V.J` of `V`. -/
 lemma Space.frame_mul_conjTranspose (x : Gf E ι) :
     (V.xFin * x.val).val * (V.xFin * x.val).valᴴ = V.J⁻¹.map (algebraMap E (𝔸f E)) := by
-  set g : GL ι (𝔸f E) := V.xFin * x.val
-  set J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
-  have hJ'_J : V.J⁻¹.map (algebraMap E (𝔸f E)) * J = 1 := by
-    simp [J, ← Matrix.map_mul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V.isUnit_J)]
-  have h_left : g.val * g.valᴴ * J = 1 := by
-    simp [show J = g⁻¹.valᴴ * g⁻¹.val from (Space.gram_frame_inv x).symm, mul_assoc,
-      ← mul_assoc g.valᴴ, ← conjTranspose_mul]
-  exact left_inv_eq_left_inv h_left hJ'_J
+  -- Invert the Gram identity for the inverse frame.
+  rw [Matrix.map_nonsing_inv (algebraMap E (𝔸f E)), ← Space.gram_frame_inv x,
+    Matrix.mul_inv_rev, ← Matrix.conjTranspose_nonsing_inv, ← GeneralLinearGroup.coe_inv, inv_inv]
 
 /-- Let `w : ι → ℤ` be weights, and let `G` and `G'` be matrices over `𝔸f E` with entries in `Ô E`
 such that `Gᴴ = G` and `G' * G = 1`. If `G i j = 0` when `w i + w j > 0` and `G' i j = 0` when

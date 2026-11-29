@@ -332,27 +332,20 @@ lemma New.Exchange.norm_le_half_of_firstMinimum_lt {l : NumberField.InfinitePlac
     integral_major.trans (div_le_self (by positivity) (by bound))
   refine hy.norm_le_of_firstMinimum_lt cusp P.conductor_mem_differentIdeal NeZero.out hy_level
     (δ := m⁻¹ ^ 2) (by positivity) (by bound) h_small fun u hu ↦ ?_
-  have integrand_le (z : GInf D.E s) :
-      ‖typeKernel l s (u⁻¹ * z) * y (x * (u, 1) * (u⁻¹ * z, 1)) -
-        typeKernel l s z * y (x * (z, 1))‖ ≤ (major (u⁻¹ * z) + major z) * (β / m) * S := by
-    rw [show x * (u, 1) * (u⁻¹ * z, 1) = x * (z, 1) by simp [mul_assoc], ← sub_mul]
-    exact norm_mul_le_of_le (norm_typeKernel_inv_mul_sub_le h_size h_gap hl hu z) (hS _)
-  -- Write both values of `y` as convolutions with its kernel, and integrate.
-  have conv_int (g : G D.E s) : Integrable fun z ↦ typeKernel l s z * y (g * (z, 1)) :=
-    hy.isBoundedMeasurable.integrable_mul_comp cusp.integrable _
-  have shift_int : Integrable fun z ↦ major (u⁻¹ * z) := major_int.comp_mul_left u⁻¹
+  -- The oscillation of the form is controlled by the L¹ difference of the translated kernels.
+  have shift_int : Integrable (fun z ↦ major (u⁻¹ * z)) := major_int.comp_mul_left u⁻¹
   calc ‖y (x * (u, 1)) - y x‖
-    _ = ‖∫ z, typeKernel l s (u⁻¹ * z) * y (x * (u, 1) * (u⁻¹ * z, 1)) -
-        typeKernel l s z * y (x * (z, 1))‖ := by
-      nth_rw 1 2 [← hy.realConv_eq cusp.integrable]
-      rw [realConv, realConv, ← integral_mul_left_eq_self _ u⁻¹,
-        ← integral_sub ((conv_int _).comp_mul_left _) (conv_int _)]
-    _ ≤ ∫ z, (major (u⁻¹ * z) + major z) * (β / m) * S :=
-      norm_integral_le_of_norm_le (((shift_int.add major_int).mul_const _).mul_const _)
-        (.of_forall integrand_le)
+    _ ≤ (∫ z, ‖typeKernel l s (u⁻¹ * z) - typeKernel l s z‖) * S := by
+      simpa only [hy.realConv_eq cusp.integrable] using
+        norm_realConv_mul_sub_le hy.isBoundedMeasurable cusp.integrable x u
+          (fun z _ ↦ hS (x * (z, 1)))
+    _ ≤ (∫ z, (major (u⁻¹ * z) + major z) * (β / m)) * S := by
+      apply mul_le_mul_of_nonneg_right _ S_nonneg
+      exact integral_mono ((cusp.integrable.comp_mul_left u⁻¹).sub cusp.integrable).norm
+        ((shift_int.add major_int).mul_const _) (norm_typeKernel_inv_mul_sub_le h_size h_gap hl hu)
     _ = 2 * (∫ z, major z) * (β / m) * S := by
-      rw [integral_mul_const, integral_mul_const, integral_add shift_int major_int,
-        integral_mul_left_eq_self major, two_mul]
+      rw [integral_mul_const, integral_add shift_int major_int, integral_mul_left_eq_self major,
+        two_mul]
     _ ≤ 2 * (m / (16 * β)) * (β / m) * S := by gcongr
     _ = S / 8 := by field
     _ ≤ S / 2 := by linarith

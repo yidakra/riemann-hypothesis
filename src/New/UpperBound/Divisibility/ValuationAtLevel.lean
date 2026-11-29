@@ -58,6 +58,31 @@ open NumberField Finset Parameters Seesaw Ideal Quotient Space Kernel QuadField 
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar) [PadicPlace D.N]
 
+open scoped Classical in
+/-- Let `N` be the level prime, `b` the weight and `m` the number of lifts of `D`, let
+`g = diagPoint j S` and let `i ≤ 2 m`. At an infinite place `τ`, the component `(det g)_τ` (the
+finite part of `det (1, g)` sent to `ℂ_[N]` by `adeleExtension (ιₚ.comp (Φ τ))`) is `N⁻¹` if the
+conjugate induced prime `star (D.inducedPlace τ)` lies in `S` and `1` otherwise. As
+`D.liftWeight i τ ≤ 2 b`, the norm of `(det g)_τ` raised to `D.liftWeight i τ` is at most
+`N ^ (2 b)` in the first case and at most `1` in the second. -/
+lemma norm_adeleExtension_det_diagPoint_zpow_le {i : ℕ} (hi : i ≤ 2 * D.m) (j : ℕ)
+    (S : Finset (FinPlace D.E)) (τ : D.Φ) :
+    ‖adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2‖ ^
+      (D.liftWeight i τ : ℤ) ≤
+      if star (D.inducedPlace τ) ∈ S then (D.N : ℝ) ^ (2 * D.b) else 1 := by
+  have h_det : adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2 =
+      ((diagGL fun l : D.X j ↦ if l.isLeft then 1
+        else if star (D.inducedPlace τ) ∈ S then .mk0 ↑D.N NeZero.out else 1)⁻¹).val.det := by
+    -- `g` is unitary, so `det g` at `τ` is `det g⁻¹` at the conjugate embedding. The rewriting is
+    -- using the determinant formula for the unitary group.
+    rw [G.det_snd, ← star_star (det _), adeleExtension_star, ← det_conjTranspose,
+      ← U.inv_val_eq_conjTranspose, RingHom.map_det]
+    exact congrArg (fun g : GL (D.X j) ℂ_[D.N] ↦ g⁻¹.1.det) (D.map_adeleExtension_diagPoint j S τ)
+  rw [h_det]
+  split
+  · grw [← D.liftWeight_le_two_mul_b hi τ] <;> simp [norm_p_eq_inv, NeZero.one_le]
+  · simp
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
 open scoped Classical in
@@ -74,28 +99,10 @@ lemma norm_detCharAt_diagN_le {i : ℕ} (hi : i ≤ 2 * D.m) (k j : ℕ) (S : Fi
     ‖ιₚ (detCharAt (D.chainChar ϑ i).baseChange k
       (diagN (P := D.nonInducedPlaces) (N := D.N) (D.InitIndex j) S))‖ ≤
       ∏ τ : D.Φ, if star (D.inducedPlace τ) ∈ S then (D.N : ℝ) ^ (2 * D.b) else 1 := by
-  -- For `k = 0` the norm is a product over the infinite places `τ` of
-  -- `‖(det g)_τ‖ ^ D.liftWeight i τ`, where `g = diagPoint j S`, `(det g)_τ` is `N⁻¹` or `1`, and
-  -- `D.liftWeight i τ ≤ 2 b`.
-  have h_place (τ : D.Φ) :
-      ‖adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2‖ ^
-        (D.liftWeight i τ : ℤ) ≤
-        if star (D.inducedPlace τ) ∈ S then (D.N : ℝ) ^ (2 * D.b) else 1 := by
-    have h_det : adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2 =
-        ((diagGL fun l : D.X j ↦ if l.isLeft then 1
-          else if star (D.inducedPlace τ) ∈ S then .mk0 ↑D.N NeZero.out else 1)⁻¹).val.det := by
-      -- `g` is unitary, so `det g` at `τ` is `det g⁻¹` at the conjugate embedding. The rewriting is
-      -- using the determinant formula for the unitary group.
-      rw [G.det_snd, ← star_star (det _), adeleExtension_star, ← det_conjTranspose,
-        ← U.inv_val_eq_conjTranspose, RingHom.map_det]
-      exact congrArg (fun g : GL (D.X j) ℂ_[D.N] ↦ g⁻¹.1.det) (D.map_adeleExtension_diagPoint j S τ)
-    rw [h_det]
-    split
-    · grw [← D.liftWeight_le_two_mul_b hi τ] <;> simp [norm_p_eq_inv, NeZero.one_le]
-    · simp
   -- It suffices to take `k = 0`, where the character is `χ` at the determinant of the finite point.
-  -- As `χ` has weight `D.liftWeight i`, its norm there is the product of the factors bounded in
-  -- `h_place`.
+  -- As `χ` has weight `D.liftWeight i`, its norm there is the product over the infinite places `τ`
+  -- of `‖(det g)_τ‖ ^ D.liftWeight i τ`, where `g = diagPoint j S`; each factor is bounded in
+  -- `norm_adeleExtension_det_diagPoint_zpow_le`.
   grw [norm_detCharAt_diagN_anti (n' := D.InitIndex j) bot_le,
       ← atPlaces_embedGL (diagN (N := D.N) ..)]
   suffices ‖ιₚ ((D.chainChar ϑ i).baseChange.1 (detOn D.nonInducedPlaces (D.diagPoint j S).1))‖ ≤
@@ -112,7 +119,8 @@ lemma norm_detCharAt_diagN_le {i : ℕ} (hi : i ≤ 2 * D.m) (k j : ℕ) (S : Fi
     ext w
     simp [det_fst]
   refine (D.hasWeight_liftChar.norm_padic_eq_prod ιₚ _ h_arch).le.trans ?_
-  exact prod_le_prod₀ (by simp) fun τ _ ↦ by simpa using h_place τ
+  exact prod_le_prod₀ (by simp) fun τ _ ↦ by
+    simpa using D.norm_adeleExtension_det_diagPoint_zpow_le hi j S τ
 
 /-- Let `K = ℚ(√(-d))` with `d = P.d`, let `E ⊇ K` be the CM field and `N` the level prime of the
 admissible data `D` for `P`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. There is an

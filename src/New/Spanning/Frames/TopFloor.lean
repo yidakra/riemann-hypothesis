@@ -280,6 +280,24 @@ lemma sum_headSumNormSq_le_fiberPairing {F : PlaceData ι T (m + 1)} (Z : F.Inte
           (∑ a : j, ∑ b : j, R a b * fiberPairing Z (ω a) (ω b) (orbitPoint 𝔰.top l₀)).re :=
       lintegral_headSumNormSq_eq Z hR ω hl₀
 
+/-- At a large lattice datum `F`, let `k` lie in `besselH ⊓ F.congruenceSubgroup`. Then the scaled
+orbital integral at `g * l` does not change when `l` is multiplied on the right by `k⁻¹`. -/
+private lemma scaledOrbitalIntegral_mul_mul_inv {F : PlaceData ι T (m + 1)}
+    (Z : F.IntermediateGroup) [P.IsLargeLatticeData F] {k : T.G}
+    (hk : k ∈ besselH ⊓ F.congruenceSubgroup) (l : T.G) (r : ℕ → Aˣ) (g : T.G) :
+    scaledOrbitalIntegral Z r (g * (l * k⁻¹)) = scaledOrbitalIntegral Z r (g * l) := by
+  have hk' : k ∈ T.floorGroup 𝔰.ϱ := floorGroup_anti 𝔰.ϱ.le_succ (Subgroup.mem_inf.1 hk).1
+  -- Substitute `k * y` for `y` in the integral; `k` commutes with the Weyl element.
+  let w : T.G := weylElem 𝔰.ϱ r
+  unfold scaledOrbitalIntegral
+  refine congrArg ((F.headDensity 𝔰.ϱ r 1).toReal • ·) (PiLp.ext fun i ↦ ?_)
+  change ∫ y : T.G, Z.besselVector y i.1 * starRingEnd ℂ
+        (Z.besselVector ((w * (g * (l * k⁻¹))⁻¹)⁻¹ * y) i.2) ∂F.groupMeasure =
+    ∫ y : T.G, Z.besselVector y i.1 * starRingEnd ℂ
+        (Z.besselVector ((w * (g * l)⁻¹)⁻¹ * y) i.2) ∂F.groupMeasure
+  rw [← integral_mul_left_eq_self _ k]
+  simp [w, mul_assoc, (weylElem_mul_left_comm hk').2, besselVector_mul_left Z hk]
+
 /-- At a large lattice datum `F`, the fiber pairing, as a function on the orbit of the last frame
 vector `z` under the floor group G^(ϱ), is invariant under the matrices of
 `besselH ⊓ F.congruenceSubgroup`, the fixer of the hyperbolic pairs and `z` in the congruence
@@ -297,16 +315,8 @@ lemma fiberPairing_mulVec {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
     rfl
   -- Substitute `k * y` for `y` in the scaled orbital integral; `k` commutes with the Weyl element.
   have h_corr (r : ℕ → Aˣ) (g : T.G) :
-      scaledOrbitalIntegral Z r (g * (l * k⁻¹)) = scaledOrbitalIntegral Z r (g * l) := by
-    let w : T.G := weylElem 𝔰.ϱ r
-    unfold scaledOrbitalIntegral
-    refine congrArg ((F.headDensity 𝔰.ϱ r 1).toReal • ·) (PiLp.ext fun i ↦ ?_)
-    change ∫ y : T.G, Z.besselVector y i.1 * starRingEnd ℂ
-          (Z.besselVector ((w * (g * (l * k⁻¹))⁻¹)⁻¹ * y) i.2) ∂F.groupMeasure =
-      ∫ y : T.G, Z.besselVector y i.1 * starRingEnd ℂ
-          (Z.besselVector ((w * (g * l)⁻¹)⁻¹ * y) i.2) ∂F.groupMeasure
-    rw [← integral_mul_left_eq_self _ k]
-    simp [w, mul_assoc, (weylElem_mul_left_comm hk').2, besselVector_mul_left Z hk]
+      scaledOrbitalIntegral Z r (g * (l * k⁻¹)) = scaledOrbitalIntegral Z r (g * l) :=
+    scaledOrbitalIntegral_mul_mul_inv Z hk l r g
   rw [h_point, fiberPairing_orbitPoint Z p q hl,
     fiberPairing_orbitPoint Z p q (mul_mem hl (inv_mem hk'))]
   simp only [h_corr]

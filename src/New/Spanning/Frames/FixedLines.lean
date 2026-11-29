@@ -332,6 +332,34 @@ variable {S : Filling E 𝔰}
   {T T₀ : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
   {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
 
+/-- Let `F` be a filling datum at `T`, `K = unitaryLevel P.integers 1 _` the integral unitary group
+over the completions at `T` and `K(g) = F.congruenceSubgroup`. Let `Z` with `K(g) ≤ Z ≤ K` have
+index `p₀ ^ r - 1` in `K`, for the first level prime `p₀` and the size `r = 𝔰.r` of the matrices,
+and let `t + 1 < r`. Then `B ^ (t + 1) vol(Z) ≤ vol(K)` for `B = b ^ 9` and the Haar measure
+`vol = F.groupMeasure`: the large index makes the volume of `Z` small. -/
+private lemma IsFillingData.pow_mul_groupMeasure_le_of_relIndex_eq (h : S.IsFillingData T F)
+    (Z : F.IntermediateGroup)
+    (h_index : Z.val.relIndex (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) =
+      S.levelPrime 0 ^ 𝔰.r - 1) {t : ℕ} (ht_lt : t + 1 < 𝔰.r) :
+    ENNReal.ofReal (S.b ^ 9) ^ (t + 1) * F.groupMeasure Z ≤
+      F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) := by
+  set μ : Measure (U (S.latticeMiddle (LocProd T)).splitGram) := F.groupMeasure
+  set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
+    unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram with hK
+  set B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ 9) with hB
+  have hB_le : B ≤ S.levelPrime 0 := by
+    grw [hB, pow_le_pow_right₀ S.one_le_b (Nat.le_succ 9), S.le_levelPrime 0, ofReal_natCast]
+  have h_prime : (S.levelPrime 0).Prime := (S.levelPrime_prime_and_ne 0).left
+  have h_pow_le : S.levelPrime 0 ^ (t + 1) ≤ Z.val.relIndex K := by
+    rw [h_index]
+    exact Nat.le_sub_one_of_lt (pow_lt_pow_right₀ h_prime.one_lt ht_lt)
+  calc B ^ (t + 1) * μ Z
+    _ ≤ (S.levelPrime 0 ^ (t + 1) : ℕ) * μ Z := by grw [hB_le, Nat.cast_pow]
+    _ ≤ Z.val.relIndex K * μ Z := by gcongr
+    _ = μ K := by
+      rw [hK, ← relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
+        inf_of_le_left Z.prop.right]
+
 /-- Let `S` be an admissible filling with base `b = S.b`, and `F` a filling datum at `T`, where
 every place of `T` is a chosen place or the conjugate of one. Let `K = unitaryLevel P.integers 1 _`
 be the integral unitary group over the completions at `T` and `K(g) = F.congruenceSubgroup` its
@@ -364,19 +392,8 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
   obtain ⟨t, ht_le, ht_gain, ht_lt⟩ :
       ∃ t : ℕ, t + 1 + 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k ∧ 6 * 𝔰.k ≤ 9 * t ∧ t + 1 < 𝔰.r :=
     S.exists_exponent_le_k
-  have h_rare : B ^ (t + 1) * μ Z ≤ μ K := by
-    have hB_le : B ≤ S.levelPrime 0 := by
-      grw [hB, pow_le_pow_right₀ hb (Nat.le_succ 9), S.le_levelPrime 0, ofReal_natCast]
-    have h_prime : (S.levelPrime 0).Prime := (S.levelPrime_prime_and_ne 0).left
-    have h_pow_le : S.levelPrime 0 ^ (t + 1) ≤ Z.val.relIndex K := by
-      rw [h_index]
-      exact Nat.le_sub_one_of_lt (pow_lt_pow_right₀ h_prime.one_lt ht_lt)
-    calc B ^ (t + 1) * μ Z
-      _ ≤ (S.levelPrime 0 ^ (t + 1) : ℕ) * μ Z := by grw [hB_le, Nat.cast_pow]
-      _ ≤ Z.val.relIndex K * μ Z := by gcongr
-      _ = μ K := by
-        rw [hK, ← relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
-          inf_of_le_left Z.prop.right]
+  have h_rare : B ^ (t + 1) * μ Z ≤ μ K :=
+    h.pow_mul_groupMeasure_le_of_relIndex_eq Z h_index ht_lt
   have h_K : 2⁻¹ ^ 𝔰.n ≤ μ K := by
     rw [hK]
     exact h.inv_two_pow_le_groupMeasure ⟨hB_two, h_vol⟩

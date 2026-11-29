@@ -195,16 +195,12 @@ lemma abelianLift_artinAt_eq_toHom_iff_of_tame {ξ : QZChar Gal(Ω/ℚ)} {v : Fi
         rw [(toHom ξ).eq_iff, ← ker, hξ, ← MonoidHom.eq_iff]
     _ ↔ k = (cyclotomicCharMod Ω v.q g).val := by rw [Units.ext_iff, h_cyc]
 
-/-- Artin's law for `K(μ_q)`, `q` an odd prime. Some character `χ` (a) has the same kernel as the
-cyclotomic character modulo `q`, and (b) kills the Artin symbol of the finite idele of `x ∈ Kˣ`
-exactly when the norm of `x` to `ℚ` is positive. The norm carries the law down to `ℚ`, where `-1`
-and the primes generate: `q = N (ζ - 1)`, and a unit at `q` multiplies `ζ - 1` by its residue. -/
-lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
-    ∃ χ : QZChar Γ,
-      ker χ = (cyclotomicCharMod Ω q).ker ∧
-      ∀ x : Kˣ, abelianLift χ (artinMap Γ (principalIdele x)) = 1 ↔ 0 < Algebra.norm ℚ x.val := by
+/-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
+kills the global Artin symbol of a rational number exactly when the number is positive. -/
+private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
+    ∃ ξ : QZChar Gal(Ω/ℚ), ker ξ = cycloGalGroup q ∧
+      ∀ x : ℚˣ, abelianLift ξ (artinMap Gal(Ω/ℚ) (principalIdele x)) = 1 ↔ 0 < x.val := by
   classical
-  -- We prove the law for `ℚ` and a character `ξ` of `Gal(Ω/ℚ)`, then pull `ξ` back to `Γ`.
   obtain ⟨ξ, hξ⟩ : ∃ ξ : QZChar Gal(Ω/ℚ), ker ξ = cycloGalGroup q :=
     exists_ker_eq_of_isCyclic ⟨cycloGalGroup q, isOpen_ker_cyclotomicCharMod.out⟩
       (isCyclic_of_injective _ (QuotientGroup.kerLift_injective _))
@@ -272,6 +268,17 @@ lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < 
   -- The symbol of `-1` acts on `ζ` as the power `-1`, which is not `1` as `2 < q`.
   have h_neg : F (-1) ≠ 1 := by
     simpa [h_two v, neg_one_ne_one] using h_tame (-1) 1 (-1) (by simp) rfl
+  exact ⟨ξ, hξ, map_eq_one_iff_pos F h_prime h_neg⟩
+
+/-- Artin's law for `K(μ_q)`, `q` an odd prime. Some character `χ` (a) has the same kernel as the
+cyclotomic character modulo `q`, and (b) kills the Artin symbol of the finite idele of `x ∈ Kˣ`
+exactly when the norm of `x` to `ℚ` is positive. The norm carries the law down to `ℚ`, where `-1`
+and the primes generate: `q = N (ζ - 1)`, and a unit at `q` multiplies `ζ - 1` by its residue. -/
+lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
+    ∃ χ : QZChar Γ,
+      ker χ = (cyclotomicCharMod Ω q).ker ∧
+      ∀ x : Kˣ, abelianLift χ (artinMap Γ (principalIdele x)) = 1 ↔ 0 < Algebra.norm ℚ x.val := by
+  obtain ⟨ξ, hξ, h_rat⟩ := artin_reciprocity_cyclotomic_rat hq
   -- The Artin symbol of `x` over `K` restricts to that of its norm over `ℚ`.
   let res : Γ →ₜ* Gal(Ω/ℚ) := ⟨toAlgAut Γ ℚ Ω, continuous_of_equivariant_emb 1 fun _ _ ↦ rfl⟩
   refine ⟨comap res ξ, congrArg (Subgroup.comap res.toMonoidHom) hξ, fun x ↦ ?_⟩
@@ -279,10 +286,8 @@ lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < 
   have h_res : artinMap Gal(Ω/ℚ) (principalIdele (x.map (norm ℚ))) = res g := by
     rw [← map_adeleNorm_principalIdele]
     exact artinMap_map_adeleNorm hg.symm 1 (by simp) fun _ ↦ rfl
-  have h_law : F (x.map (norm ℚ)) = 1 ↔ 0 < (x.map (norm ℚ)).val :=
-    map_eq_one_iff_pos F h_prime h_neg (x.map (norm ℚ))
   have h_comap : (comap res ξ).val g = ξ.val (res g) := rfl
-  simpa [F, h_res, ← hg, h_comap] using h_law
+  simpa [h_res, ← hg, h_comap] using h_rat (x.map (norm ℚ))
 
 /-! ### The law in general -/
 

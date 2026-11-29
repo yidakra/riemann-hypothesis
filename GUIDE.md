@@ -41,6 +41,16 @@ with the valuation estimate in `exists_colengthDvd_gaugeLe_compositeLift`.
 [`ShortAndEnough`](src/New/Reduction/ShortAndEnough.lean) uses the resulting sublattice
 to bound the index in Theorem A(b).
 
+For the count of lattices of corank `l` in the spanning argument, start with
+[`SiegelLemma`](src/New/Spanning/RemainingTerms/SiegelLemma.lean). For a subspace `V`,
+`sublatticeBasis` chooses a matrix `m` such that `u⁻¹ m` is integral with an integral left inverse.
+In [`LatticesOfCorank`](src/New/Spanning/RemainingTerms/LatticesOfCorank.lean),
+`encard_rowVanishesModPiN_le` uses this primitivity to count stabilizer cosets whose row vanishes
+modulo `S.piN` on a lattice with basis `m A`. The determinant index of `A` is the index `i` of
+the lattice in its saturation. At most `i (N ^ f) ^ l` cosets contribute, where `f` is the number
+of infinite places. In `exists_sum_discWeightIfRowVanishes_le`, each contributes `(d i) ^ (-k)`,
+where `d` is the discriminant of the saturation and `k` is the ambient rank.
+
 `Lib` proves parts of several standard theories, often in a weaker form that suffices here and with its own definitions. For example, Galois representations match the Hecke polynomials for most Frobenii only, up to each η > 0 (`GaloisRep.Attached`), local polynomials only kill and need not be characteristic, and no Weil–Deligne representation is built. Each has an overview in the head of the file that holds the theorem named here: class field theory and duality, `artin_reciprocity`; ℓ-adic and Hodge cohomology, `Variety.ellAdicCohom.woods_hole`; odd classes over cyclotomic fields, `exists_length_shaOdd_le`; Galois representations of eigenforms, `GaloisRep.sphericalCompat_std`; p-adic comparison, `Variety.ellAdicCohom.isCrystalline_and_linearFrob_rel`; p-adic Hodge theory, `GaloisRep.local_clauses_of_trace_limit`; Kisin modules, `Lift.KummerChart.JumpLattice.frame_theorem`; Shimura varieties, `Variety.Model.exists_galois_rep`. Other inputs: the Siegel–Weil and Rallis formulas in `Lib/SiegelWeil`, a simple trace formula in `Lib/Adelic/TraceFormula`, a Chowla–Selberg formula in `Lib/CM/ChowlaSelberg`, primes in progressions in `Lib/Analytic/PrimeNumberTheorem`, and the choice of d, a zero-density count from Pólya–Vinogradov, in `Lib/Analytic/QuadraticTwist`.
 
 ## 2. Glossary
@@ -140,7 +150,11 @@ There are at least T / log b b-places. Y₀ is X₀ plus ϱ = `D.ϱ` hyperbolic 
 
 Constants. 18480 = 16·3·5·7·11 divides q₀. The parameters ask q₀ ∣ 2(d + 1) and q₀ ∤ d + 1 (`New/Reduction/Data/FieldsAndPlaces`), so 16 ∣ 2(d + 1) and d ≡ 7 mod 8. Primes dividing q₀ split in K, so a prime that does not split is at least 13 (`Parameters.thirteen_le_of_chiK_ne_one`). 5040 = 7!, the order of the root of unity in `HasPrimitiveRoot5040`, divides q₁. For 0 < ε < 1/100 and large integers x, R_{q₀}(x) ≤ (64 φ(q₀) + 3)·x^(−1/2 + 6ε); the exponent comes from log⁶ b / m with log b ≤ 2x^ε (`eventually_primeRemainder_natCast_le`).
 
-The class `D.HasLogBound u F l` of `New/Reduction/Data/Magnitudes` states |F| ≤ exp l if `u` is true, and exp l ≤ F if `u` is false (`D.HasLogUpper`, `D.HasLogLower`). The exponent `l` is an output parameter: instance search computes it from the shape of F. Products add exponents. Sums take the maximum, plus 1 for an upper bound. `D.le_of_hasLogBound : F ≤ G` finds an upper exponent of F and a lower exponent of G. Its default argument compares them by `grind` with `D.scale_inequalities`. This is a linear problem in log x, log x₁, log b, log log b, log log x₁ and `P.constantBound`. `D.nat_le_of_hasLogBound` is the version for ℕ, and `Data.HasLogBound.pos` gives positivity.
+The class `D.HasLogBound u F l` of `New/Reduction/Data/Magnitudes` states |F| ≤ exp l if `u` is true, and exp l ≤ F if `u` is false (`D.HasLogUpper`, `D.HasLogLower`). The exponent `l` is an output parameter: instance search computes it from the shape of F. Products add exponents. Sums take the maximum, plus 1 for an upper bound.
+
+`D.le_of_hasLogBound : F ≤ G` finds an upper exponent of F and a lower exponent of G. Its default argument uses `scale_arith D` to prove the first exponent is strictly smaller than the second. The tactic splits maxima and minima and uses `linarith` with `D.scale_inequalities'` to compare linear expressions in log x, log x₁, log b, log log b, log log x₁ and `P.constantBound`. `D.nat_le_of_hasLogBound` is the version for ℕ, and `Data.HasLogBound.pos` gives positivity.
+
+For a product of exponents or a nested maximum, callers can supply `D.le_of_hasLogBound (by scale_grind D)`. This uses `grind` with the smaller coefficients in `D.scale_inequalities_small`, as in [`D.log_classNumber_le`](src/New/Reduction/Data/Sizes.lean).
 
 ## 4. Conventions
 
@@ -152,7 +166,7 @@ The class `D.HasLogBound u F l` of `New/Reduction/Data/Magnitudes` states |F| �
 
 ## 5. Global settings
 
-`Lib/Speed`, imported through `Lib/Base`, holds the main settings that apply to the whole development. They steer instance search and `simp`. They add no axiom. With `Lib/Speed` emptied, every file still compiled on Lean v4.33.1. They can influence which instance a statement inside the development picks up, but not the five theorems: their types are constants of Mathlib and of `Statements.lean`, which does not import the settings. Apart from these, `lakefile.toml` sets options for all files: no automatic implicit variables, `maxHeartbeats`, `maxSynthPendingDepth`, the thread stack and one printing option.
+`Lib/Speed`, imported through `Lib/Base`, holds the main settings that apply to the whole development. They steer instance search and `simp`. They add no axiom. With `Lib/Speed` emptied, every file still compiled on Lean v4.33.1; on the current toolchain a few files rely on it (see its module note). They can influence which instance a statement inside the development picks up, but not the five theorems: their types are constants of Mathlib and of `Statements.lean`, which does not import the settings. Apart from these, `lakefile.toml` sets options for all files: no automatic implicit variables, `maxHeartbeats`, `maxSynthPendingDepth`, the thread stack and one printing option.
 
 | Setting | Effect on what you read |
 |---|---|

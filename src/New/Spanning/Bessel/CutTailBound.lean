@@ -518,6 +518,56 @@ lemma exists_isDecayMajorant_besselAverage {f m : ℕ} {b : ℝ} {x : 𝔰.G₁}
         (ENNReal.mul_ne_top ofReal_ne_top (besselBallVolume_ne_top (ε := ε) x))
       bound_mul_lintegral_le := h_integral }⟩
 
+/-- For `c : ℝ`, `f : G → E`, and `k : G → ℂ`, scalar multiplication by `c` commutes with
+`convolve`: `convolve (fun y ↦ c • f y) k = fun y ↦ c • convolve f k y`. -/
+private lemma convolve_const_smul {G E : Type*} [Group G] [MeasureSpace G] [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (c : ℝ) (f : G → E) (k : G → ℂ) :
+    convolve (fun y ↦ c • f y) k = fun y ↦ c • convolve f k y := by
+  funext y
+  dsimp only [convolve]
+  exact (integral_congr_ae (.of_forall fun a ↦ smul_comm (k a⁻¹) c (f (y * a)))).trans
+    (integral_smul c (fun a ↦ k a⁻¹ • f (y * a)))
+
+/-- Let `W = besselAverage l rep x v` be the Bessel average for a discrete series parameter `l`
+with `l.HasLargeGap A`, a continuous unitary representation `rep`, a unit vector `v`, and
+`x : 𝔰.G₁`. If `∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0`, then there exist `c : ℝ` and
+`F : C(𝔰.G₁, EuclideanSpace ℂ I)` such that `F y = c • W y` for all `y`, `IsBesselFunction rep F`,
+`Integrable F besselQuotMeasure`, `‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I`,
+`∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I`, and
+`convolve F (fun g ↦ l.formalDegree * l.dsCoeffInFrame g) = F`. -/
+private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpace ℂ I}
+    (h_gap : l.HasLargeGap A) (h_cont : Continuous rep) (hv : ‖v‖ = 1)
+    (h_ne_zero : ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0) :
+    ∃ (c : ℝ) (F : C(𝔰.G₁, EuclideanSpace ℂ I)),
+      (∀ y : 𝔰.G₁, F y = c • besselAverage l rep x v y) ∧
+      IsBesselFunction rep F ∧
+      Integrable F besselQuotMeasure ∧
+      ‖c‖ₑ ^ 2 * ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure = card I ∧
+      ∫⁻ y : 𝔰.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I ∧
+      convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F := by
+  set W : 𝔰.G₁ → EuclideanSpace ℂ I := besselAverage l rep x v
+  set e : 𝔰.G₁ → ℂ := fun g ↦ l.formalDegree * l.dsCoeffInFrame g
+  have hW : IsBesselFunction rep W := isBesselFunction_besselAverage x h_cont hv h_gap
+  have h_repr : convolve W e = W := convolve_besselAverage x h_cont hv h_gap
+  have hW_cont : Continuous W := by
+    rw [← h_repr]
+    exact hW.continuous_convolve (isIdempotentKernel_dsCoeffInFrame h_gap).integrable
+  have hW_int : Integrable W besselQuotMeasure := integrable_besselAverage x h_cont hv h_gap
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, ‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
+    exists_enorm_sq_mul_eq h_ne_zero
+      ((lintegral_enorm_sq hW_int hW.memLp_top).trans_ne ofReal_ne_top) (card I)
+  let F : C(𝔰.G₁, EuclideanSpace ℂ I) := ⟨fun y ↦ c • W y, hW_cont.const_smul c⟩
+  have hF : IsBesselFunction rep F :=
+    hW.smul_of_invariant hW_cont continuous_const (K := |c|) (fun _ ↦ le_rfl) fun _ _ _ ↦ rfl
+  have hF_norm : ∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I := by
+    trans ∫⁻ y, ‖c‖ₑ ^ 2 * ‖W y‖ₑ ^ 2 ∂besselQuotMeasure
+    · exact lintegral_congr fun y ↦ by rw [ContinuousMap.coe_mk, eNorm_smul, mul_pow]
+    · rw [lintegral_const_mul' _ _ (pow_ne_top eNorm_ne_top), hc]
+  have hF_repr : convolve F e = F := by
+    change convolve (fun y ↦ c • W y) e = fun y ↦ c • W y
+    rw [convolve_const_smul, h_repr]
+  exact ⟨c, F, fun _ ↦ rfl, hF, hW_int.smul c, hc, hF_norm, hF_repr⟩
+
 /-- The Bessel function and its cut. Fix a unitary matrix that takes the form of G₁ to the diagonal
 form with signs `ε` (the instance `UnitarySignFrame 𝔰 ε`). Let `l = 2λ` be a parameter for `ε` of
 gap `500 r ^ 3 + A` with entries bounded by `L`. Let `c_λ = l.dsCoeffInFrame` be its discrete series
@@ -544,46 +594,23 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
       (∀ y : 𝔰.G₁, F y = c • besselAverage l rep x v y) ∧
       convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F ∧
       IsCutPair b f rep (FullOrCut.select F (besselCut b F)) := by
-  set W : 𝔰.G₁ → EuclideanSpace ℂ I := besselAverage l rep x v
-  set e : 𝔰.G₁ → ℂ := fun g ↦ l.formalDegree * l.dsCoeffInFrame g
-  have hW : IsBesselFunction rep W := isBesselFunction_besselAverage x h_cont hv h_gap
-  have h_repr : convolve W e = W := convolve_besselAverage x h_cont hv h_gap
-  have hW_cont : Continuous W := by
-    rw [← h_repr]
-    exact hW.continuous_convolve (isIdempotentKernel_dsCoeffInFrame h_gap).integrable
-  have hW_int : Integrable W besselQuotMeasure := integrable_besselAverage x h_cont hv h_gap
-  -- Normalisation: `W` is not zero in L², because the ball has positive volume.
-  have h_ne_zero : ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0 := fun h ↦ by
+  -- Normalization: `besselAverage l rep x v` is not zero in L², because the ball has positive
+  -- volume.
+  have h_ne_zero : ∫⁻ y, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0 := fun h ↦ by
     rw [h, mul_zero, mul_zero, nonpos_iff_eq_zero] at h_volume
     exact besselBallVolume_ne_zero x h_volume
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, ‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
-    exists_enorm_sq_mul_eq h_ne_zero
-      ((lintegral_enorm_sq hW_int hW.memLp_top).trans_ne ofReal_ne_top) (card I)
-  let F : C(𝔰.G₁, EuclideanSpace ℂ I) := ⟨fun y ↦ c • W y, hW_cont.const_smul c⟩
-  have hF : IsBesselFunction rep F :=
-    hW.smul_of_invariant hW_cont continuous_const (K := |c|) (fun _ ↦ le_rfl) fun _ _ _ ↦ rfl
-  have hF_norm : ∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I := by
-    trans ∫⁻ y, ‖c‖ₑ ^ 2 * ‖W y‖ₑ ^ 2 ∂besselQuotMeasure
-    · exact lintegral_congr fun y ↦ by rw [ContinuousMap.coe_mk, eNorm_smul, mul_pow]
-    · rw [lintegral_const_mul' _ _ (pow_ne_top eNorm_ne_top), hc]
-  have hF_repr : convolve F e = F := by
-    funext y
-    calc convolve F e y = c • convolve W e y := by
-          change ∫ a, e a⁻¹ • (c • W (y * a)) = c • ∫ a, e a⁻¹ • W (y * a)
-          exact (integral_congr_ae (.of_forall fun a ↦ smul_comm (e a⁻¹) c (W (y * a)))).trans
-            (integral_smul c (fun a ↦ e a⁻¹ • W (y * a)))
-      _ = c • W y := by rw [h_repr]
+  obtain ⟨c, F, hF_eq, hF, hF_int, hc, hF_norm, hF_repr⟩ :=
+    exists_normalized_besselAverage h_gap h_cont hv h_ne_zero
   have hb_two : 2 ≤ b := by linarith
   have hb_pos : 0 < b := two_pos.trans_le hb_two
   obtain ⟨w, a, hw⟩ : ∃ (w : 𝔰.G₁ → ℝ≥0∞) (a : ℝ≥0∞),
       IsDecayMajorant b f (FullOrCut.select F (besselCut b F)) w a :=
-    exists_isDecayMajorant_besselAverage h_gap hL hv h_volume hx hb_large hm hL_le hf
-      (fun _ ↦ rfl) hc
-  exact ⟨c, F, fun _ ↦ rfl, hF_repr,
+    exists_isDecayMajorant_besselAverage h_gap hL hv h_volume hx hb_large hm hL_le hf hF_eq hc
+  exact ⟨c, F, hF_eq, hF_repr,
     { isBesselFunction
         | .full => hF
         | .cut => hF.besselCut
-      integrable := hW_int.smul c
+      integrable := hF_int
       lintegral_sq_full_eq := hF_norm
       lintegral_sq_cut_le :=
         (lintegral_mono fun y ↦ pow_le_pow_left' (enorm_besselCut_le y) 2).trans_eq hF_norm

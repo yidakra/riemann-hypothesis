@@ -742,15 +742,11 @@ private lemma hasProductLabel_of_hasTwistParahoricType [DecidableEq n] (hc : IsL
   -- block `0` is empty, so its label is `1`, whose idempotent does not kill `f`
   have h_idem : (1 : Representation ℂ _ _).asAlgebraHom
       (labelIdem (k := ResField (O.twistPlace i)) Empty 1) f.val ≠ 0 := by
-    simp only [labelIdem, IsLabel, monic_one, isUnit_one, IsUnit.squarefree, natDegree_one,
-      Fintype.card_eq_zero, AddMonoidAlgebra.coeff_one_zero, ne_eq, one_ne_zero,
-      not_false_eq_true, and_self, ↓reduceIte, Hall.evalGL, Units.val_one, toLin'_one, map_one,
-      Hall.one_apply, dim_simClassOf, Module.finrank_fintype_fun_eq_card,
-      Nat.card_eq_fintype_card, card_unique, Nat.cast_one, div_self, mul_one,
-      Representation.asAlgebraHom_eq_sum,
-      Finset.univ_unique, coeff_groupAlgElem, Finsupp.equivFunOnFinite_symm_apply_apply,
-      MonoidHom.one_apply, one_smul, Finset.sum_const, Finset.card_singleton, one_apply_eq_self,
-      hf]
+    have h_one : labelIdem (k := ResField (O.twistPlace i)) Empty 1 = 1 := by
+      ext
+      simp [labelIdem, IsLabel, Hall.evalGL, MonoidAlgebra.one_def,
+        Subsingleton.elim (default : GL Empty (ResField (O.twistPlace i))) 1]
+    simpa only [h_one, map_one, one_apply_eq_self] using hf
   have h_lab := h_type.hasProductLabel 1 Function.injective_id h_idem
     (by
       simp only [Nat.succ_eq_add_one, Nat.reduceAdd, h_tamePart, Matrix.injective_pair_iff_ne,

@@ -145,8 +145,6 @@ def HodgeTatePair.twistForms [EmbeddedInQpBar p k] (g : Gp p) :
   app X := ofHom (AddMonoidHom.id (ULift
     (ExteriorAlgebra X.test.GenericRing ((toHodgeTest.obj X).Index → X.test.GenericRing))))
 
--- Unsealed, the closing `rfl` unfolds `contraction` instead of comparing its arguments.
-seal contraction in
 /-- The class `contractionPow h` is compatible with the `g`-twist. Restrict it along the twist of
 pairs. Compose it with the identification `twistGenericCoeff g` of the coefficients. Then pull it
 back along the identification `twistForms g` of the exterior algebras. The result is the class
@@ -169,7 +167,8 @@ lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h 
     -- `contractionCocycle`, holds by definition.
     rw [contractionPow, map_comp_assoc, Cocycle.map_cohomClass_restrict,
       ← comp_assoc_of_sq (contractionCocycle.cohomClass_naturality ..), ih]
-    exact fun _ _ _ ↦ rfl
+    intro _ _ _
+    rfl
 
 end GaloisTwist
 

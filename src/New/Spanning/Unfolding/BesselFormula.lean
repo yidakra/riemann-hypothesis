@@ -4,6 +4,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import Lib.Weil.Periods.Equivariant
 public import New.Spanning.Unfolding.PoincareSeries
+import Lib.Weil.CompactLift.ThetaKernelDefs
 
 /-!
 # The Bessel function as an integral over `R(F_∞)`

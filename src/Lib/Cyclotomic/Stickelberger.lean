@@ -307,14 +307,14 @@ lemma valuation_gaussSum_eq_one_of_valuation_eq_one {A : ClosurePlace} (hA : A.v
 `m ∣ r`. -/
 lemma exists_apply_eq_and_nsmul_eq_zero_of_injective {S : ZMod r →+ QZ} (hS : (⇑S).Injective)
     {x : QZ} (hx : m • x = 0) (h_dvd : m ∣ r) : ∃ t : ZMod r, S t = x ∧ m • t = 0 := by
-  -- `S = ofZMod r ∘ f` with `f` injective, hence bijective; so `S` hits all the `r`-torsion.
-  obtain ⟨f, rfl⟩ : ∃ f : ZMod r →+ ZMod r, (ofZMod r).comp f = S :=
-    (bijective_ofZMod_comp (by simp [natCast_self])).surjective S
-  obtain ⟨b, rfl⟩ : ∃ b : ZMod r, ofZMod r b = x :=
-    exists_ofZMod (Submodule.torsionBy_le_torsionBy_of_dvd m r h_dvd hx)
-  obtain ⟨t, rfl⟩ : ∃ t : ZMod r, f t = b :=
-    (hS.of_comp (f := ofZMod r)).bijective_of_finite.surjective b
-  exact ⟨t, rfl, hS (by rwa [map_nsmul, map_zero])⟩
+  -- The image has order `r`, so it is the full subgroup of `r`-torsion.
+  have h_range : S.range = AddSubgroup.torsionBy QZ (r : ℤ) :=
+    AddCircle.eq_torsionBy_of_natCard_eq (1 : ℚ) (by exact_mod_cast NeZero.ne r)
+      ((Nat.card_congr (Equiv.ofInjective S hS).symm).trans (Nat.card_zmod r))
+  obtain ⟨t, ht⟩ : x ∈ S.range := by
+    rw [h_range, AddSubgroup.torsionBy.nsmul_iff]
+    exact Submodule.torsionBy_le_torsionBy_of_dvd m r h_dvd hx
+  exact ⟨t, ht, hS (by rw [map_nsmul, ht, hx, map_zero])⟩
 
 /-- For a prime `p`, there are a primitive additive character `ψ` of `𝔽_p` and a primitive (so
 injective) homomorphism `χ` from `ZMod (p - 1)` to the multiplicative characters of `𝔽_p`, both with
