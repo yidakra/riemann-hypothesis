@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.FieldTheory.Galois.Profinite
 public import Lib.General.NumberTheory.CoefficientInclusion
+public import New.Congruences.Selmer.PeriodSupport
 public import New.Congruences.Selmer.TiedLineFitting
 public import New.Congruences.Selmer.Untied
 public import Lib.General.Algebra.BlockFittingBound
@@ -268,7 +269,8 @@ lemma length_tiedSelmer_erase_le {O : Type} [CommRing O] [PadicIntegerRing O ℓ
 
 open scoped Classical in
 /-- A sharp integral minor for the untied module on the line generates its reduced Fitting
-ideal. Its value divides the product of the tie polynomial with any univariate polynomial whose
+ideal. The character periods annihilate the polynomial row quotient before specialization.
+The minor divides the product of the tie polynomial with any univariate polynomial whose
 valuation bounds the tied length at the given parameter. -/
 theorem exists_sharp_line_minor_of_eval_bound
     {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
@@ -280,6 +282,8 @@ theorem exists_sharp_line_minor_of_eval_bound
     let L₀ := T.classRelations ∪ tieRelations (J.erase P₀) d i
     let a := lineDirection P₀ J d i
     ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial J O)),
+      PeriodGroupRing.periodIdeal O J (ℓ ^ N) ≤ Module.annihilator (MvPolynomial J O)
+        ((k → MvPolynomial J O) ⧸ rowLattice A (ℓ ^ M)) ∧
       ∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (e : O →+* O') (y : O')
         (hnorm : ∀ α : O', y ∣ α - 1 → (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j),
         let x := fun v : J ↦ e (a v) * y
@@ -296,11 +300,9 @@ theorem exists_sharp_line_minor_of_eval_bound
             eval₂ e x P ∣ p.eval₂ e y *
               (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
   intro lam S L₀ a
-  have hlam (v : J) : IsLocallyConstant (lam v) :=
-    (hp.isAuxPrimeDataAt v v.property).isLocallyConstant
-  obtain ⟨r, k, _, A, hmin, _⟩ := exists_groupRing_selmerCocycle_presentation
-    hlam (T.isLocallyConstant M) (S := S) (finite_toSet _) T.classRelations
-  refine ⟨r, k, inferInstance, A, fun O' _ _ _ e y hnorm ↦ ?_⟩
+  obtain ⟨r, k, _, A, hperiod, hmin⟩ := PeriodSupport.tied_period_support_and_sharp_minors
+    hp hN (T.isLocallyConstant M) (S := S) (finite_toSet _) T.classRelations
+  refine ⟨r, k, inferInstance, A, hperiod, fun O' _ _ _ e y hnorm ↦ ?_⟩
   intro x D ev ψ
   obtain ⟨P, hP, hval⟩ := (hmin O' e x).1
   change addVal O' (eval₂ e x P) = _ at hval
@@ -345,7 +347,7 @@ theorem exists_sharp_line_minor
             eval₂ e x P ∣ (restrictToLine a G).eval₂ e y *
               (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
   intro lam S L₀ a
-  obtain ⟨r, k, _, A, hminor⟩ := T.exists_sharp_line_minor_of_eval_bound hp hN i hV
+  obtain ⟨r, k, _, A, _, hminor⟩ := T.exists_sharp_line_minor_of_eval_bound hp hN i hV
   refine ⟨r, k, inferInstance, A, fun O' _ _ _ e y hnorm ↦ ?_⟩
   obtain ⟨P, hP, hbound, hval, hfit, hdiv⟩ := hminor O' e y hnorm
   refine ⟨P, hP, hbound, hval, hfit, fun G hG ↦ hdiv (restrictToLine a G) ?_⟩
@@ -391,7 +393,7 @@ lemma exists_boundsSelmer_and_eval_dvd {O : Type} [CommRing O] [PadicIntegerRing
   obtain ⟨_, _, _, _, G, _, hmin, _, _⟩ :=
     T.exists_univariate_module_length_selmerOnLine h_primes hV
   obtain ⟨p, hp, hzero⟩ := (hmin O (.id O) 0).1
-  obtain ⟨_, _, _, _, hminor⟩ := T.exists_sharp_line_minor_of_eval_bound h_primes hN₀ i hV
+  obtain ⟨_, _, _, _, _, hminor⟩ := T.exists_sharp_line_minor_of_eval_bound h_primes hN₀ i hV
   refine ⟨p, ?_, fun O' _ _ _ e f y hf_reflects hy_val ↦ ?_⟩
   · change addVal O (p.eval₂ (.id O) 0) = _ at hzero
     rw [Polynomial.eval₂_at_zero, RingHom.id_apply, selmerOnLine_zero] at hzero
