@@ -47,6 +47,19 @@ def finiteLevelTwist (ℓ M : ℕ) (h : σ → Gal(Ω/E) →* Multiplicative (ZM
   twistRep (algebraMap (QuotSpan (ℓ ^ M : O)) _)
     ((MonoidAlgebra.of _ _).comp (MonoidHom.pi h)) (reduceModPow ℓ M ρ)
 
+omit [Fintype σ] in
+/-- If all joint character coordinates are trivial at a Galois element, the finite-level
+twist at that element is the original matrix with its coefficients mapped to the group ring. -/
+theorem finiteLevelTwist_eq_map_of_char_eq_one (ρ : Gal(Ω/E) →* Matrix n n O)
+    (h : σ → Gal(Ω/E) →* Multiplicative (ZMod q)) (g : Gal(Ω/E)) (hg : ∀ j, h j g = 1) :
+    finiteLevelTwist ℓ M h ρ g = (levelCoefficientMap O σ q ℓ M).mapMatrix (ρ g) := by
+  let t : Multiplicative (σ → ZMod q) := Multiplicative.ofAdd fun j ↦ (h j g).toAdd
+  have hjoint : t = 1 := funext hg
+  change MonoidAlgebra.of (QuotSpan (ℓ ^ M : O)) (Multiplicative (σ → ZMod q))
+    t • (reduceModPow ℓ M ρ g).map (algebraMap _ (LevelGroupRing O σ q ℓ M)) = _
+  rw [hjoint, map_one, one_smul]
+  rfl
+
 open MvPolynomial IsDiscreteValuationRing Module TensorProduct
 
 /-- At finite level the matrix of the twist is locally constant. -/
@@ -163,15 +176,9 @@ theorem exists_groupRing_selmerClass_presentation [NeZero ℓ] [NeZero q]
   rw [hrels] at u
   let e := levelCoefficientMap O σ q ℓ M
   have hscalar : τ γ = e c • 1 := by
-    let t : Multiplicative (σ → ZMod q) := Multiplicative.ofAdd fun j ↦ (h j γ).toAdd
-    have hψ : t = 1 := funext hchar
-    change (MonoidAlgebra.of (QuotSpan (ℓ ^ M : O)) (Multiplicative (σ → ZMod q))) t •
-      (((ρ γ).map (algebraMap O (QuotSpan (ℓ ^ M : O)))).map (algebraMap _ R)) = _
-    rw [hψ, map_one, one_smul, hγ]
-    apply Matrix.ext
-    intro i j
-    by_cases hij : i = j <;> simp [e, levelCoefficientMap, hij]
-    rfl
+    change finiteLevelTwist ℓ M h ρ γ = _
+    rw [finiteLevelTwist_eq_map_of_char_eq_one ρ h γ hchar, hγ]
+    simp [e, RingHom.mapMatrix_apply, Matrix.map_smul']
   have hunit : IsUnit (e c - 1) := by simpa using hc.map e
   exact ⟨(matrixSelmerEquivClasses τ hτ B S Lᵣ hscalar hunit hW).symm.trans u⟩
 
