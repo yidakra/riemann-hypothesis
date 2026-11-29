@@ -2,6 +2,7 @@ module
 
 public import New.Congruences.Selmer.GroupRingPresentation
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Specialization of the finite-level Selmer group ring
@@ -195,5 +196,45 @@ theorem exists_groupRing_matrix_length_selmerAtPoint
   have ha : ψ (ev (ℓ ^ M : MvPolynomial σ O)) = (ℓ ^ M : QuotSpan (ℓ ^ M : O')) := by simp
   exact ((hlen O' e x).unique (isLeast_length_finiteLevelPoint A e x hx)).trans
     (congrArg (fun a ↦ length O' ((k → QuotSpan (ℓ ^ M : O')) ⧸ rowLattice ((A.map ev).map ψ) a)) ha)
+
+/-- The geometric-sum hypothesis used to release the ties gives the period relation. -/
+theorem line_admissible_of_geom_sum {O' σ : Type} [CommRing O'] {q ℓ M : ℕ}
+    (a : σ → O') (y : O')
+    (hnorm : ∀ α : O', y ∣ α - 1 → (ℓ ^ M : O') ∣ ∑ j ∈ Finset.range q, α ^ j) (v : σ) :
+    algebraMap O' (QuotSpan (ℓ ^ M : O')) (1 + a v * y) ^ q = 1 := by
+  have hd : y ∣ (1 + a v * y) - 1 := by simp
+  apply TauCeti.pow_eq_one_of_geom_sum_eq_zero
+  simpa using (Ideal.Quotient.eq_zero_iff_dvd _ _).2 (hnorm _ hd)
+
+open scoped Classical in
+/-- The reduction of an integral minor of least valuation generates the specialized Fitting ideal. -/
+theorem fittingIdeal_row_eq_span_sharp
+    {O O' σ r k : Type} [CommRing O] [CommRing O'] [DVR O'] [Fintype σ] [Fintype k]
+    {ℓ M q : ℕ} [NeZero q] (A : Matrix r k (MvPolynomial σ O))
+    (e : O →+* O') (x : σ → O') (hx : ∀ j, algebraMap O' (QuotSpan (ℓ ^ M : O')) (1 + x j) ^ q = 1)
+    {P : MvPolynomial σ O} (hP : P ∈ maximalMinors A (ℓ ^ M))
+    (hdiv : ∀ G ∈ maximalMinors A (ℓ ^ M), eval₂ e x P ∣ eval₂ e x G) :
+    let D := QuotSpan (ℓ ^ M : O')
+    let ev := finiteLevelPolynomialMap O σ q ℓ M
+    let ψ := finiteLevelPointMap e x hx
+    TauCeti.fittingIdeal D ((k → D) ⧸ rowLattice ((A.map ev).map ψ) (ℓ ^ M)) 0 =
+      Ideal.span {algebraMap O' D (eval₂ e x P)} := by
+  intro D ev ψ
+  let f := eval₂Hom e x
+  have hI : Ideal.map f (Ideal.span (maximalMinors A (ℓ ^ M))) = Ideal.span {f P} := by
+    rw [Ideal.map_span]
+    apply le_antisymm
+    · apply Ideal.span_le.mpr
+      rintro _ ⟨G, hG, rfl⟩
+      exact Ideal.mem_span_singleton.mpr (hdiv G hG)
+    · exact Ideal.span_mono (Set.singleton_subset_iff.mpr (Set.mem_image_of_mem f hP))
+  have hzero : (ℓ ^ M : D) = 0 := by
+    simpa only [map_pow, map_natCast] using
+      (Ideal.Quotient.mk_singleton_self (ℓ ^ M : O'))
+  rw [fittingIdeal_zero_quotient_rowLattice, map_matrix_finiteLevelPoint, hzero,
+    ← map_span_maximalMinors_finiteLevelPoint e x hx A, Ideal.map_map,
+    finiteLevelPointMap_comp_finiteLevelPolynomialMap, ← Ideal.map_map, hI,
+    Ideal.map_span, Set.image_singleton]
+  rfl
 
 end New.Selmer
