@@ -120,9 +120,8 @@ lemma mem_obeying_tieRelations_iff {q : ℕ} {x : FinPlace E → AuxPrimeData E 
     {c : Gal(Ω/E) → n → QuotSpan a} :
     c ∈ obeying (tieRelations J x i) (QuotSpan a) ↔ ∀ v ∈ J, ∀ side : Bool,
       c (idOrConjInv side (x v).1.tameGenerator) =
-        (x v).2 i • c (idOrConjInv side (x v).1.frob) := by
-  rw [mem_obeying, tieRelations, Set.forall_mem_range]
-  simp [sub_eq_zero]
+        (x v).2 i • c (idOrConjInv side (x v).1.frob) :=
+  mem_obeying_tieRelations
 
 /-- Let `J` be a set of tied primes, where each `g` with `V i g` acts trivially on `T / ℓ ^ M`, and
 let `a ∣ ℓ ^ M`. Then the coboundary of `b ∈ T / a` obeys the ties on `J`: the tame generators `γ_v`

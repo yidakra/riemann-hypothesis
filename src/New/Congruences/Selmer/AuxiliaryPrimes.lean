@@ -478,6 +478,18 @@ def tieRelations {E ι O n : Type} [Field E] [EmbeddedNumberField E] [NumberFiel
     Finsupp.single (idOrConjInv p.2 (x p.1).1.tameGenerator) 1 -
       Finsupp.single (idOrConjInv p.2 (x p.1).1.frob) ((x p.1).2 i • 1)
 
+/-- A cochain with values in any coefficient module obeys the ties precisely when its
+inertia and Frobenius values satisfy the slope relation at each selected prime and its conjugate. -/
+lemma mem_obeying_tieRelations {E ι O n : Type} [Field E] [EmbeddedNumberField E]
+    [NumberField.IsCMField E] [CommRing O] [Fintype n] [DecidableEq n]
+    {q : ℕ} {J : Finset (FinPlace E)} {x : FinPlace E → AuxPrimeData E q × (ι → O)} {i : ι}
+    {B : Type*} [AddCommGroup B] [Module O B] {c : Gal(Ω/E) → n → B} :
+    c ∈ obeying (tieRelations J x i) B ↔ ∀ v ∈ J, ∀ side : Bool,
+      c (idOrConjInv side (x v).1.tameGenerator) =
+        (x v).2 i • c (idOrConjInv side (x v).1.frob) := by
+  rw [mem_obeying, tieRelations, Set.forall_mem_range]
+  simp [sub_eq_zero]
+
 /-- If `τ` is inertial at a place over `P` and `S` contains `P` and its conjugate, then `τ` and
 `τ^{-c}` (the two values of `New.idOrConjInv b τ`) lie in inertia groups above `S`. -/
 lemma idOrConjInv_mem_inertiaAbove {E : Type} [Field E]
