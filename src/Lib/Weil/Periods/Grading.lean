@@ -720,6 +720,18 @@ end Space
 
 namespace Grading
 
+omit [Fintype X] in
+/-- A finite adelic point embedded as `(1, g)` lies in the unipotent subgroup exactly when
+its finite rational-coordinate matrix minus the identity raises grades by at least one. -/
+lemma mem_unipotent_one_snd_iff {g : Gf E ι} :
+    ((1, g) : G E ε) ∈ Y.unipotent ↔
+      HasDegreeGe Y.gradeOf Y.gradeOf 1 (V.ratCoordMatrixFin g - 1) := by
+  rw [Y.mem_unipotent]
+  -- The matrix of `(1, g)` is `1` at the infinite places and `ratCoordMatrixFin g`
+  -- at the finite places.
+  simp [HasDegreeGe, V.ratCoordMatrix_inr, Prod.ext_iff, Matrix.one_apply,
+    apply_ite Prod.fst, apply_ite Prod.snd]
+
 /-- The finite points `g` such that `(1, g)` lies in the Bessel subgroup `Y.besselGroup`. -/
 def besselFin : Subgroup (Gf E ι) := Y.besselGroup.comap (MonoidHom.inr (GInf E ε) (Gf E ι))
 

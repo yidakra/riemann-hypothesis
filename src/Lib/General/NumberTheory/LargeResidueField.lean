@@ -103,6 +103,38 @@ lemma exists_mul_add_one_lt_pow_sub_one (a : ℕ) : ∃ k : ℕ, 0 < k ∧ a * k
     _ ≤ (ℓ ^ j) ^ 2 := Nat.pow_le_pow_left (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt) 2
     _ = ℓ ^ (j * 2) := (pow_mul ℓ j 2).symm
 
+/-- Let `K₀` be a finite Galois extension of `ℚ_ℓ` and `k ≠ 0`. Adjoining to `K₀` a primitive root
+of unity of order `ℓ ^ k - 1` gives a coefficient ring containing the elements of `K₀` of norm at
+most `1`, with ramification index at most `k` times the degree of `K₀` and with at least
+`ℓ ^ k - 1` elements in its residue field. -/
+private lemma exists_coeffRing_pow_sub_one_le_card_residueField
+    (K₀ : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ)) (k : ℕ) [NeZero k] :
+    ∃ O : CoeffRing ℓ,
+      (∀ x : PadicAlgCl ℓ, ‖x‖ ≤ 1 → x ∈ K₀.toIntermediateField →
+        x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ))) ∧
+      addVal O (ℓ : ↑O) ≤ (finrank ℚ_[ℓ] K₀ * k : ℕ) ∧ ℓ ^ k - 1 ≤ Nat.card (ResidueField O) := by
+  obtain ⟨ζ, hζ, h_norm⟩ :=
+    exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
+  have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
+  have : IsCyclotomicExtension {ℓ ^ k - 1} ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ :=
+    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ_[ℓ]
+  have : FiniteDimensional ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := adjoin.finiteDimensional hζ_int
+  have : IsGalois ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := IsCyclotomicExtension.isGalois {ℓ ^ k - 1} _ _
+  let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ ℚ_[ℓ]⟮ζ⟯⟩
+  obtain ⟨O, hO⟩ : ∃ O : CoeffRing ℓ, ∀ x : PadicAlgCl ℓ,
+      x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
+    ⟨⟨_, K, rfl⟩, fun x ↦ Iff.rfl⟩
+  have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) := (hO ζ).2
+    ⟨h_norm.le,
+      (le_sup_right : ℚ_[ℓ]⟮ζ⟯ ≤ K.toIntermediateField) (mem_adjoin_simple_self _ ζ)⟩
+  have h_deg : finrank ℚ_[ℓ] K ≤ finrank ℚ_[ℓ] K₀ * k :=
+    (finrank_sup_le _ _).trans <| Nat.mul_le_mul_left _ <|
+      (adjoin.finrank hζ_int).trans_le (natDegree_minpoly_le_of_pow_eq_one hζ.pow_eq_one)
+  refine ⟨O, fun x hx_norm hx_mem ↦ (hO x).2
+    ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩, ?_, ?_⟩
+  · exact (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
+  · exact le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
+
 variable (ℓ) in
 /-- For every natural number `c` and every coefficient ring, that is, the ring of integers of a
 finite Galois extension of `ℚ_ℓ`, there is a coefficient ring containing it whose residue field has
@@ -119,31 +151,12 @@ lemma frequently_lt_card_residueField (c : ℕ) :
   obtain ⟨k, hk_pos, hk⟩ : ∃ k : ℕ, 0 < k ∧ c * (d * k) + 1 < ℓ ^ k - 1 := by
     simpa only [← mul_assoc] using exists_mul_add_one_lt_pow_sub_one ℓ (c * d)
   have : NeZero k := ⟨hk_pos.ne'⟩
-  obtain ⟨ζ, hζ, h_norm⟩ :=
-    exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
-  have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
-  have : IsCyclotomicExtension {ℓ ^ k - 1} ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ :=
-    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ_[ℓ]
-  have : FiniteDimensional ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := adjoin.finiteDimensional hζ_int
-  have : IsGalois ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := IsCyclotomicExtension.isGalois {ℓ ^ k - 1} _ _
-  let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ ℚ_[ℓ]⟮ζ⟯⟩
-  obtain ⟨O, hO⟩ : ∃ O : CoeffRing ℓ, ∀ x : PadicAlgCl ℓ,
-      x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
-    ⟨⟨_, K, rfl⟩, fun x ↦ Iff.rfl⟩
-  have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) := (hO ζ).2
-    ⟨h_norm.le,
-      (le_sup_right : ℚ_[ℓ]⟮ζ⟯ ≤ K.toIntermediateField) (mem_adjoin_simple_self _ ζ)⟩
-  have h_deg : finrank ℚ_[ℓ] K ≤ d * k :=
-    (finrank_sup_le _ _).trans <| Nat.mul_le_mul_left d <|
-      (adjoin.finrank hζ_int).trans_le (natDegree_minpoly_le_of_pow_eq_one hζ.pow_eq_one)
+  obtain ⟨O, hO, h_addVal, h_card⟩ := exists_coeffRing_pow_sub_one_le_card_residueField K₀ k
   refine ⟨O, ?_, ?_⟩
   · rintro x ⟨hx_norm, hx_mem⟩
-    exact (hO x).2 ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩
-  have h_addVal : addVal O (ℓ : ↑O) ≤ (d * k : ℕ) :=
-    (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
+    exact hO x hx_norm hx_mem
   calc c * addVal O (ℓ : ↑O) + 1 ≤ c * (d * k : ℕ) + 1 := by gcongr
     _ < (ℓ ^ k - 1 : ℕ) := by exact_mod_cast hk
-    _ ≤ Nat.card (ResidueField O) := Nat.cast_le.2 <|
-      le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
+    _ ≤ Nat.card (ResidueField O) := Nat.cast_le.2 h_card
 
 end New.Selmer

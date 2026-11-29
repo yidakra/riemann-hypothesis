@@ -521,6 +521,12 @@ lemma hasLeftInv_map_iff_of_surjective {S : Type*} [CommRing S] [Fintype k]
 /-- The submodule of R^n spanned by the columns of the matrix X. -/
 abbrev colSpan [Fintype k] : Submodule R (n → R) := X.mulVecLin.range
 
+/-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
+lemma HasLeftInv.card_eq_finrank_colSpan {E : Type} [Field E] {σ τ : Type} [Fintype τ]
+    [DecidableEq τ] [Fintype σ] {v : Matrix σ τ E} (h : HasLeftInv v) :
+    Fintype.card τ = Module.finrank E (colSpan v) := by
+  simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
+
 /-- The product of two rectangular matrices with left inverses has a left inverse. -/
 lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
     {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by

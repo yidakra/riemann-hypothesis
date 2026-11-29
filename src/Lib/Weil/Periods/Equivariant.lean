@@ -94,12 +94,9 @@ lemma leviPart_mul_inclX {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X �
 omit [Fintype X] in
 /-- If `u` lies in `U`, so does its finite part `(1, u_fin)`. -/
 lemma mk_one_snd_mem_unipotent {u : G E ε} (hu : u ∈ Y.unipotent) : (1, u.2) ∈ Y.unipotent := by
-  refine Y.mem_unipotent.mpr fun i j hij ↦ ?_
-  have h_entry : V.ratCoordMatrix u i j = (1 : Matrix ι ι (𝔸 E)) i j :=
-    sub_eq_zero.mp (Y.mem_unipotent.mp hu i j hij)
-  rw [Matrix.sub_apply, sub_eq_zero, V.ratCoordMatrix_inr, V.ratCoordMatrixFin_snd, map_apply,
-    h_entry]
-  by_cases h_eq : i = j <;> simp [h_eq, Matrix.one_apply]
+  apply Y.mem_unipotent_one_snd_iff.2
+  simpa [V.ratCoordMatrixFin_snd, Matrix.map_sub, Matrix.map_one] using
+    (Y.mem_unipotent.1 hu).map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
 
 /-- The inclusion of `H` sends the finite part `(1, a_fin)` of `a` to the finite part of the
 inclusion of `a`. -/

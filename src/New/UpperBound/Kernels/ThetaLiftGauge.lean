@@ -142,6 +142,36 @@ lemma New.diagonalWeight_one {p : ℕ} [Fact p.Prime]
     diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) i = 1 := by
   simp [diagonalWeight]
 
+/-- If `d` maps to `diagonal (u τ)` at every infinite place `τ` under
+`adeleExtension (weightEmbedding ιₚ τ)` (for the chosen embedding `ιₚ : ℂ →+* ℂ_[p]`) and every
+entry `(i', i)` of `M : Matrix (WeylIndex n' κ) (WeylIndex n κ) ℂ` satisfies
+`diagonalWeight ea u i' * ‖ιₚ (M i' i)‖ ≤ B`, then for every vector `η`, the `p`-adic gauge
+`weylGauge` of `M *ᵥ η` at `d⁻¹` in weight `(κ, ea)` is at most `max B 0` times the `p`-adic
+gauge of `η` at `1` in weight `(κ, e)`. -/
+private lemma New.weylGauge_inv_mulVec_le_of_diagonal {p : ℕ} [Fact p.Prime] [PadicPlace p]
+    {d : Gf (P.E s) n'} {u : NumberField.InfinitePlace (P.E s) → n' → ℂ_[p]}
+    (hu : ∀ τ : NumberField.InfinitePlace (P.E s),
+      (d : GL n' (𝔸f (P.E s))).val.map (adeleExtension (weightEmbedding ιₚ τ)) = diagonal (u τ))
+    {M : Matrix (WeylIndex n' κ) (WeylIndex n κ) ℂ} {B : ℝ}
+    (hM : ∀ (i' : WeylIndex n' κ) (i : WeylIndex n κ), diagonalWeight ea u i' * ‖ιₚ (M i' i)‖ ≤ B)
+    (η : WeylIndex n κ → ℂ) :
+    weylGauge κ ea d⁻¹ (M *ᵥ η) ≤ max B 0 * weylGauge κ e 1 η := by
+  -- At `weightEmbedding ιₚ τ` the point `d` acts by a diagonal matrix, so the operator from the
+  -- gauge at `1` to the gauge at `d⁻¹` is `M` with its rows scaled by the weights.
+  let A : Matrix (WeylIndex n' κ) (WeylIndex n κ) ℂ_[p] :=
+    (∏ τ : NumberField.InfinitePlace (P.E s), (∏ b : n', u τ b) ^ ea τ) •
+      (diagonal (fun i' : WeylIndex n' κ ↦ ∏ τ, ∏ h, ∏ j, ∏ t, u τ ((i' τ).val h j t)) *
+        M.map ιₚ)
+  have hA (i' : WeylIndex n' κ) (i : WeylIndex n κ) : ‖A i' i‖ ≤ max B 0 :=
+    le_max_of_le_left <| by
+      simpa [A, diagonalWeight, Finset.prod_mul_distrib, mul_assoc] using hM i' i
+  calc weylGauge κ ea d⁻¹ (M *ᵥ η)
+    _ = ‖A *ᵥ ιₚ ∘ η‖ := by
+      simp [A, ιₚ.map_mulVec, weylGauge, comp_def, weylRep, hu, Units.smul_def,
+        schur_diagonal_eq_prod]
+    _ ≤ max B 0 * ‖ιₚ ∘ η‖ := norm_mulVec_le_of_nonneg (le_max_right B 0) hA _
+    _ = max B 0 * weylGauge κ e 1 η := by simp [weylGauge, weylRep]
+
 namespace New.Parameters
 
 /-- Let `a`, `b` be automorphic characters of the CM field `E = P.E s` with exponents `ea`, `eb` at
@@ -224,16 +254,6 @@ lemma omega_mem_raises_of_schurJet_le
   set Ψ' : V.finitePart := k.ω (g₀, g₁ * y) Ψ with hΨ'
   have h_std : Ψ'.val ∈ standardData V δ := pairWeil_mem_standardData ha hb hΨ hγ (mul_mem hε hy)
   set η : WeylIndex n κ → ℂ := (stdSpace (P.E s) n).weightRep κ e γ ξ
-  -- At `weightEmbedding ιₚ τ` the point `d` acts by a diagonal matrix, so the operator from the
-  -- gauge at `1` to the gauge at `d⁻¹` is the jet matrix with its rows scaled by the weights.
-  let A : Matrix (WeylIndex n' κ) (WeylIndex n κ) ℂ_[p] :=
-    (∏ τ : NumberField.InfinitePlace (P.E s), (∏ b : n', u τ b) ^ ea τ) •
-      (diagonal (fun i' : WeylIndex n' κ ↦ ∏ τ, ∏ h, ∏ j, ∏ t, u τ ((i' τ).val h j t)) *
-        (schurJet κ (V.jetSeries c Ψ'.val)).map ιₚ)
-  have hA (i' : WeylIndex n' κ) (i : WeylIndex n κ) : ‖A i' i‖ ≤ max B 0 :=
-    le_max_of_le_left <| by
-      simpa [A, diagonalWeight, Finset.prod_mul_distrib, mul_assoc]
-        using h_bound Ψ'.val h_std i' i
   calc weylGauge κ ea (g' * 1) (k.jetMap (k.ω (g, g') (k.ω (1, x * d * y) Ψ)) ξ)
     _ = weylGauge κ ea ((stdSpace (P.E s) n').embFin ε * g') (k.jetMap Ψ' η) := by
       rw [← weylGauge_embFin (γ := ε), ← k.equivariant γ ε]
@@ -241,11 +261,9 @@ lemma omega_mem_raises_of_schurJet_le
     _ = weylGauge κ ea d⁻¹ (k.jetMap Ψ' η) := by
       rw [← weylGauge_mul_of_mem_integralAbove (hk := div_mem hx hεd)]
       simp [hg₁, ← mul_assoc]
-    _ = ‖A *ᵥ ιₚ ∘ η‖ := by
-      simp [A, V, k, thetaKernel, ιₚ.map_mulVec, weylGauge, comp_def, weylRep, hu, Units.smul_def,
-        schur_diagonal_eq_prod]
-    _ ≤ max B 0 * ‖ιₚ ∘ η‖ := norm_mulVec_le_of_nonneg (le_max_right B 0) hA _
-    _ = max B 0 * weylGauge κ e 1 η := by simp [weylGauge, weylRep]
+    -- Apply the diagonal-point bound to the jet matrix `schurJet κ (V.jetSeries c Ψ'.val)`.
+    _ ≤ max B 0 * weylGauge κ e 1 η :=
+      weylGauge_inv_mulVec_le_of_diagonal hu (h_bound Ψ'.val h_std) η
     _ = max B 0 * weylGauge κ e (g * 1) ξ := by
       rw [← weylGauge_embFin (g := g * 1) (γ := γ), ← weylGauge_mul_of_mem_integralAbove (hk := hγ),
         one_mul, mul_one]

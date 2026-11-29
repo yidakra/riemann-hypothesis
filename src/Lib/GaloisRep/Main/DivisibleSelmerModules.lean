@@ -89,25 +89,8 @@ with `f` maps the Selmer module (cocycles for `ρ` unramified outside `S` that o
 `L`) with coefficients in `O / a` onto the `a`-torsion of the one with coefficients in `B`. -/
 lemma range_selmerModuleMapOfInjective {a : O} {f : QuotSpan a →ₗ[O] B}
     (hf : Function.Injective f) (h_onto : ∀ y : B, a • y = 0 → ∃ x : QuotSpan a, f x = y) :
-    (selmerModuleMapOfInjective ρ S L hf).range = torsionBy O (selmerModule ρ S L B) a := by
-  ext ⟨y, hy_mem⟩
-  constructor
-  · rintro ⟨z, hz⟩
-    have hz_smul : a • z = 0 := by
-      ext g i
-      exact smul_quot_eq_zero_of_dvd dvd_rfl _
-    rw [mem_torsionBy_iff, ← hz, ← map_smul, hz_smul, map_zero]
-  · intro hy
-    have hy_smul : a • y = 0 := by simpa [Subtype.ext_iff] using hy
-    have h_lift (g : Gal(Ω/E)) (i : n) : ∃ x : QuotSpan a, f x = y g i :=
-      h_onto (y g i) (congrFun₂ hy_smul g i)
-    choose z hz using h_lift
-    have hfz_mem : (fun (g : Gal(Ω/E)) (i : n) ↦ f (z g i)) ∈ selmerModule ρ S L B := by
-      simpa only [hz] using hy_mem
-    refine ⟨⟨z, (comp_mem_selmerModule_iff ρ S L hf).1 hfz_mem⟩, ?_⟩
-    ext g i
-    rw [selmerModuleMapOfInjective_apply]
-    exact hz g i
+    (selmerModuleMapOfInjective ρ S L hf).range = torsionBy O (selmerModule ρ S L B) a :=
+  range_restrict_compLeft_eq_torsionBy f h_onto fun _ ↦ comp_mem_selmerModule_iff ρ S L hf
 
 /-- If `f` identifies `O / a` (that is, `QuotSpan a`) with the `a`-torsion of `B`, then the Selmer
 module (cocycles for `ρ` unramified outside `S` that obey the relations `L`, not classes) with

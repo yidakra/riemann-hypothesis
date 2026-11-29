@@ -48,25 +48,23 @@ lemma exists_primitive_residue_addChar [CommRing F] {O : Subring F} {π : O →+
     (hψ : ∀ t : F, (∀ s ∈ O, ψ (t * s) = 1) ↔ t ∈ O) :
     ∃ φ : AddChar R ℂ, φ.IsPrimitive ∧ ∀ x : O, φ (π x) = ψ (g * x) := by
   obtain ⟨hπ_surj, hπ_ker⟩ := hπ
-  -- `x ↦ ψ (g * x)` is constant on the fibres of `π`, since `π x = π y` puts `g * (x - y)` in `O`.
-  have h_factors : Function.FactorsThrough (fun x : O ↦ ψ (g * x)) π := by
-    intro x y hxy
-    have h_mem : g * (x - y : O).val ∈ O := (hπ_ker (x - y)).mp (by simp [hxy])
-    exact eq_of_div_eq_one <| by
-      simpa [mul_sub, map_sub_eq_div] using (hψ _).mpr h_mem 1 O.one_mem
-  let φ : R → ℂ := Function.extend π (fun x : O ↦ ψ (g * x)) 1
-  have hφ (x : O) : φ (π x) = ψ (g * x) := h_factors.extend_apply 1 x
-  have h_add (r s : R) : φ (r + s) = φ r * φ s := by
-    obtain ⟨x, rfl⟩ := hπ_surj r
-    obtain ⟨y, rfl⟩ := hπ_surj s
-    simp [← map_add, hφ, mul_add, map_add_eq_mul]
-  let φ' : AddChar R ℂ :=
-    { toFun := φ, map_zero_eq_one' := by simpa using hφ 0, map_add_eq_mul' := h_add }
+  -- Descend `x ↦ ψ (g * x)` through the quotient by the kernel of `π`.
+  let χ := ψ.compAddMonoidHom ((AddMonoidHom.mulLeft g).comp O.subtype.toAddMonoidHom)
+  -- If `π x = 0`, then `g * x ∈ O`, so `x ↦ ψ (g * x)` is trivial on the kernel of `π`.
+  have hχ : π.toAddMonoidHom.ker ≤ χ.toAddMonoidHom.ker := fun x hx ↦ by
+    change ψ (g * x.val) = 1
+    simpa using (hψ (g * x)).mpr ((hπ_ker x).mp hx) 1 O.one_mem
+  let e := QuotientAddGroup.quotientKerEquivOfSurjective π.toAddMonoidHom hπ_surj
+  let φ := AddChar.toAddMonoidHomEquiv.symm
+    ((QuotientAddGroup.lift _ χ.toAddMonoidHom hχ).comp e.symm.toAddMonoidHom)
+  have hφ (x : O) : φ (π x) = ψ (g * x) := by
+    have hx : e (x : O ⧸ π.toAddMonoidHom.ker) = π x := rfl
+    simp [φ, ← hx, χ]
   -- Primitivity: if `φ (π x * ·)` is trivial then `ψ (g * x * ·)` is trivial on `O`, so `π x = 0`.
-  refine ⟨φ', fun r hr_ne h_triv ↦ ?_, hφ⟩
+  refine ⟨φ, fun r hr_ne h_triv ↦ ?_, hφ⟩
   obtain ⟨x, rfl⟩ := hπ_surj r
   have h_triv_O : ∀ s ∈ O, ψ (g * x * s) = 1 := fun s hs ↦ by
-    simpa [← map_mul, hφ, φ', mul_assoc] using DFunLike.congr_fun h_triv (π ⟨s, hs⟩)
+    simpa [← map_mul, hφ, mul_assoc] using DFunLike.congr_fun h_triv (π ⟨s, hs⟩)
   exact hr_ne ((hπ_ker x).mpr ((hψ _).mp h_triv_O))
 
 variable [Fintype R] [DecidableEq R] [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]

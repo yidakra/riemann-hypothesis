@@ -492,6 +492,27 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   exact hB.2 ⟨h_at_V, h_at_A⟩
 
 /-- Let `V` be a set of places of `E'` with at most one place above each place of `E`, such that the
+places below `V` include no place together with its conjugate. If `u` lies in `V` or is conjugate to
+a place of `V`, then it is the only such place above `u.below E`. -/
+private lemma eq_of_mem_conjClosure_of_below_eq {V : Set (FinPlace E')}
+    (hV_inj : InjOn (FinPlace.below E) V)
+    (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
+    (hu_conj : u ∈ V.conjClosure) (v : FinPlace E') (hv : v ∈ V.conjClosure)
+    (h_below : v.below E = u.below E) : v = u := by
+  match hv, hu_conj with
+  | .inl hv, .inl huV => exact hV_inj hv huV h_below
+  | .inr hv, .inr huV =>
+    have h_below_star : (star v).below E = (star u).below E := by
+      rw [below_star, below_star, h_below]
+    exact star_injective (hV_inj hv huV h_below_star)
+  | .inl hv, .inr huV =>
+    have h_below_star : (star u).below E = star (v.below E) := by rw [below_star, h_below]
+    exact absurd ⟨star u, huV, h_below_star⟩ (hV_side _ ⟨v, hv, rfl⟩)
+  | .inr hv, .inl huV =>
+    have h_below_star : (star v).below E = star (u.below E) := by rw [below_star, h_below]
+    exact absurd ⟨star v, hv, h_below_star⟩ (hV_side _ ⟨u, huV, rfl⟩)
+
+/-- Let `V` be a set of places of `E'` with at most one place above each place of `E`, such that the
 places below `V` include no place together with its conjugate. Let `u` lie in `V` or be conjugate to
 a place of `V`, with `E_w → E'_u` onto for the place `w` below `u`. Then the set
 `biInvariantPairs E n V` is stable under the Hecke operators at `(w, u)`: this set consists of the
@@ -514,20 +535,7 @@ lemma isHeckeStableAt_biInvariantPairs {V : Set (FinPlace E')}
       simpa [leftTranslation] using congrFun hF_k g
     simp +contextual [hF_left, mem_localLevel, mem_stdLevel_iff, leftTranslation, funext_iff]
   -- `u` is the only place above `w` in `V` or conjugate to a place of `V`
-  have h_only (v : FinPlace E') (hv : v ∈ V.conjClosure) (h_below : v.below E = u.below E) :
-      v = u := by
-    match hv, hu_conj with
-    | .inl hv, .inl huV => exact hV_inj hv huV h_below
-    | .inr hv, .inr huV =>
-      have h_below_star : (star v).below E = (star u).below E := by
-        rw [below_star, below_star, h_below]
-      exact star_injective (hV_inj hv huV h_below_star)
-    | .inl hv, .inr huV =>
-      have h_below_star : (star u).below E = star (v.below E) := by rw [below_star, h_below]
-      exact absurd ⟨star u, huV, h_below_star⟩ (hV_side _ ⟨v, hv, rfl⟩)
-    | .inr hv, .inl huV =>
-      have h_below_star : (star v).below E = star (u.below E) := by rw [below_star, h_below]
-      exact absurd ⟨star v, hv, h_below_star⟩ (hV_side _ ⟨u, huV, rfl⟩)
+  have h_only := eq_of_mem_conjClosure_of_below_eq hV_inj hV_side hu_conj
   have h_star_mem {v : FinPlace E'} (hv : v ∈ V) : star v ∈ V.conjClosure := by
     have h_star_star : star (star v) ∈ V := by rwa [star_star]
     exact .inr h_star_star

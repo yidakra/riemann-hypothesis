@@ -262,6 +262,21 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
   rw [h_left, h_right, pow_mul, mul_left_comm, ← mul_pow, h_place, mul_comm B]
   gcongr
 
+/-- Reserve `6 * 𝔰.k * places` powers of `b` for the sieve denominator at `places` places. Any
+exponent `e` within the remaining admissibility budget gives a scaled identity second moment at
+most the main second moment divided by the reserved power of `b`. -/
+lemma pow_mul_identitySecondMoment_le_of_add_le [S.IsAdmissible] {e places : ℕ}
+    (h_budget : e + 6 * 𝔰.k * places ≤ 11 * (𝔰.k * Core.numInfPlaces E)) :
+    S.b ^ e * S.identitySecondMoment ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ places * S.mainSecondMoment := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  rw [inv_pow, le_inv_mul_iff₀ (by positivity)]
+  calc _ = S.b ^ (e + 6 * 𝔰.k * places) * S.identitySecondMoment := by ring
+    _ ≤ S.b ^ (11 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment :=
+      mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hb h_budget) h_id
+    _ ≤ S.mainSecondMoment := IsAdmissible.mul_identitySecondMoment_le
+
 /-- Let `S` be admissible with size parameter `b`, `kPred = 𝔰.k - 1`, and let the number `numSieved`
 of places at which vectors are fixed be at most `f`, the number of infinite places. The theorem
 `sieve` bounds a sum of last entry densities over pairs of heads by `(∏ i, poissonConst i) * ((∏ v,
@@ -315,9 +330,11 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
   -- which is at most `b ^ (-11 𝔰.k f)` times the main second moment.
   have h_error : S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
       S.b⁻¹ ^ 10 * y := by
-    have h_exp : 2403 * 𝔰.n ^ 9 * f + 𝔰.n ^ 9 * f + 2 * 𝔰.k * f + (10 + 6 * 𝔰.k * numSieved) ≤
-        11 * (𝔰.k * f) := by
+    -- The extra ten powers pay for the explicit factor `b⁻¹⁰` in the error bound.
+    let e : ℕ := 2403 * 𝔰.n ^ 9 * f + 𝔰.n ^ 9 * f + 2 * 𝔰.k * f + 10
+    have h_exp : e + 6 * 𝔰.k * numSieved ≤ 11 * (𝔰.k * f) := by
       have h_rank : 512000 * 𝔰.n ^ 9 ≤ 𝔰.k := S.pow_le_k.trans_eq' (by ring)
+      dsimp [e]
       linarith [Nat.mul_le_mul_right f h_rank, Nat.mul_le_mul_left 𝔰.k h_numSieved,
         show 0 < 𝔰.n ^ 9 * f from Nat.mul_pos (by positivity) Fintype.card_pos]
     calc
@@ -325,15 +342,12 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
       _ ≤ S.b ^ (2403 * 𝔰.n ^ 9 * f) * (S.b ^ (𝔰.n ^ 9 * f) *
           (S.b ^ (2 * 𝔰.k * f) * S.identitySecondMoment * S.unipotentCovolume ^ 2)) := by
         grw [scaledSiegelConst_mul_decayConst_le, IsAdmissible.card_besselCoord_le]
-      _ = S.b ^ (2403 * 𝔰.n ^ 9 * f + 𝔰.n ^ 9 * f + 2 * 𝔰.k * f + (10 + 6 * 𝔰.k * numSieved)) *
-          S.identitySecondMoment *
-          (S.b⁻¹ ^ 10 * (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.unipotentCovolume ^ 2) := by
-        simp only [pow_add, inv_pow, ← pow_mul]
+      _ = S.b⁻¹ ^ 10 * (S.b ^ e * S.identitySecondMoment * S.unipotentCovolume ^ 2) := by
+        simp only [e, pow_add, inv_pow]
         field_simp
-      _ ≤ S.mainSecondMoment *
-          (S.b⁻¹ ^ 10 * (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.unipotentCovolume ^ 2) := by
-        grw [h_exp, IsAdmissible.mul_identitySecondMoment_le]
-      _ = _ := by ring
+      _ ≤ S.b⁻¹ ^ 10 * y := by
+        dsimp only [y]
+        grw [pow_mul_identitySecondMoment_le_of_add_le h_exp]
   calc
     _ = r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
         (S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *

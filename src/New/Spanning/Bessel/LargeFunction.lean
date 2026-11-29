@@ -343,6 +343,68 @@ private lemma besselLength_le_of_mul_eq_frameCols {𝔰 : Shape} {ε : 𝔰.Bess
     (fun a ha ↦ norm_frame_mulVec_le (zero_le_one.trans hM) (hw_le a ha))
     fun a b hab ↦ (dotProduct_comm _ _).trans (h_form a b hab)
 
+/-- For a position (`IsPosition`) of `H = U(X₀)` in `U(ε)` given by columns `v₁, …, v_n` of `v`
+and an isometry `i₀` in which `v_n` has norm `-1` for `signMatrix ε`, the matrix
+`p.matrix.val * fromCols i₀ v` has the same `𝔰.J₁`-Gram matrix as
+`fromCols 𝔰.definiteCols 𝔰.frameCols`, where `p` is the unitary sign frame of signs `ε`,
+`definiteCols` is the inclusion of `X₀`, and `frameCols` is the frame `e₁, …, e_ϱ, z`. -/
+private lemma IsPosition.gram_mul_fromCols_eq (hP : IsPosition ε 1 𝔰.ϱ v i₀)
+    (h_norm : (vᴴ * signMatrix ε * v) (last 𝔰.ϱ) (last 𝔰.ϱ) = -1) :
+    (p.matrix.val * fromCols i₀ v)ᴴ * 𝔰.J₁ * (p.matrix.val * fromCols i₀ v) =
+      (fromCols 𝔰.definiteCols 𝔰.frameCols)ᴴ * 𝔰.J₁ * fromCols 𝔰.definiteCols 𝔰.frameCols := by
+  -- The columns of `i₀` and `v₁, …, v_n` have the Gram matrix of the basis of `X₀` and the frame.
+  have h_frame : vᴴ * signMatrix ε * v = 𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols := by
+    rw [conjTranspose_inclMatrix_mul_mul_inclMatrix, middleGram_submatrix_besselFrame]
+    ext a b
+    by_cases h : a = 𝔰.top ∧ b = 𝔰.top
+    · obtain ⟨rfl, rfl⟩ := h
+      simpa using h_norm
+    · simpa [Matrix.single_apply, eq_comm (a := 𝔰.top), h]
+        using hP.gram_eq_zero a b (not_and_or.1 h)
+  rw [gram_mul, p.gram_eq]
+  simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, mul_fromCols]
+  rw [hP.isometry, hP.orthogonal, hP.vec_orthogonal, h_frame, signMatrix_one]
+  refine congrArg₂ fromCols (congrArg₂ fromRows ?_ ?_) (congrArg₂ fromRows ?_ rfl)
+  · rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
+    ext i j
+    simp [Shape.J₁, splitGram, middleGram, Matrix.one_apply]
+  · rw [Matrix.mul_assoc 𝔰.frameColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
+    ext a j
+    refine Fin.lastCases ?_ (fun c ↦ ?_) a <;>
+      simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
+  · rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
+    ext i b
+    refine Fin.lastCases ?_ (fun c ↦ ?_) b <;>
+      simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
+
+/-- For a position (`IsPosition`) of `H = U(X₀)` in `U(ε)` given by `v` and `i₀` in which the
+last column of `v` has norm `-1` for `signMatrix ε`, there is an element `x` in `G₁` such that
+`x p` sends `i₀` to `𝔰.definiteCols` and `v` to `𝔰.frameCols`, where `p` is the unitary sign
+frame of signs `ε`. -/
+private lemma IsPosition.exists_mul_eq_frameCols (hP : IsPosition ε 1 𝔰.ϱ v i₀)
+    (h_norm : (vᴴ * signMatrix ε * v) (last 𝔰.ϱ) (last 𝔰.ϱ) = -1) :
+    ∃ x : 𝔰.G₁,
+      (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧
+      (x.val * p.matrix).val * v = 𝔰.frameCols := by
+  -- Both families are independent, so Witt's theorem gives `x`.
+  have h_indep : HasLeftInv (p.matrix.val * fromCols i₀ v) :=
+    HasLeftInv.mul ⟨_, p.matrix.inv_mul⟩ hP.hasLeftInv
+  have h_indep' : HasLeftInv (fromCols 𝔰.definiteCols 𝔰.frameCols) := by
+    let e := Sum.elim 𝔰.indexX₀ 𝔰.besselFrame
+    have he : Function.Injective e := Sum.elim_injective.2
+      ⟨by simp [Function.Injective], besselFrame_injective,
+        by simp [forall_fin_succ', Shape.besselFrame]⟩
+    have h_cols : fromCols 𝔰.definiteCols 𝔰.frameCols = inclMatrix ℂ e := by
+      ext i (a | b) <;> rfl
+    rw [h_cols]
+    exact ⟨_, inclMatrix_gram_eq_one (fun _ _ h ↦ he h)⟩
+  obtain ⟨x, hx⟩ : ∃ x : 𝔰.G₁,
+      x.val.val * (p.matrix.val * fromCols i₀ v) = fromCols 𝔰.definiteCols 𝔰.frameCols :=
+    witt ⟨Complex.I, by simp⟩ isHermitian.eq IsHermitianInvolution.isUnit h_indep h_indep'
+      (hP.gram_mul_fromCols_eq h_norm)
+  rw [← Matrix.mul_assoc, ← Units.val_mul, mul_fromCols, fromCols_ext_iff] at hx
+  exact ⟨x, hx⟩
+
 /-- Take a position (`IsPosition`) of `H = U(X₀)` in `U(ε)`: independent vectors `v₁, …, v_n` (the
 columns of `v`) whose products for the form `signMatrix ε` vanish except that of `v_n` with itself,
 and an isometry `i₀` of `X₀` into their orthogonal complement. Let `v_n` have norm `-1`. Let
@@ -361,49 +423,7 @@ lemma IsPosition.exists_mul_eq_frameCols_and_besselLength_le (hP : IsPosition ε
       (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧
       (x.val * p.matrix).val * v = 𝔰.frameCols ∧
       besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * M) := by
-  -- The columns of `i₀` and `v₁, …, v_n` have the Gram matrix of the basis of `X₀` and the frame.
-  have h_frame : vᴴ * signMatrix ε * v = 𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols := by
-    rw [conjTranspose_inclMatrix_mul_mul_inclMatrix, middleGram_submatrix_besselFrame]
-    ext a b
-    by_cases h : a = 𝔰.top ∧ b = 𝔰.top
-    · obtain ⟨rfl, rfl⟩ := h
-      simpa using h_norm
-    · simpa [Matrix.single_apply, eq_comm (a := 𝔰.top), h]
-        using hP.gram_eq_zero a b (not_and_or.1 h)
-  have h_gram : (p.matrix.val * fromCols i₀ v)ᴴ * 𝔰.J₁ * (p.matrix.val * fromCols i₀ v) =
-      (fromCols 𝔰.definiteCols 𝔰.frameCols)ᴴ * 𝔰.J₁ * fromCols 𝔰.definiteCols 𝔰.frameCols := by
-    rw [gram_mul, p.gram_eq]
-    simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, mul_fromCols]
-    rw [hP.isometry, hP.orthogonal, hP.vec_orthogonal, h_frame, signMatrix_one]
-    refine congrArg₂ fromCols (congrArg₂ fromRows ?_ ?_) (congrArg₂ fromRows ?_ rfl)
-    · rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-      ext i j
-      simp [Shape.J₁, splitGram, middleGram, Matrix.one_apply]
-    · rw [Matrix.mul_assoc 𝔰.frameColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-      ext a j
-      refine Fin.lastCases ?_ (fun c ↦ ?_) a <;>
-        simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
-    · rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-      ext i b
-      refine Fin.lastCases ?_ (fun c ↦ ?_) b <;>
-        simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
-  -- Both families are independent, so Witt's theorem gives `x`.
-  have h_indep : HasLeftInv (p.matrix.val * fromCols i₀ v) :=
-    HasLeftInv.mul ⟨_, p.matrix.inv_mul⟩ hP.hasLeftInv
-  have h_indep' : HasLeftInv (fromCols 𝔰.definiteCols 𝔰.frameCols) := by
-    let e := Sum.elim 𝔰.indexX₀ 𝔰.besselFrame
-    have he : Function.Injective e := Sum.elim_injective.2
-      ⟨by simp [Function.Injective], besselFrame_injective,
-        by simp [forall_fin_succ', Shape.besselFrame]⟩
-    have h_cols : fromCols 𝔰.definiteCols 𝔰.frameCols = inclMatrix ℂ e := by
-      ext i (a | b) <;> rfl
-    rw [h_cols]
-    exact ⟨_, inclMatrix_gram_eq_one (fun _ _ h ↦ he h)⟩
-  obtain ⟨x, hx⟩ : ∃ x : 𝔰.G₁,
-      x.val.val * (p.matrix.val * fromCols i₀ v) = fromCols 𝔰.definiteCols 𝔰.frameCols :=
-    witt ⟨Complex.I, by simp⟩ isHermitian.eq IsHermitianInvolution.isUnit h_indep h_indep' h_gram
-  rw [← Matrix.mul_assoc, ← Units.val_mul, mul_fromCols, fromCols_ext_iff] at hx
-  obtain ⟨hx_isometry, hx_frame⟩ := hx
+  obtain ⟨x, hx_isometry, hx_frame⟩ := hP.exists_mul_eq_frameCols h_norm
   exact ⟨x, hx_isometry, hx_frame,
     besselLength_le_of_mul_eq_frameCols p hM hw hw_le hw_dual hx_frame⟩
 

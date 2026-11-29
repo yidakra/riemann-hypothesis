@@ -317,12 +317,6 @@ lemma det_gram_linkMetric_ne_zero (h : HasLeftInv v) : (vᴴ * S.linkMetric * v)
   simpa [map_det, map_conjTranspose] using
     ((linkMetric_posDef w).conjTranspose_mul_mul_same (h.map (Φ w)).injective_mulVec).det_pos.ne'
 
-omit [CMType E] in
-/-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
-lemma card_eq_finrank_colSpan {v : Matrix σ τ E} (h : HasLeftInv v) :
-    Fintype.card τ = Module.finrank E (colSpan v) := by
-  simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
-
 /-- In the lattice coordinates `S.classCoord c`, the frame pair `framePair γ` (entries embedded in
 the finite adeles) is `framePair` of `S.translateByClassReps c c' γ`, namely h_c⁻¹ γ h_c'. -/
 lemma classCoord_mul_framePair :

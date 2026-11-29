@@ -312,8 +312,8 @@ instance [hD : IsBaseAdapted D] {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V
       hA.isOrthoIntegral)).submatrix_cols
       (sumAssoc (p ⊕ p) (q ⊕ q) n₁ ∘ Sum.map (sumSumSumComm p q p q) id) using 1
     -- The frames `k`, `l` of the composite are `(k, i k')`, `(l, i l')`, its embedding is `i i'`.
-    aesop (add simp [lAdelic, Splitting.comp, fromCols_map, kAdelic, iAdelic, ratMap,
-      Matrix.mul_assoc, fromCols_mul_fromBlocks])
+    aesop (add simp [comp_lAdelic, comp_kAdelic, comp_iAdelic, Matrix.mul_assoc,
+      fromCols_mul_fromBlocks])
 
 end AdaptedStages
 

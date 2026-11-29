@@ -10,7 +10,7 @@ import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
 import TauCeti.RepresentationTheory.Simple.Basic
-public import Lib.General.Geometry.GaloisCovers
+public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions

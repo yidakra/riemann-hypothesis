@@ -500,15 +500,15 @@ lemma ker_le_of_cuts_out_coincidences {u c : W ⟶ X} {s : Finset (W.obj (of k k
     ((h_cut ζ).mpr (h_coin _ hw)) fun p hp ↦ h_red _ ((h_cut (ofHom p)).mp hp)
   -- A field point `κ` that kills the colon ideal is a coincidence in the chart `a`, so it comes
   -- from `ζ`, against `ζ b ≠ 0`. Hence the colon ideal is `⊤`.
-  have colon_top : (I.colon (ker ζ.hom)).map (𝟙 a.coordRing :).hom = ⊤ := by
-    refine (map_eq_top_iff_forall_isField _ (𝟙 _)).mpr fun K κ hK h_le ↦ ?_
-    obtain ⟨z, hz, hκz⟩ : ∃ z ∈ s, W.map (𝟙 a.coordRing ≫ κ) a.point = W.map structureMap z :=
+  have colon_top : I.colon (ker ζ.hom) = ⊤ := by
+    refine (eq_top_iff_forall_isField _).mpr fun K κ hK h_le ↦ ?_
+    obtain ⟨z, hz, hκz⟩ : ∃ z ∈ s, W.map κ a.point = W.map structureMap z :=
       h_field K hK _ ((h_cut _).mp (le_colon.trans h_le))
     refine ha_off K κ hK ⟨z, ⟨hz, fun hzw ↦ hb_ne ?_⟩, hκz⟩
-    have hκ : 𝟙 a.coordRing ≫ κ = ζ ≫ structureMap :=
+    have hκ : κ = ζ ≫ structureMap :=
       a.eq_comp_of_map_point_eq _ (by rw [hκz, Set.mem_singleton_iff.mp hzw])
     simpa [hκ, hK.nontrivial] using h_le hb_colon
-  exact Submodule.colon_eq_top_iff_subset.mp (by simpa using colon_top)
+  exact Submodule.colon_eq_top_iff_subset.mp colon_top
 
 omit [CharZero k] in
 /-- Carrying a chart expression along a map of algebras. Let `A` be a chart of `X` and `v` a map

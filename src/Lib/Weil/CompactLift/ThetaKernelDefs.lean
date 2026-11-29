@@ -4,6 +4,8 @@ public import Lib.Weil.DualPair.WeilAction
 public import Lib.Adelic.Reduction.DefiniteClassSums -- shake: keep (needed public by an exposed definition)
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
 
 /-!
 # The jet matrix of a definite pair is a kernel for algebraic forms
@@ -46,31 +48,26 @@ namespace New
 
 open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fintype Subgroup
 
-/-- Scaling the variables of a complex polynomial by `t` scales the coefficient of a monomial
-by `t` to the power of its degree. -/
-lemma coeff_aeval_smul_X {σ : Type*} (Q : MvPolynomial σ ℂ) (t : ℂ) (m : σ →₀ ℕ) :
-    (Q.aeval fun x : σ ↦ t • X x : MvPolynomial σ ℂ).coeff m = t ^ m.degree * Q.coeff m := by
-  induction Q using MvPolynomial.induction_on' with
-  | monomial u r =>
-    have h_mon : (monomial u r).aeval (fun x ↦ t • X x) = t ^ u.degree • monomial u r := by
-      simpa [aeval_X_left_apply, Pi.smul_def] using
-        (isHomogeneous_monomial r rfl).aeval_smul t (X (R := ℂ))
-    classical
-    rw [h_mon]
-    by_cases h : u = m <;> simp [h]
-  | add p q hp hq => simp [hp, hq, mul_add]
-
 /-- A complex polynomial is homogeneous of degree `d` exactly when multiplying the variables by
 any `t ≠ 0` multiplies it by `t ^ d`. -/
 lemma isHomogeneous_iff_aeval_smul_X {σ : Type*} {Q : MvPolynomial σ ℂ} {d : ℕ} :
     Q.IsHomogeneous d ↔ ∀ t : ℂ, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
-  refine ⟨fun hQ t _ ↦ ?_, fun hQ m hm ↦ ?_⟩
+  refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
   · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := ℂ))
-  · -- Compare the coefficients at `m` for `t = 2`.
-    have h_pow : (2 : ℂ) ^ m.degree = 2 ^ d := mul_right_cancel₀ hm <| by
-      rw [← coeff_aeval_smul_X, hQ 2 two_ne_zero, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-    rw [Finsupp.degree_eq_weight_one] at h_pow
-    exact Nat.pow_right_injective le_rfl (mod_cast h_pow)
+  · apply isHomogeneous_iff_forall_eval_smul.mpr
+    intro t x
+    -- The scaling identity extends from nonzero scalars to all scalars by continuity.
+    have h_eval : Set.EqOn (fun a : ℂ ↦ eval (a • x) Q)
+        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set ℂ) := by
+      intro a ha
+      have h := congrArg (eval x) (hQ a (by simpa using ha))
+      rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
+      simpa [Function.comp_def, Pi.smul_def] using h
+    have h_left : Continuous (fun a : ℂ ↦ eval (a • x) Q) :=
+      Q.continuous_eval.comp (continuous_id.smul continuous_const)
+    have h_right : Continuous (fun a : ℂ ↦ a ^ d • eval x Q) :=
+      (continuous_id.pow d).smul continuous_const
+    exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has

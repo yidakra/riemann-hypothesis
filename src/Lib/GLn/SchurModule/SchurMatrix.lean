@@ -530,6 +530,7 @@ y_{(τ,b),k} ↦ Σ_a z_τ(b,a) y_{(τ,a),k} defines zy and y_τ is the block of
   exact sum_schur_smul_eq_rowSubst_of_exists κ z i
     ⟨w, by simpa [Fintype.linearCombination_apply] using hw⟩
 
+omit [(τ : Φ) → DecidableEq (n' τ)] in
 /-- Base change: assume `FitsRanks n n' κ`, that is, for every τ, |n_τ| ≤ |n'_τ| and κ_τ(h) = 0 for
 |n_τ| < h < |n'_τ|. Then for a ring homomorphism φ, the Schur matrix of φ(z) (φ applied entrywise)
 is φ applied entrywise to the Schur matrix S_κ(z). Here S_κ(z) = `schur κ z` has as row i the
@@ -544,6 +545,7 @@ lemma schur_map (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n
   simpa [rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, minor, ← C_mul', RingHom.map_det] using
     congrArg (MvPolynomial.map (φ : R →+* S)) (sum_schur_smul_nablaBasis h_fits z i)
 
+omit [(τ : Φ) → DecidableEq (n' τ)] in
 /-- Entrywise form of `New.schur_map`: φ applied to an entry of S_κ(z) is the same entry of the
 Schur matrix of the matrices with entries φ(z_τ(a, b)). -/
 lemma map_schur (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n τ) R)

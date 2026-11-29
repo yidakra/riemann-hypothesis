@@ -127,17 +127,12 @@ lemma pow_mul_identitySecondMoment_le_mul_mainSecondMoment [hS : S.IsAdmissible]
     (places : Finset (S.chosenPlaces 0)) :
     S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment ≤
       (S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment := by
-  have hb : 1 ≤ S.b := S.one_le_b
-  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_places : #places ≤ Core.numInfPlaces E :=
     places.card_le_univ.trans_eq (S.card_chosenPlaces 0)
-  rw [inv_pow, le_inv_mul_iff₀ (by positivity)]
-  calc _ ≤ (S.b ^ (6 * 𝔰.k)) ^ Core.numInfPlaces E *
-        (S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment) := by
-        gcongr
-        exact one_le_pow₀ hb
-    _ = S.b ^ (11 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment := by ring
-    _ ≤ S.mainSecondMoment := hS.mul_identitySecondMoment_le
+  apply pow_mul_identitySecondMoment_le_of_add_le
+  calc _ ≤ 5 * (𝔰.k * Core.numInfPlaces E) + 6 * 𝔰.k * Core.numInfPlaces E :=
+        Nat.add_le_add_left (Nat.mul_le_mul_left _ h_places) _
+    _ = _ := by ring
 
 /-- For each chosen place `w` above `p₀`, let `vectors w` be a nonzero vector of the span of the
 frame modulo `w`. If its Boolean is `true`, it is taken modulo the conjugate of `w` instead. Let `s`

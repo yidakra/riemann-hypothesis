@@ -819,6 +819,41 @@ lemma classInner_evalGL [DecidableEq ι] :
     finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv]
   rfl
 
+/-- An automorphism `g` of `K ^ m` that maps a subspace `U` into a subspace `Y` of the same
+dimension maps `U` onto `Y`. -/
+private lemma smul_eq_of_forall_mem {K : Type*} [Field K] {m : ℕ} (g : (End K (Fin m → K))ˣ)
+    {U Y : Submodule K (Fin m → K)} (h : ∀ x ∈ U, g.val x ∈ Y) (hd : finrank K Y = finrank K U) :
+    g • U = Y :=
+  eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
+    (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
+
+/-- Two subspaces of `K ^ m` have the same dimension if and only if they lie in one orbit of the
+automorphisms of `K ^ m`. -/
+private lemma finrank_eq_iff_mem_orbit {K : Type*} [Field K] {m : ℕ}
+    (U Y : Submodule K (Fin m → K)) :
+    finrank K Y = finrank K U ↔ Y ∈ orbit (End K (Fin m → K))ˣ U := by
+  refine ⟨fun hY ↦ ?_, ?_⟩
+  · obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (.ofFinrankEq U Y hY.symm)
+    exact ⟨ofLinearEquiv g, smul_eq_of_forall_mem _ (fun x hx ↦ by simp [← hg ⟨x, hx⟩]) hY⟩
+  · rintro ⟨g, rfl⟩
+    exact (toLinearEquiv g).finrank_map_eq U
+
+/-- A sum over the dimensions `p ≤ n` is a sum over the subspaces `U` of `k ^ n`, where the term of
+`U` is the term of its dimension divided by the number of subspaces of that dimension. -/
+private lemma sum_range_eq_sum_submodule (M : ℕ → ℂ) :
+    ∑ p ∈ .range (n + 1), M p = ∑ U : Submodule k (Fin n → k),
+      M (finrank k U) /
+        #(univ.filter fun Y : Submodule k (Fin n → k) ↦ finrank k Y = finrank k U) := by
+  let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
+  show ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U}
+  have image_d : Finset.range (n + 1) = univ.image d := by
+    refine Subset.antisymm (fun p hp ↦ ?_) (by simp [subset_iff, (finrank_le _).trans, d])
+    obtain ⟨f, hf⟩ : ∃ f : (Fin p → k) →ₗ[k] Fin n → k, Function.Injective f :=
+      finrank_le_iff_exists_linearMap.1 (by simpa [Nat.lt_succ_iff] using hp)
+    exact mem_image.2 ⟨_, mem_univ _, (finrank_range_of_inj hf).trans (finrank_fin_fun k)⟩
+  rw [sum_comp (fun p ↦ M p / (#{Y | d Y = p} : ℂ)) d]
+  exact sum_congr image_d (by simp [field])
+
 /-- `Hall k` is the space of complex functions on similarity classes of matrices over the finite
 field k, with product given by parabolic induction. In it, `rankInner n (A * B) X`, the
 GL_n(k)-average of conj(A * B)·X, equals ∑_{p+q=n} `rankInner p A (skew q B X)`. Here `skew q B X`
@@ -830,19 +865,9 @@ lemma rankInner_mul_eq_sum_skew :
   -- Expand `A * B` as a sum over pairs `(g, U)`, `U` a `g`-stable subspace, and sum first over `g`
   -- in the stabiliser of `U`, which is the group of block triangular matrices for `U ⊕ Z`.
   let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
-  have smul_eq (g : (End k (Fin n → k))ˣ) {U Y : Submodule k (Fin n → k)} (h : ∀ x ∈ U, g.val x ∈ Y)
-      (hd : d Y = d U) : g • U = Y :=
-    eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
-      (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
   -- A sum over dimensions `p ≤ n` is a sum over subspaces, each weighted by `1 / #{dim = p}`.
-  have image_d : Finset.range (n + 1) = univ.image d := by
-    refine Subset.antisymm (fun p hp ↦ ?_) (by simp [subset_iff, (finrank_le _).trans, d])
-    obtain ⟨f, hf⟩ : ∃ f : (Fin p → k) →ₗ[k] Fin n → k, Function.Injective f :=
-      finrank_le_iff_exists_linearMap.1 (by simpa [Nat.lt_succ_iff] using hp)
-    exact mem_image.2 ⟨_, mem_univ _, (finrank_range_of_inj hf).trans (finrank_fin_fun k)⟩
-  have sum_dim (M : ℕ → ℂ) : ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U} := by
-    rw [sum_comp (fun p ↦ M p / (#{Y | d Y = p} : ℂ)) d]
-    exact sum_congr image_d (by simp [field])
+  have sum_dim (M : ℕ → ℂ) : ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U} :=
+    sum_range_eq_sum_submodule n M
   rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk, rankInner, finMean_eq, sum_dim]
   -- Expanding the product, the left side is a sum over the pairs `(g, U)`.
   suffices h_pairs : (∑ x : Σ g : (End k (Fin n → k))ˣ, StableSubspace g.val,
@@ -854,16 +879,9 @@ lemma rankInner_mul_eq_sum_skew :
   let pairs : (Σ U : Submodule k (Fin n → k), stabilizer (End k (Fin n → k))ˣ U) ≃
       Σ g : (End k (Fin n → k))ˣ, StableSubspace g.val :=
     { toFun x := ⟨x.snd, x.fst, map_le_iff_le_comap.1 x.snd.property.le⟩
-      invFun y := ⟨y.snd.val, y.fst, smul_eq y.fst y.snd.property rfl⟩ }
+      invFun y := ⟨y.snd.val, y.fst, smul_eq_of_forall_mem y.fst y.snd.property rfl⟩ }
   rw [← pairs.sum_comp, Fintype.sum_sigma, sum_div]
   congr with U
-  -- The orbit of `U` consists of the subspaces of the same dimension.
-  have mem_orbit (Y : Submodule k (Fin n → k)) : d Y = d U ↔ Y ∈ orbit (End k (Fin n → k))ˣ U := by
-    refine ⟨fun hY ↦ ?_, ?_⟩
-    · obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (.ofFinrankEq U Y hY.symm)
-      exact ⟨ofLinearEquiv g, smul_eq _ (fun x hx ↦ by simp [← hg ⟨x, hx⟩]) hY⟩
-    · rintro ⟨g, rfl⟩
-      exact (toLinearEquiv g).finrank_map_eq U
   -- The stabiliser of `U` is parametrised by the three blocks.
   obtain ⟨Z, hZ⟩ : ∃ Z, IsCompl U Z := U.exists_isCompl
   let e : (Z × U) ≃ₗ[k] Fin n → k := Z.prodEquivOfIsCompl U hZ.symm
@@ -878,7 +896,7 @@ lemma rankInner_mul_eq_sum_skew :
   let blocks : (End k U)ˣ × (End k Z)ˣ × (Z →ₗ[k] U) ≃ stabilizer (End k (Fin n → k))ˣ U :=
     { toFun := fun (a, b, x) ↦
         ⟨congrLinearEquiv e (ofLinearEquiv (.skewProd (toLinearEquiv b) (toLinearEquiv a) x)),
-          smul_eq _ (fun u hu ↦ skewProd_mem a b x ⟨u, hu⟩) rfl⟩
+          smul_eq_of_forall_mem _ (fun u hu ↦ skewProd_mem a b x ⟨u, hu⟩) rfl⟩
       invFun := fun ⟨g, hg⟩ ↦
         (ofLinearEquiv ((toLinearEquiv g).ofSubmodules U U (map_eq g hg)),
           congrLinearEquiv (U.quotientEquivOfIsCompl Z hZ)
@@ -892,7 +910,8 @@ lemma rankInner_mul_eq_sum_skew :
   -- Orbit-stabiliser: the order of the group is `#{dim = d U}` times that of the stabiliser, so
   -- the term of `U` is the weight times an average over the stabiliser.
   rw [← card_orbit_mul_card_stabilizer_eq_card_group _ U,
-    Fintype.card_of_subtype {Y | d Y = d U} fun Y ↦ (mem_filter_univ Y).trans (mem_orbit Y),
+    Fintype.card_of_subtype {Y | d Y = d U} fun Y ↦
+      (mem_filter_univ Y).trans (finrank_eq_iff_mem_orbit U Y),
     Nat.cast_mul, div_mul_eq_div_div_swap, ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
   -- For the element with blocks `a`, `b`, `x`, the restriction to `U` is `a`, the map on the
   -- quotient is similar to `b`, and the whole map to `blockTriangularEnd a b x`.

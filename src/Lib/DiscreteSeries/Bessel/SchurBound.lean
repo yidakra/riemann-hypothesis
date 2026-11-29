@@ -495,6 +495,31 @@ theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
   | smul_right t u u' _ _ ih =>
     simp only [inner_smul_right, mul_left_comm _ t, integral_const_mul, ih]
 
+/-- Diagonal `L²` norm identity from Schur's orthogonality relation: for `u` in the span of the
+vectors `w a`, the lower integral `∫⁻ g, ‖⟪u, convolve w x g⟫‖ₑ ^ 2` equals
+`ENNReal.ofReal (‖convolve w x 1‖ ^ 2 / d) * ‖u‖ₑ ^ 2`. Here `ψ` is a bounded idempotent kernel
+with `ψ 1 = d`, `x` is integrable with `ψ * x = x`, and `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. -/
+private lemma IsIdempotentKernel.lintegral_enorm_inner_convolve_sq (hx : Integrable x)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
+    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) {u : E}
+    (hu : u ∈ Submodule.span ℂ (Set.range w)) :
+    ∫⁻ g : G, ‖⟪u, convolve w x g⟫_ℂ‖ₑ ^ 2 =
+      ENNReal.ofReal (‖convolve w x 1‖ ^ 2 / d) * ‖u‖ₑ ^ 2 := by
+  have coef_int : Integrable fun g : G ↦ ⟪u, convolve w x g⟫_ℂ :=
+    hψ.integrable_inner_convolve hx hψ_one hx_conv hw hu
+  have coef_bdd : IsBoundedMeasurable fun g ↦ ⟪u, convolve w x g⟫_ℂ := by
+    obtain ⟨v_meas, C, hC⟩ := (hψ.isBoundedMeasurable_of_inner_eq hψ_one hw).convolve_right hx
+    exact ⟨by fun_prop, ‖u‖ * C, fun g : G ↦ (norm_inner_le_norm ..).trans (by grw [hC g])⟩
+  have orth : ∫ g, ‖⟪u, convolve w x g⟫_ℂ‖ ^ 2 = ‖convolve w x 1‖ ^ 2 / d * ‖u‖ ^ 2 := by
+    have h_point (v : E) : ⟪u, v⟫_ℂ * ⟪v, u⟫_ℂ = ‖⟪u, v⟫_ℂ‖ ^ 2 := by
+      rw [← inner_conj_symm v u, Complex.mul_conj']
+    apply Complex.ofReal_injective
+    simpa [h_point, inner_self_eq_norm_sq_to_K, ← integral_complex_ofReal] using
+      hψ.integral_inner_convolve_mul hx hψ_one hψ_bdd hx_conv hw hu hu
+  rw [lintegral_enorm_sq coef_int coef_bdd.memLp_top, orth, ofReal_mul' (by positivity),
+    ofReal_pow (norm_nonneg u), ofReal_norm]
+
 omit [CompleteSpace E] in
 /-- If a vector `V` of an inner product space lies in the closure of a subspace `H` and
 `‖⟪u, V⟫‖ ^ 2 ≤ B * ‖u‖ ^ 2` for every `u` in `H`, then `‖V‖ ^ 2 ≤ B`. -/
@@ -533,24 +558,15 @@ theorem IsIdempotentKernel.enorm_integral_convolve_sq_le (hx : Integrable x)
   have inner_V (u : E) : ⟪u, V⟫_ℂ = ∫ g : G, z g * ⟪u, convolve w x g⟫_ℂ := by
     simpa [inner_smul_right] using (integral_inner (𝕜 := ℂ) (v_bdd.integrable_smul hz 1) u).symm
   have bound (u : E) (hu : u ∈ H) : ‖⟪u, V⟫_ℂ‖ₑ ^ 2 ≤ B * ‖u‖ₑ ^ 2 := by
-    have coef_int := hψ.integrable_inner_convolve hx hψ_one hx_conv hw hu
-    have coef_bdd : IsBoundedMeasurable fun g ↦ ⟪u, convolve w x g⟫_ℂ := by
-      obtain ⟨v_meas, C, hC⟩ := v_bdd
-      exact ⟨by fun_prop, ‖u‖ * C, fun g : G ↦ (norm_inner_le_norm ..).trans (by grw [hC g])⟩
-    have orth : ∫ g, ‖⟪u, convolve w x g⟫_ℂ‖ ^ 2 = ‖convolve w x 1‖ ^ 2 / d * ‖u‖ ^ 2 := by
-      have h_point (v : E) : ⟪u, v⟫_ℂ * ⟪v, u⟫_ℂ = ‖⟪u, v⟫_ℂ‖ ^ 2 := by
-        rw [← inner_conj_symm v u, Complex.mul_conj']
-      apply Complex.ofReal_injective
-      simpa [h_point, inner_self_eq_norm_sq_to_K, ← integral_complex_ofReal] using
-        hψ.integral_inner_convolve_mul hx hψ_one hψ_bdd hx_conv hw hu hu
+    have coef_int : Integrable fun g : G ↦ ⟪u, convolve w x g⟫_ℂ :=
+      hψ.integrable_inner_convolve hx hψ_one hx_conv hw hu
     calc
       _ ≤ (∫⁻ g, ‖z g * ⟪u, convolve w x g⟫_ℂ‖ₑ) ^ 2 := by
         grw [inner_V, eNorm_integral_le_lintegral_eNorm]
       _ ≤ (∫⁻ g, ‖z g‖ₑ ^ 2) * ∫⁻ g, ‖⟪u, convolve w x g⟫_ℂ‖ₑ ^ 2 :=
         sq_lintegral_le (hz.1.eNorm.pow_const 2) (coef_int.1.eNorm.pow_const 2) (by simp [mul_pow])
       _ = B * ‖u‖ₑ ^ 2 := by
-        rw [lintegral_enorm_sq coef_int coef_bdd.memLp_top, orth, ofReal_mul' (by positivity),
-          ofReal_pow (norm_nonneg u), ofReal_norm, hB]
+        rw [hψ.lintegral_enorm_inner_convolve_sq hx hψ_one hψ_bdd hx_conv hw hu, hB]
         ring
   have V_mem : V ∈ closure (H : Set E) := by
     rw [← Submodule.topologicalClosure_coe, ← Submodule.orthogonal_orthogonal_eq_closure]

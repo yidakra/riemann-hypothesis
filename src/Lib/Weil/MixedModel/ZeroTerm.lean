@@ -227,6 +227,11 @@ lemma comp_kAdelic : (D.comp D').kAdelic = D.kAdelic.fromCols (D.iAdelic * D'.kA
 lemma comp_iAdelic : (D.comp D').iAdelic = D.iAdelic * D'.iAdelic :=
   (V.ratMap_mul_ratMap V₀ D.i D'.i).symm
 
+/-- The adelic frame `l` of a composite consists of the first `l` frame and the image of the
+second `l` frame under the first embedding. -/
+lemma comp_lAdelic : (D.comp D').lAdelic = D.lAdelic.fromCols (D.iAdelic * D'.lAdelic) := by
+  simp [lAdelic, comp, fromCols_map, iAdelic, ratMap, Matrix.mul_assoc]
+
 /-- Zero terms can be taken in stages. For splittings `D` of V over V₀ and `D'` of V₀ over V₁, the
 zero term of the composite splitting `D.comp D'` is the zero term of `D'` applied after that of `D`.
 Here the zero term along `k` is the map 𝒮(V) → 𝒮(V₀) sending f to y ↦ the mean of θ(ϱ(ιy + kb) f)

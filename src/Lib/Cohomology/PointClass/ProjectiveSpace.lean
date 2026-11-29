@@ -233,8 +233,7 @@ lemma span_range_cons_mul_eq_top [CharZero k] {u : Fin 2 → A} (hv : span (Set.
         Fin (d + 2) → A)) = ⊤ := by
   -- It suffices that no map `ψ` to a field kills all entries; if it kills the later entries,
   -- `isUnit_mul_sum_of_mul_eq_zero` says that it sends the first one to a unit.
-  rw [← (span _).map_id]
-  refine (map_eq_top_iff_forall_isField _ (𝟙 A)).mpr fun K ψ hK h_le ↦ ?_
+  refine (eq_top_iff_forall_isField _).mpr fun K ψ hK h_le ↦ ?_
   let fieldK : Field K := hK.toField
   rw [span_le, range_subset_iff] at h_le
   have h_first : ψ (u 0 * ∑ i : Fin (d + 1), v i) = 0 := h_le 0

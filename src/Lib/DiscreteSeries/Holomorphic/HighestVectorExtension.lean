@@ -918,6 +918,41 @@ theorem circle_mean_of_isCircleFactorization (ho : o.Injective) {u : Φ → n �
   congr 2
   exact Finset.prod_congr rfl fun τ _ ↦ ((h_factor τ).weightMinors_eq).symm
 
+/-- On the unit circle, the pair of `diag (θ ^ o)` in every coordinate and
+`(∏ τ, ∏ i, (θ ^ o i) ^ u τ i)⁻¹ * q θ` depends continuously on `θ`, when `q` is analytic on a
+neighbourhood of the closed unit disc. -/
+private lemma continuous_diagonal_zpow_prod_inv_mul {u : Φ → n → ℤ} {q : ℂ → ℂ}
+    (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) :
+    Continuous fun θ : UnitAddCircle ↦
+      ((fun _ : Φ ↦ (diagonal fun i : n ↦ (θ.toCircle : ℂ) ^ o i : Matrix n n ℂ)),
+        (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle) := by
+  have h_circ : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) :=
+    continuous_subtypeVal.comp AddCircle.continuous_toCircle
+  have h_pow (k : ℤ) : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) ^ k :=
+    continuous_iff_continuousAt.2 fun θ ↦
+      h_circ.continuousAt.zpow₀ k (Or.inl (Circle.coe_ne_zero _))
+  have h_d : Continuous fun θ : UnitAddCircle ↦
+      (diagonal fun i : n ↦ (θ.toCircle : ℂ) ^ o i : Matrix n n ℂ) :=
+    continuous_matrix fun i j ↦ by
+      by_cases hij : i = j
+      · subst hij
+        simpa only [diagonal_apply_eq] using h_pow (o i)
+      · simpa only [diagonal_apply_ne _ hij] using continuous_const
+  have h_prod : Continuous fun θ : UnitAddCircle ↦
+      ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i :=
+    continuous_finsetProd univ fun τ _ ↦ continuous_finsetProd univ fun i _ ↦
+      continuous_iff_continuousAt.2 fun θ ↦
+        (h_pow (o i)).continuousAt.zpow₀ (u τ i) (Or.inl (zpow_ne_zero _ (Circle.coe_ne_zero _)))
+  have h_weight : Continuous fun θ : UnitAddCircle ↦
+      (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle :=
+    (h_prod.inv₀ fun θ ↦ Finset.prod_ne_zero_iff.2 fun τ _ ↦
+      Finset.prod_ne_zero_iff.2 fun i _ ↦
+        zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero _))).mul
+      (continuous_iff_continuousAt.2 fun θ ↦
+        (hq _ (by rw [mem_closedBall_zero_iff, Circle.norm_coe])).continuousAt.comp
+          h_circ.continuousAt)
+  exact (continuous_pi fun _ ↦ h_d).prodMk h_weight
+
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
 `ε'` be `1` or `ε`, and let `F` on `(USign ε)^Φ`, the tuples in the unitary group of `diag ε`, be
 holomorphic of weight `u` for `o` and `ε'` (`IsHolOfWeight`), with each `u τ` `K`-dominant:
@@ -954,31 +989,8 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
   let rhs (t : ℝ) : ℂ := q 0 * (∏ τ, weightMinors (u τ) (c τ t)) * F 1
   suffices h_path : lhs = rhs by
     simpa only [lhs, rhs, weight, on_path, c_one] using congrFun h_path 1
-  have h_circ : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) :=
-    continuous_subtypeVal.comp AddCircle.continuous_toCircle
-  have h_pow (k : ℤ) : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) ^ k :=
-    continuous_iff_continuousAt.2 fun θ ↦
-      h_circ.continuousAt.zpow₀ k (Or.inl (Circle.coe_ne_zero _))
-  have h_d : Continuous fun θ : UnitAddCircle ↦ d θ.toCircle :=
-    continuous_matrix fun i j ↦ by
-      by_cases hij : i = j
-      · subst hij
-        simpa only [d, diagonal_apply_eq] using h_pow (o i)
-      · simpa only [d, diagonal_apply_ne _ hij] using continuous_const
-  have h_prod : Continuous fun θ : UnitAddCircle ↦
-      ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i :=
-    continuous_finsetProd univ fun τ _ ↦ continuous_finsetProd univ fun i _ ↦
-      continuous_iff_continuousAt.2 fun θ ↦
-        (h_pow (o i)).continuousAt.zpow₀ (u τ i) (Or.inl (zpow_ne_zero _ (Circle.coe_ne_zero _)))
-  have h_weight : Continuous fun θ : UnitAddCircle ↦ weight θ.toCircle :=
-    (h_prod.inv₀ fun θ ↦ Finset.prod_ne_zero_iff.2 fun τ _ ↦
-      Finset.prod_ne_zero_iff.2 fun i _ ↦
-        zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero _))).mul
-      (continuous_iff_continuousAt.2 fun θ ↦
-        (hq _ (by rw [mem_closedBall_zero_iff, Circle.norm_coe])).continuousAt.comp
-          h_circ.continuousAt)
   let ι (θ : UnitAddCircle) : (Φ → Matrix n n ℂ) × ℂ := (fun _ ↦ d θ.toCircle, weight θ.toCircle)
-  have hι : Continuous ι := (continuous_pi fun _ ↦ h_d).prodMk h_weight
+  have hι : Continuous ι := continuous_diagonal_zpow_prod_inv_mul hq
   let pA : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
     ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ)
   let pB : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=

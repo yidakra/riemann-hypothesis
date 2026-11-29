@@ -111,6 +111,7 @@ noncomputable instance : PadicField ℂ_[p] p where
 
 noncomputable instance : PadicField (PadicAlgCl p) p where
 
+/-- The prime `p`, viewed in a `p`-adic field `F`, has norm `p⁻¹`. -/
 lemma norm_p_eq_inv : ‖(p : F)‖ = (↑p)⁻¹ := by
   simpa using norm_algebraMap' F (p : ℚ_[p])
 
@@ -119,9 +120,11 @@ Mathlib's `PadicComplexInt p`; here membership is the inequality `‖x‖ ≤ 1`
 noncomputable def valRingCp (p : ℕ) [Fact p.Prime] : Subring ℂ_[p] :=
   (NormedField.valuation (K := ℂ_[p])).integer
 
+/-- An element `x : ℂ_[p]` lies in `valRingCp p` if and only if its norm is at most 1. -/
 @[simp]
 lemma mem_valRingCp {x : ℂ_[p]} : x ∈ valRingCp p ↔ ‖x‖ ≤ 1 := Iff.rfl
 
+/-- The canonical algebra map from `valRingCp p` to `ℂ_[p]` is the identity inclusion. -/
 @[simp]
 lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) ℂ_[p] x = x := rfl
 

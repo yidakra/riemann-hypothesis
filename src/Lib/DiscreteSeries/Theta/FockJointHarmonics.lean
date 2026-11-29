@@ -289,7 +289,7 @@ private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (
   refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
   have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
     grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
-  rw [inner_X_mul.1, pderiv_mul, pderiv_X_of_ne hcd, zero_mul, zero_add, inner_X_mul.2,
+  rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
     pderiv_comm (T.varEquiv (b, d))]
 
 /-- If `l` is injective and the compact raising operators of the rows for `l` kill `P`, then
@@ -475,6 +475,26 @@ theorem DiscreteSeries.coeff_zero_bind₁_X_add_C {τ : Type*} (x : τ → ℂ) 
     (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G).coeff 0 = eval x G := by
   simp [← constantCoeff_eq]
 
+/-- A nonzero polynomial `H` with zero constant coefficient has a monomial `t + single i 1` of
+least degree. So the coefficient of `t` in `pderiv i H` is nonzero, and all coefficients of `H`
+of degree at most `t.degree` vanish. -/
+private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : MvPolynomial ι ℂ}
+    (hH : H ≠ 0) (h_zero : H.coeff 0 = 0) :
+    ∃ (i : ι) (t : ι →₀ ℕ), (pderiv i H).coeff t ≠ 0 ∧
+      ∀ m : ι →₀ ℕ, m.degree ≤ t.degree → H.coeff m = 0 := by
+  classical
+  obtain ⟨n, n_mem, n_min⟩ := H.support.exists_min_image Finsupp.degree (support_nonempty.2 hH)
+  have n_ne : n ≠ 0 := by
+    rintro rfl
+    exact mem_support_iff.1 n_mem h_zero
+  obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
+  obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
+    le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
+  refine ⟨i, t, ?_, fun m h_le ↦ ?_⟩
+  · simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
+  · by_contra h_ne
+    grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
+
 /-- A nonzero polynomial `F` that vanishes at `x` depends on a variable `i` that is not an
 eigendirection at `x`: `F` is an eigenvector of no linear vector field `∑ k, X (a k) * ∂ (b k)`
 whose only nonzero term at `x` is a multiple of `∂ i`. -/
@@ -491,18 +511,8 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
   set H : MvPolynomial ι ℂ := shift x F with hH
   have shift_back : shift (-x) H = F := by simp [hH, shift, comp_aeval_apply, aeval_X_left_apply]
   have H_ne : H ≠ 0 := fun h_zero ↦ hF (by rw [← shift_back, h_zero, map_zero])
-  obtain ⟨n, n_mem, n_min⟩ := H.support.exists_min_image Finsupp.degree (support_nonempty.2 H_ne)
-  have n_ne : n ≠ 0 := by
-    rintro rfl
-    exact mem_support_iff.1 n_mem ((coeff_zero_bind₁_X_add_C x F).trans hx)
-  obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
-  obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
-    le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
-  have coeff_low (m : ι →₀ ℕ) (h_le : m.degree ≤ t.degree) : H.coeff m = 0 := by
-    by_contra h_ne
-    grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
-  have coeff_pderiv_ne : (pderiv i H).coeff t ≠ 0 := by
-    simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
+  obtain ⟨i, t, coeff_pderiv_ne, coeff_low⟩ :=
+    exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne ((coeff_zero_bind₁_X_add_C x F).trans hx)
   refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, ← shift_pderiv, h_zero]), ?_⟩
   rintro ⟨κ, S, a, b, j, μ, hj, rfl, only_j, eigen⟩
   -- The operators `X u * ∂ v` keep the degree, so they do not contribute to the coefficient of `t`.

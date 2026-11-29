@@ -300,6 +300,50 @@ lemma eq_zero_of_apply_eq_zero_of_dominant {k ι : Type} [CommRing k]
   change s c C (Spec.map χ ≫ ξ) = 0
   rw [s_glue c i C _ hu (hi.comp _), s_reg _ χ ξ hi, show s i B ξ = 0 from hs, map_zero, mul_zero]
 
+/-- Let `L` be a projective embedding (finitely many coordinates) of a scheme `X` over a noetherian
+ring `k`, and let `ξ` be a quasi-compact scheme-theoretically dominant `B`-valued point of `X` in
+the chart `i` such that for each index `j`, the affine coordinate `L.transition i j B ξ` is zero
+or a unit. For all large `m`, the global sections of `L ^ m` are spanned over `k` by its
+coordinates `coordSection h`, where `h` is any proof that `L ^ m` is a linear system. -/
+private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k]
+    [IsNoetherianRing k] [Finite ι] {X : Over (Spec (CommRingCat.of k))} {L : LineBundle X.left ι}
+    (hL : L.IsProjEmbedding X.hom) {B : CommRingCat} (ξ : Spec B ⟶ X.left)
+    [IsSchemeTheoreticallyDominant ξ] [QuasiCompact ξ] {i : ι} (hi : LandsIn ξ (L.opens i))
+    (h_coord : ∀ j : ι, L.transition i j B ξ = 0 ∨ IsUnit (L.transition i j B ξ)) :
+    ∀ᶠ m : ℕ in atTop, ∀ h : (L.pow m).IsLinearSystem,
+      span k (range (coordSection h)) = ⊤ := by
+  -- Evaluation at `ξ` embeds `H⁰` in `B`, and the values of the coordinates span the forms of
+  -- degree `m` in the `x j = L.transition i j B ξ`. A section times a power of any `x j` is a
+  -- form, so by `eventually_mem_formSpan_of_mul_pow` the section itself is one.
+  let : Algebra k B := (Spec.preimage (ξ ≫ X.hom)).hom.toAlgebra
+  -- `x` gives the affine coordinates of `ξ` in the chart `i`.
+  let x (j : ι) : B := L.transition i j B ξ
+  filter_upwards [eventually_mem_formSpan_of_mul_pow (k := k) x (transition_self _ _ _ _ hi)] with
+    m h_sat h
+  -- `ev` is evaluation at `ξ` in the chart `i`.
+  let ev : (L.pow m).H0 k →ₗ[k] B :=
+    { toFun s := (s : (Fin m → ι) → PointFn X.left) (fun _ ↦ i) B ξ
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  -- Since `ξ` is scheme-theoretically dominant, a section vanishing at `ξ` is zero.
+  have ev_inj : Function.Injective ev := (injective_iff_map_eq_zero _).2
+    (eq_zero_of_apply_eq_zero_of_dominant ξ ((landsIn_iInf ξ).2 fun _ ↦ hi))
+  have h_forms : formSpan k x m ≤ span k (ev '' range (coordSection h)) := by
+    rw [← range_comp']
+    exact (span_eval_coordSection_pow_eq_formSpan h ξ i).ge
+  refine eq_top_iff'.2 fun ⟨t, ht, _⟩ ↦ ?_
+  suffices h_form : t (fun _ ↦ i) B ξ ∈ formSpan k x m from
+    (apply_mem_span_image_iff_mem_span ev_inj).1 (h_forms h_form)
+  -- By saturation it is enough that for each `j` some `t(ξ) * x j ^ N` is a form.
+  refine h_sat _ fun j ↦ ?_
+  rcases h_coord j with h_zero | hx_unit
+  · -- At such `j` we have `x j = 0`.
+    exact ⟨1, by simp [x, h_zero]⟩
+  -- Otherwise `x j` is a unit, so `ξ` lies in the chart `j` as well.
+  have hj : LandsIn ξ (L.opens j) :=
+    ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
+  exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
+
 /-- A case of Serre's theorem, surjectivity half. Let `N` be a projective embedding (finitely many
 coordinates) of an integral scheme `A` over a field `F`, and `p : A' ⟶ A` the base change along
 `b : Spec k ⟶ Spec F`, with `k` noetherian. For all large `m`, the global sections of `(p^* N) ^ m`
@@ -313,9 +357,8 @@ lemma eventually_span_coordSection {k F ι : Type} [CommRing k] [IsNoetherianRin
     ∀ᶠ m : ℕ in atTop, ∀ h : ((N.pull p).pow m).IsLinearSystem,
       span k (range (coordSection h)) = ⊤ := by
   -- Let `ξ : Spec B ⟶ A'` be the base change of the generic point `ζ` of `A`, in the chart `i`.
-  -- Evaluation at `ξ` embeds `H⁰` in `B`, and the values of the coordinates span the forms of
-  -- degree `m` in the `x j = transition i j (ξ)`. A section times a power of any `x j` is a form,
-  -- so by `eventually_mem_formSpan_of_mul_pow` the section itself is one.
+  -- Its affine coordinates come from the residue field of `η`, so each is zero or a unit, and
+  -- `eventually_span_coordSection_of_dominant` applies to `N.pull p` on `A'` at `ξ`.
   let η : A.left := genericPoint A.left
   let ζ : Spec (A.left.residueField η) ⟶ A.left := A.left.fromSpecResidueField η
   have : IsDominant ζ :=
@@ -333,38 +376,18 @@ lemma eventually_span_coordSection {k F ι : Type} [CommRing k] [IsNoetherianRin
   have hi : LandsIn ξ ((N.pull p).opens i) := by
     change LandsIn (ξ ≫ p) (N.opens i)
     simpa only [hξ.w] using hζi.comp _
-  let : Algebra k B := (Spec.preimage (ξ ≫ A'.hom)).hom.toAlgebra
-  -- `x` gives the affine coordinates of `ξ` in the chart `i`.
-  let x (j : ι) : B := (N.pull p).transition i j B ξ
-  have hx (j : ι) : x j = φ (N.transition i j _ ζ) := (congrArg (N.transition i j B) hξ.w).trans
-    (hN.isLinearSystem.isRegularOn_transition i j φ ζ hζi)
+  -- Every affine coordinate of `ξ` in chart `i` is the image of an element of the residue field
+  -- of `η`, hence is either zero or a unit.
+  have hx (j : ι) : (N.pull p).transition i j B ξ = φ (N.transition i j _ ζ) :=
+    (congrArg (N.transition i j B) hξ.w).trans
+      (hN.isLinearSystem.isRegularOn_transition i j φ ζ hζi)
+  have h_coord (j : ι) :
+      (N.pull p).transition i j B ξ = 0 ∨ IsUnit ((N.pull p).transition i j B ξ) := by
+    by_cases h_zero : N.transition i j _ ζ = 0
+    · exact Or.inl (by rw [hx, h_zero, map_zero])
+    · exact Or.inr (by simpa only [hx] using (Ne.isUnit h_zero).map φ.hom)
   have hN' : (N.pull p).IsProjEmbedding A'.hom := hN.of_isPullback h_pb
-  filter_upwards [eventually_mem_formSpan_of_mul_pow (k := k) x (transition_self _ _ _ _ hi)] with
-    m h_sat h
-  -- `ev` is evaluation at `ξ` in the chart `i`.
-  let ev : ((N.pull p).pow m).H0 k →ₗ[k] B :=
-    { toFun s := (s : (Fin m → ι) → PointFn A'.left) (fun _ ↦ i) B ξ
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  -- Since `ξ` is scheme-theoretically dominant, a section vanishing at `ξ` is zero.
-  have ev_inj : Function.Injective ev := (injective_iff_map_eq_zero _).2
-    (eq_zero_of_apply_eq_zero_of_dominant ξ ((landsIn_iInf ξ).2 fun _ ↦ hi))
-  have h_forms : formSpan k x m ≤ span k (ev '' range (coordSection h)) := by
-    rw [← range_comp']
-    exact (span_eval_coordSection_pow_eq_formSpan h ξ i).ge
-  refine eq_top_iff'.2 fun ⟨t, ht, _⟩ ↦ ?_
-  suffices h_form : t (fun _ ↦ i) B ξ ∈ formSpan k x m from
-    (apply_mem_span_image_iff_mem_span ev_inj).1 (h_forms h_form)
-  -- By saturation it is enough that for each `j` some `t(ξ) * x j ^ N` is a form.
-  refine h_sat _ fun j ↦ ?_
-  by_cases h_zero : N.transition i j _ ζ = 0
-  · -- At such `j` we have `x j = 0`.
-    exact ⟨1, by simp [hx, h_zero]⟩
-  -- Otherwise `x j` is a unit, so `ξ` lies in the chart `j` as well.
-  have hx_unit : IsUnit (x j) := by simpa only [hx] using (Ne.isUnit h_zero).map φ.hom
-  have hj : LandsIn ξ ((N.pull p).opens j) :=
-    ((hN'.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
-  exact exists_mul_pow_mem_formSpan_of_isSection hN' ht rfl hi hj
+  exact eventually_span_coordSection_of_dominant hN' ξ hi h_coord
 
 end SerreSaturation
 

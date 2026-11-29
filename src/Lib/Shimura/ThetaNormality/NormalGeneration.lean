@@ -83,6 +83,43 @@ variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
   {χ : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B]
 
+omit [IsFullRankLattice L] hp in
+include hB in
+/-- For Appell–Humbert data `(B, χ)`, `B.thetaShift (-s) (B.thetaShift s x) = x` for every `s : V`
+and `x : V → ℂ`. -/
+private lemma IsAppellHumbert.thetaShift_neg_thetaShift (s : V) (x : V → ℂ) :
+    B.thetaShift (-s) (B.thetaShift s x) = x := by
+  simpa using hB.thetaShift_thetaShift (-s) s (f := x)
+
+omit [IsFullRankLattice L] hp in
+/-- If `t`, `u`, and `v` in `B.dualLattice` satisfy `(t + u - v).val ∈ L`, then for theta
+functions `f` and `x` in `B.thetaSpace χ` and any `z : V`,
+`B.thetaShift (-u) x z • B.thetaShift t (B.thetaShift u f) =
+B.thetaShift (-v) (B.thetaShift t x) z • B.thetaShift v f`. -/
+private lemma IsAppellHumbert.thetaShift_smul_thetaShift_of_sub_mem
+    {t u v : B.dualLattice} (h_mem : (t + u - v).val ∈ L)
+    (f x : B.thetaSpace χ) (z : V) :
+    B.thetaShift (-u) x z • B.thetaShift t (B.thetaShift u f) =
+      B.thetaShift (-v) (B.thetaShift t x) z • B.thetaShift v f := by
+  -- As `t + u ≡ v` modulo `L`, on theta functions
+  -- `thetaShift t ∘ thetaShift u = κ • thetaShift v`: translation by a further
+  -- point of `L` only rescales them (`thetaShift_add_eq_smul_of_mem`).
+  set l : V := (t + u - v).val
+  have sum_eq : (t : V) + u = v + l := by simp [l]
+  -- `κ` collects the factors of `thetaShift_thetaShift` and `thetaShift_add_eq_smul_of_mem`.
+  let κ : ℂ := Complex.exp (Real.pi * Complex.I * B.riemannForm t u) *
+    (Complex.exp (-(Real.pi * Complex.I * B.riemannForm v l)) * χ l)
+  have hκ (y : V → ℂ) (hy : y ∈ B.thetaSpace χ) :
+      B.thetaShift t (B.thetaShift u y) = κ • B.thetaShift v y := by
+    rw [hB.thetaShift_thetaShift, sum_eq, hB.thetaShift_add_eq_smul_of_mem hy _ h_mem,
+      smul_smul]
+  -- Apply this to `f` and to `y = thetaShift (-u) x`, for which `thetaShift u y = x`.
+  have hx : B.thetaShift t x = κ • B.thetaShift v (B.thetaShift (-u) x) := by
+    rw [← hκ _ (hB.thetaShift_mem_of_mem_dualLattice (neg_mem u.property) x.property)]
+    simpa using congrArg (B.thetaShift t) (hB.thetaShift_neg_thetaShift (-u) x).symm
+  rw [hκ f f.property, hx, map_smul, hB.thetaShift_neg_thetaShift, Pi.smul_apply, smul_eq_mul,
+    smul_smul, mul_comm]
+
 /-- Schur orthogonality for the translates of theta functions. Let translation by every point of
 the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo `L`. With
 `U a = thetaShift B a`, theta functions satisfy `d * ∑ s, U (-a s) g z * U (a s) f w = |T| f z g w`,
@@ -98,39 +135,16 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- The operator `Q : x ↦ ∑ s, thetaShiftEnd (-a s) x z • thetaShiftEnd (a s) f` commutes with the
   -- translations by the dual lattice, so it is a scalar `c` (Schur). Evaluating `Q g` at `w` gives
   -- the sum; the trace of `Q` gives `c`; the square root of the index is the dimension.
-  have shift_cancel (s : V) (x : V → ℂ) : B.thetaShift (-s) (B.thetaShift s x) = x := by
-    simpa using hB.thetaShift_thetaShift (-s) s (f := x)
   let Q : End ℂ (B.thetaSpace χ) :=
     ∑ s, ((proj z ∘ₗ B.thetaShift (-a s)).domRestrict _).smulRight (hB.thetaShiftEnd (a s) f)
   obtain ⟨c, hQ⟩ : ∃ c : ℂ, Q = c • 1 := by
     refine schur_lemma fun t ↦ ext fun x ↦ ?_
     obtain ⟨e, he_mem⟩ := ha t
-    -- the term `s` of `thetaShift t (Q x)` is the term `e s` of `Q (thetaShift t x)`
-    have term_eq (s : T) : B.thetaShift (-a s) x z • B.thetaShift t (B.thetaShift (a s) f) =
-        B.thetaShift (-a (e s)) (B.thetaShift t x) z • B.thetaShift (a (e s)) f := by
-      -- as `t + a s ≡ a (e s)` modulo `L`, on theta functions
-      -- `thetaShift t ∘ thetaShift (a s) = κ • thetaShift (a (e s))`: translation by a further
-      -- point of `L` only rescales them (`thetaShift_add_eq_smul_of_mem`)
-      set l : V := (t + a s - a (e s)).val
-      have sum_eq : t + a s = a (e s) + l := by simp [l]
-      -- `κ` collects the factors of `thetaShift_thetaShift` and `thetaShift_add_eq_smul_of_mem`
-      let κ : ℂ := Complex.exp (Real.pi * Complex.I * B.riemannForm t (a s)) *
-        (Complex.exp (-(Real.pi * Complex.I * B.riemannForm (a (e s)) l)) * χ l)
-      have hκ (y : V → ℂ) (hy : y ∈ B.thetaSpace χ) :
-          B.thetaShift t (B.thetaShift (a s) y) = κ • B.thetaShift (a (e s)) y := by
-        rw [hB.thetaShift_thetaShift, sum_eq, hB.thetaShift_add_eq_smul_of_mem hy _ (he_mem s),
-          smul_smul]
-      -- apply this to `f` and to `y = thetaShiftEnd (-a s) x`, for which
-      -- `thetaShiftEnd (a s) y = x`
-      have hx : B.thetaShift t x = κ • B.thetaShift (a (e s)) (B.thetaShift (-a s) x) := by
-        rw [← hκ _ (hB.thetaShift_mem_of_mem_dualLattice (neg_mem (a s).property) x.property)]
-        simpa using congrArg (B.thetaShift t) (shift_cancel (-a s) x).symm
-      rw [hκ f f.property, hx, map_smul, shift_cancel, Pi.smul_apply, smul_eq_mul, smul_smul,
-        mul_comm]
-    -- reindex the sum by `e`
+    -- The term `s` of `thetaShift t (Q x)` is the term `e s` of `Q (thetaShift t x)` (via
+    -- `thetaShift_smul_thetaShift_of_sub_mem` with `u = a s` and `v = a (e s)`); reindex by `e`.
     have h_sum : ∑ s, B.thetaShift (-a s) x z • B.thetaShift t (B.thetaShift (a s) f) =
         ∑ s, B.thetaShift (-a s) (B.thetaShift t x) z • B.thetaShift (a s) f :=
-      sum_equiv e _ _ term_eq
+      sum_equiv e _ _ fun s ↦ hB.thetaShift_smul_thetaShift_of_sub_mem (he_mem s) f x z
     apply Subtype.ext
     change B.thetaShift t (Q x).val = (Q (hB.thetaShiftEnd t x)).val
     simp only [Q, LinearMap.sum_apply, Submodule.coe_sum, map_sum,
@@ -148,7 +162,7 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- each summand of `Q` has rank at most one, and its trace is
   -- `thetaShiftEnd (-a s) (thetaShiftEnd (a s) f) z = f z`
   have trace_eq : card T * f.val z = c * finrank ℂ (B.thetaSpace χ) := by
-    simpa [Q, shift_cancel] using congrArg (trace ℂ (B.thetaSpace χ)) hQ
+    simpa [Q, hB.thetaShift_neg_thetaShift] using congrArg (trace ℂ (B.thetaSpace χ)) hQ
   rw [← hB.finrank_thetaSpace_sq, Nat.sqrt_eq', sum_eq, trace_eq, mul_left_comm, mul_assoc]
 
 omit hB in

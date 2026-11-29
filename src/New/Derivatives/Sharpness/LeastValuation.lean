@@ -583,31 +583,24 @@ lemma leastValLE_of_unit_coefficients (C : CMLattice d) {μ : J → X → ℂ_[p
           Real.rpow_natCast]
 
 omit [PrimeSevenModEight d] in
-/-- If each coordinate `z_x`, up to a unit `s`, is a combination `∑ a x j • μ_j z` with coefficients
-in the ring `valRingCp p` of integers of `ℂ_p`, then `val₆(ν) ≤ 0` in every degree `ν`: some
-coefficient of degree `ν` in some product `∏ (H_c Θ)(z_c)` over six copies `z_c` of the variables,
-with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRing μ`, has `p`-adic
-valuation at most `0`. -/
-lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X → ℂ_[p]}
-    (m : J → ℕ) {a : X → J → valRingCp p} {s : ℂ_[p]} (hs : ‖s‖ = 1)
-    (ha : ∀ x x' : X, ∑ i : J, (a x i : ℂ_[p]) * μ i x' = if x = x' then s else 0) (ν : X →₀ ℕ) :
-    C.LeastValLE μ m 6 ν 0 := by
+/-- Given a coordinate `x : X`, linear forms `μ_i z = ∑ x', μ i x' * z_(x')`, and coefficients
+`c : J → valRingCp p` in the ring of integers of `ℂ_p` such that
+`∑ i, (c i : ℂ_[p]) * μ i x'` equals `s` when `x = x'` and `0` otherwise, there exists a series
+`G ∈ C.multiSeriesRing μ` whose lowest term for the total degree `fun _ : X ↦ 1` is `s z_x`
+(that is, `IsLowestTerm (fun _ ↦ 1) G (.single x 1) s`). -/
+private lemma exists_mem_multiSeriesRing_isLowestTerm_single [DecidableEq X] (C : CMLattice d)
+    {μ : J → X → ℂ_[p]} {c : J → valRingCp p} {x : X} {s : ℂ_[p]}
+    (hc : ∀ x' : X, ∑ i : J, (c i : ℂ_[p]) * μ i x' = if x = x' then s else 0) :
+    ∃ G ∈ C.multiSeriesRing μ, IsLowestTerm (fun _ : X ↦ 1) G (.single x 1) s := by
   let y : PowerSeries ℂ_[p] := taylorVia ιₚ C.translatedY
   have hy_const : y.constantCoeff = 0 := C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
   have hy_linear : y.coeff 1 = 1 := C.isSeriesGenerator_translatedY.coeff_one
-  -- the series `G x = ∑ a x i • y(μ_i z)` begins with `∑ a x i • μ_i z = s z_x`
-  let G (x : X) : MvPowerSeries X ℂ_[p] := ∑ i, (a x i : ℂ_[p]) • y.subst (linearSeries (μ i))
-  have hG_mem (x : X) : G x ∈ C.multiSeriesRing μ := sum_mem fun i _ ↦ by
-    -- by definition, the ring contains the constants of the valuation ring
-    have h_const : MvPowerSeries.C (a x i : ℂ_[p]) ∈ C.multiSeriesRing μ :=
-      ⟨.C (a x i), by
-        rw [RingHom.comp_apply, map_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, coe_substAlgHom,
-          subst_C]
-        rfl⟩
-    rw [smul_eq_C_mul]
-    exact mul_mem h_const
+  -- The series `G = ∑ c i • y(μ_i z)` begins with `∑ c i • μ_i z = s z_x`.
+  let G : MvPowerSeries X ℂ_[p] := ∑ i, (c i : ℂ_[p]) • y.subst (linearSeries (μ i))
+  have hG_mem : G ∈ C.multiSeriesRing μ := sum_mem fun i _ ↦
+    C.smul_mem_multiSeriesRing (c i).property
       (subst_mem_multiSeriesRing μ C.isSeriesGenerator_translatedY.generator_mem i)
-  have hG_low (x : X) : IsLowestTerm (fun _ ↦ 1) (G x) (.single x 1) s := by
+  have hG_low : IsLowestTerm (fun _ ↦ 1) G (.single x 1) s := by
     intro β hβ
     have hβ_deg : β.degree ≤ 1 := by
       rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
@@ -619,7 +612,7 @@ lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X �
       rw [constantCoeff_smul, PowerSeries.constantCoeff_subst_of_constantCoeff_zero
         (constantCoeff_linearSeries _), hy_const, RingHom.map_zero, smul_zero]
     · obtain ⟨x', rfl⟩ : ∃ x', β = .single x' 1 := (Finsupp.sum_eq_one_iff β).1 h_one
-      -- by `ha`, the linear term of `G x` is `s z_x`
+      -- By `hc`, the linear term of `G` is `s z_x`.
       have h_coeff (i : J) : coeff (.single x' 1) (y.subst (linearSeries (μ i))) = μ i x' := by
         simp only [coeff_subst_linearSeries, Finsupp.degree_single, factorial_one, cast_one,
           hy_linear, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq,
@@ -627,7 +620,23 @@ lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X �
           div_one]
       simp only [G, map_sum, coeff_smul, h_coeff, coeff_monomial,
         Finsupp.single_left_inj one_ne_zero, eq_comm (a := x')]
-      exact ha x x'
+      exact hc x'
+  exact ⟨G, hG_mem, hG_low⟩
+
+omit [PrimeSevenModEight d] in
+/-- If each coordinate `z_x`, up to a unit `s`, is a combination `∑ a x j • μ_j z` with coefficients
+in the ring `valRingCp p` of integers of `ℂ_p`, then `val₆(ν) ≤ 0` in every degree `ν`: some
+coefficient of degree `ν` in some product `∏ (H_c Θ)(z_c)` over six copies `z_c` of the variables,
+with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRing μ`, has `p`-adic
+valuation at most `0`. -/
+lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X → ℂ_[p]}
+    (m : J → ℕ) {a : X → J → valRingCp p} {s : ℂ_[p]} (hs : ‖s‖ = 1)
+    (ha : ∀ x x' : X, ∑ i : J, (a x i : ℂ_[p]) * μ i x' = if x = x' then s else 0) (ν : X →₀ ℕ) :
+    C.LeastValLE μ m 6 ν 0 := by
+  -- For each coordinate `x`, apply with `c = a x` to obtain `G x ∈ C.multiSeriesRing μ` with
+  -- lowest term `s z_x`.
+  choose G hG_mem hG_low using fun x : X ↦
+    C.exists_mem_multiSeriesRing_isLowestTerm_single (ha x)
   have h_low : IsLowestTerm (fun _ ↦ 1) ((∏ x, G x ^ ν x) * C.thetaProd μ m) ν (∏ x, s ^ ν x) := by
     have h := (IsLowestTerm.prod (s := univ) fun x _ ↦ (hG_low x).pow (ν x)).mul
       (C.isLowestTerm_thetaProd μ m)

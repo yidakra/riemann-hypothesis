@@ -442,7 +442,7 @@ lemma HasLevelLifts.discriminant_sq_le {c : S.Classes} {γ : S.G E} {r : ℕ}
     rw [← h_gram]
     exact det_gram_linkMetric_ne_zero hm
   have hp_inv : HasLeftInv p := ⟨(pᴴ * p)⁻¹ * pᴴ, by simp [h_det, Matrix.mul_assoc]⟩
-  have h_rank : r = finrank E V := by simpa using card_eq_finrank_colSpan hp_inv
+  have h_rank : r = finrank E V := by simpa using hp_inv.card_eq_finrank_colSpan
   have h_disc : S.linkDiscSq m a =
       genIndex (finAdeleMatrix (pᴴ * p)).det * genIndex a.val.det ^ 2 := by
     simp [← genIndex_algebraMap, RingHom.map_det, linkDiscSq, h_gram]
@@ -555,7 +555,7 @@ Then the numbers of columns of `x` and `y` add up to the dimension of `L`. -/
 lemma IsKernelExtension.card_add_eq_finrank [Fintype τ] {P : Type} [Fintype P] [DecidableEq τ]
     {A : Matrix τ P E} {x : Matrix P τ E} {L : Submodule E (P → E)} {r : ℕ} {y : Matrix P (Fin r) E}
     (h_ext : IsKernelExtension A x L y) : Fintype.card τ + r = finrank E L := by
-  rw [← h_ext.colSpan_fromCols, ← card_eq_finrank_colSpan h_ext.hasLeftInv, card_sum,
+  rw [← h_ext.colSpan_fromCols, ← h_ext.hasLeftInv.card_eq_finrank_colSpan, card_sum,
     Fintype.card_fin]
 
 end
