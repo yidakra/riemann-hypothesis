@@ -129,12 +129,12 @@ lemma QuadField.not_lattice_le_comap_half (L : PeriodPair) {a : ℂ} (ha : a.re 
   intro h_le
   have h_add_one : ∀ z ∈ L.lattice, (a / 2 + 1) * z ∈ L.lattice := fun z hz ↦ by
     simpa [add_one_mul] using L.lattice.add_mem (h_le hz) hz
-  obtain ⟨(N : ℕ), -, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (a := a / 2) fun _ hz ↦ h_le hz
-  obtain ⟨(N' : ℕ), -, hN'⟩ := exists_isIsogeny_of_mul_mem_lattice h_add_one
-  have h_normSq : (normSq a : ℂ) = 2 ^ 2 * N := by simpa [mul_conj, ne_of_gt, field] using hN
+  obtain ⟨(N : ℕ), hN⟩ := exists_isIsogeny_of_mul_mem_lattice (a := a / 2) fun _ hz ↦ h_le hz
+  obtain ⟨(N' : ℕ), hN'⟩ := exists_isIsogeny_of_mul_mem_lattice h_add_one
+  have h_normSq : (normSq a : ℂ) = 2 ^ 2 * N := by simpa [mul_conj, field] using hN.mul_conj_eq
   have h_parity : (2 ^ 2 * N + 2 ^ 2 + 2 : ℂ) = 2 ^ 2 * N' := by
     rw [← h_normSq]
-    simpa [mul_conj, ha, quadGen, normSq_add, -map_add, ne_of_gt, field] using hN'
+    simpa [mul_conj, ha, quadGen, normSq_add, -map_add, field] using hN'.mul_conj_eq
   norm_cast at h_parity
   lia
 

@@ -139,13 +139,10 @@ lemma exists_rescale_twistedTranslate_eq_theta_pow_mul {δ v : ℂ} {N : ℕ}
       taylorVia ιₚ C.θ ^ N * R := by
   -- The function is a section of degree `N = δ δ̄`. It is a pull-back of a translate of `θ` by a
   -- torsion point, so the height comparison bounds it by `h ^ N`.
-  have ⟨h_maps, h_degree⟩ : (∀ x ∈ C.periodPair.lattice, conj δ * x ∈ C.periodPair.lattice) ∧
-      conj δ * conj (conj δ) * C.area = N * C.area := h_isog
-  have hN : conj δ * δ = N := by
-    have h_area : (C.area : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (area_pos C.periodPair).ne'
-    simpa only [Complex.conj_conj] using mul_right_cancel₀ h_area h_degree
+  have hN : conj δ * δ = N := by simpa using h_isog.mul_conj_eq
   have h_torsion : C.IsTorsion v :=
-    ⟨N, fun hN₀ ↦ by simp [hN₀, hδ₀] at hN, by simpa only [← hN, mul_assoc] using h_maps (δ * v) hv⟩
+    ⟨N, fun hN₀ ↦ by simp [hN₀, hδ₀] at hN,
+      by simpa only [← hN, mul_assoc] using h_isog.1 (δ * v) hv⟩
   have h_le (z : ℂ) : ‖ιₚ (C.twistedTranslate 1 v C.θ (conj δ * z))‖ ≤ C.naiveHeight z ^ N := by
     simpa only [one_mul] using C.norm_twistedTranslate_mul_le (m := 1) h_isog h_torsion
       (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight w) z

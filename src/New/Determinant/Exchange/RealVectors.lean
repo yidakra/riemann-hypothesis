@@ -188,6 +188,33 @@ lemma exists_isSchwartzVector_realSlice_zero_eq (A : X.Splitting W₁ b) [IsBase
     ExistsContDiffBumpBase.u_nonneg 0 hτ_zero
   exact ⟨w, hw, hw_zero⟩
 
+/-- Let `L` be an analytic map of square matrices with `L 1 = 0`. Then the map
+`a ↦ exp (L a) * (a - L a)`, whose derivative at `1` is the identity, has a smooth right inverse
+`A` near `1`. -/
+private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m ℂ}
+    (hL_smooth : ContDiff ℝ ω L) (hL₁ : L 1 = 0) :
+    ∃ A : Matrix m m ℂ → Matrix m m ℂ, ContDiff ℝ ∞ A ∧
+      ∀ᶠ z in nhds 1, NormedSpace.exp (L (A z)) * (A z - L (A z)) = z := by
+  let T (a : Matrix m m ℂ) : Matrix m m ℂ := NormedSpace.exp (L a) * (a - L a)
+  have hT₁ : T 1 = 1 := by
+    simp only [T, hL₁, NormedSpace.exp_zero, sub_zero, Matrix.one_mul]
+  have hT' : HasFDerivAt T (ContinuousLinearEquiv.refl ℝ _).toContinuousLinearMap 1 := by
+    obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
+    open Norms.L2Operator in
+      -- The product rule gives `(id - L') + L'`.
+      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
+        ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
+      simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
+        MulOpposite.op_one]
+      exact sub_add_cancel _ L'
+  have hT : ContDiffAt ℝ ω T 1 :=
+    (contDiff_mat_mul (contDiff_matrix_exp.comp hL_smooth)
+      (contDiff_id.sub hL_smooth)).contDiffAt
+  obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
+    (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
+  rw [← hT₁]
+  exact ⟨A, hA, (h_eq.fun_comp T).trans (HasStrictFDerivAt.eventually_right_inverse _)⟩
+
 /-- A smooth local form of Witt's theorem, for spans. Let `J` be Hermitian and `x` a frame
 (a matrix of column vectors) with invertible Gram matrix `xᴴ * J * x`. There are elements `k y` of
 the unitary group `U J`, indexed by all frames `y`, such that the matrix of `k y` is a smooth
@@ -213,33 +240,14 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
       sub_add_sub_cancel, sub_self]
   have hL_span (a : Matrix m m ℂ) : (a - L a) * x = x * (w * aᴴ * J * x) := by
     simp only [L, Matrix.sub_mul, hw, _root_.sub_sub_cancel, Matrix.mul_assoc x]
-  let T (a : Matrix m m ℂ) : Matrix m m ℂ := NormedSpace.exp (L a) * (a - L a)
   have hL₁ : L 1 = 0 := by
     simp only [L, Matrix.one_mul, conjTranspose_one, Matrix.mul_one, sub_self, Matrix.zero_mul]
-  have hT₁ : T 1 = 1 := by
-    simp only [T, hL₁, NormedSpace.exp_zero, sub_zero, Matrix.one_mul]
   have hL_smooth : ContDiff ℝ ω L :=
     contDiff_mat_mul
       ((contDiff_mat_mul (contDiff_mat_mul contDiff_id contDiff_const) contDiff_const).sub
         (contDiff_mat_mul contDiff_const (contDiff_conjTranspose.comp contDiff_id)))
       contDiff_const
-  have hT' : HasFDerivAt T (ContinuousLinearEquiv.refl ℝ _).toContinuousLinearMap 1 := by
-    obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
-    open Norms.L2Operator in
-      -- The product rule gives `(id - L') + L'`.
-      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
-        ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
-      simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
-        MulOpposite.op_one]
-      exact sub_add_cancel _ L'
-  obtain ⟨A, hA, hTA⟩ : ∃ A, ContDiff ℝ ∞ A ∧ ∀ᶠ z in nhds 1, T (A z) = z := by
-    have hT : ContDiffAt ℝ ω T 1 :=
-      (contDiff_mat_mul (contDiff_matrix_exp.comp hL_smooth)
-        (contDiff_id.sub hL_smooth)).contDiffAt
-    obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
-      (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
-    rw [← hT₁]
-    exact ⟨A, hA, (h_eq.fun_comp T).trans (HasStrictFDerivAt.eventually_right_inverse _)⟩
+  obtain ⟨A, hA, hTA⟩ := exists_contDiff_exp_mul_sub_eq hL_smooth hL₁
   let z (y : Matrix m b ℂ) : Matrix m m ℂ := 1 - (x - y) * w * J
   have hz_smooth : ContDiff ℝ ∞ z :=
     contDiff_const.sub
@@ -251,7 +259,8 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
     ((contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
     (hz.eventually hTA).mono fun y hy ↦ ⟨w * (A (z y))ᴴ * J * x, ?_⟩⟩
   calc NormedSpace.exp (L (A (z y))) * x * (w * (A (z y))ᴴ * J * x)
-    _ = T (A (z y)) * x := by rw [Matrix.mul_assoc, ← hL_span, ← Matrix.mul_assoc]
+    _ = NormedSpace.exp (L (A (z y))) * (A (z y) - L (A (z y))) * x := by
+      rw [Matrix.mul_assoc, ← hL_span, ← Matrix.mul_assoc]
     _ = z y * x := by rw [hy]
     _ = y := by rw [Matrix.sub_mul, Matrix.one_mul, hw, _root_.sub_sub_cancel]
 

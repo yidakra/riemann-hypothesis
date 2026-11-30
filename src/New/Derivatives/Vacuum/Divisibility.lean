@@ -73,11 +73,10 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
   -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
   -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
   -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
-  obtain ⟨N, -, h_area_mul⟩ := exists_isIsogeny_of_mul_mem_lattice
+  obtain ⟨N, hδ_isog⟩ := exists_isIsogeny_of_mul_mem_lattice
     (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
-  have hN : δ * conj (δ : ℂ) = N :=
-    mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos _).ne') h_area_mul
-  obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ := exists_jetSeries_map_eq_thetaProd_pow_mul hδ hN hf
+  obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ :=
+    exists_jetSeries_map_eq_thetaProd_pow_mul hδ hδ_isog.mul_conj_eq hf
   let a : ℂ := P.d * P.periodFactor s
   let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
   let H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p] := H.rescale fun _ ↦ ιₚ a

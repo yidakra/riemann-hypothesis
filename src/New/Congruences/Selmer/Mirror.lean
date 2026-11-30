@@ -227,33 +227,31 @@ lemma exists_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
 
 /-- Let `T` be a Selmer datum: a lattice `O ^ n` over an `ℓ`-adic ring, with action `T.ρ` of
 `Gal(Ω/E)` that is unramified outside a subset of the finite set `S₀` of primes, which contains
-those above `ℓ`. Let `a ∣ ℓ ^ M` and `M < N`, let the place `B` lie over a prime `P` with
-`P, P̄ ∉ S₀`, let `τ` be inertial at `B`, and let `δ` be a normalised tame generator at `B` for
-`ℓ ^ N`. The values of a locally constant cocycle `z` with coefficients in `T / a` at `τ, τ^{-c}`
-are the same multiple of its values at `δ, δ^{-c}`. -/
-lemma exists_apply_pair_eq_nsmul (hN : M < N) (ha : a ∣ ℓ ^ M) {P : FinPlace E} (hP : P ∉ S₀)
-    (hP' : star P ∉ S₀) {B : ClosurePlace} (hB : IsPlaceOver B P) {τ δ : Gal(Ω/E)}
+those above `ℓ`. Let the place `B` lie over a prime `P` with
+`P, P̄` outside `T.places`, let `τ` be inertial at `B`, and let `δ` be a normalised tame generator
+at `B` for `ℓ ^ N`. If `a ∣ ℓ ^ N`, the values of a locally constant cocycle `z` with coefficients
+in `T / a` at `τ, τ^{-c}` are the same multiple of its values at `δ, δ^{-c}`. -/
+lemma exists_apply_pair_eq_nsmul (ha : a ∣ ℓ ^ N) {P : FinPlace E} (hP : P ∉ T.places)
+    (hP' : star P ∉ T.places) {B : ClosurePlace} (hB : IsPlaceOver B P) {τ δ : Gal(Ω/E)}
     (hτ : τ ∈ inertiaGroup Gal(Ω/E) B) (hδ : IsTameGeneratorFor (K := E) (ℓ ^ N) B δ)
     {z : Gal(Ω/E) → n → QuotSpan a}
     (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hz_lc : IsLocallyConstant z) :
     ∃ k : ℕ, z τ = k • z δ ∧ z (conjGal τ)⁻¹ = k • z (conjGal δ)⁻¹ := by
   have h_tors (b : n → QuotSpan a) : ℓ ^ N • b = 0 :=
-    nsmul_pi_quot_eq_zero (ha.trans (pow_dvd_pow _ hN.le)) b
+    nsmul_pi_quot_eq_zero ha b
   let : Module (ZMod (ℓ ^ N)) (n → QuotSpan a) := AddCommGroup.zmodModule h_tors
-  have hℓ : ↑(ℓ ^ N) ∉ P.asIdeal := fun h_mem ↦ hP <| T.subset <| T.placesDividing_subset
+  have hℓ : ↑(ℓ ^ N) ∉ P.asIdeal := fun h_mem ↦ hP <| T.placesDividing_subset
     (P.isPrime.mem_of_pow_mem N (by simpa using h_mem))
   -- Inertia acts trivially, so `f` is a homomorphism on it.
   let f (g : Gal(Ω/E)) : (n → QuotSpan a) × (n → QuotSpan a) := (z g, z (conjGal g)⁻¹)
   have hf_lc : IsLocallyConstant f := hz_lc.prodMk (hz_lc.comp_continuous continuous_conjGal.inv)
   have hf_add : ∀ g ∈ inertiaGroup Gal(Ω/E) B, ∀ g' ∈ inertiaGroup Gal(Ω/E) B,
       f (g * g') = f g + f g' := fun g hg g' hg' ↦ by
-    obtain ⟨hg_fix, -⟩ : g ∈ T.reductionKerInfConj M N :=
-      T.mem_reductionKerInfConj_of_mem_inertiaGroup hP hP' hB hg
-    obtain ⟨-, hg'_conj⟩ : g' ∈ T.reductionKerInfConj M N :=
-      T.mem_reductionKerInfConj_of_mem_inertiaGroup hP hP' hB hg'
-    have hg'_fix : (conjGal g')⁻¹ ∈ T.reductionKer M N := inv_mem hg'_conj
-    simp only [f, map_mul, mul_inv_rev, hz, T.smul_eq_self_of_mem_reductionKer ha hg_fix,
-      T.smul_eq_self_of_mem_reductionKer ha hg'_fix, add_comm (z (conjGal g')⁻¹), Prod.mk_add_mk]
+    have direct : T.ρ g = 1 := T.unramified _ ⟨P, hP, B, hB, hg⟩
+    have reflected : T.ρ (conjGal g')⁻¹ = 1 :=
+      T.unramified _ ⟨star P, hP', _, hB.conjPlace_star, inv_mem hg'.conjPlace_conjGal⟩
+    simp only [f, map_mul, mul_inv_rev, hz, direct, reflected, one_smul,
+      add_comm (z (conjGal g')⁻¹), Prod.mk_add_mk]
   obtain ⟨k, hk⟩ : ∃ k : ℕ, f τ = k • f δ := hδ.exists_apply_eq_nsmul hB hℓ hτ f hf_lc hf_add
   exact ⟨k, Prod.ext_iff.1 hk⟩
 
@@ -365,7 +363,8 @@ lemma dualSelmer_frob_add_conj_frob_eq_zero {hp : IsTiedPrimes ℓ S₀ V W N P�
   obtain ⟨hz_coc, -, -, hz_lc⟩ := mem_selmerModule_iff.1 hz
   -- Reciprocity needs normalised generators `δ` and `δ^{-c}`; pass to a multiple of `z`.
   obtain ⟨δ, hδ⟩ := exists_isTameGeneratorFor Gal(Ω/E) (ℓ ^ N) hP_data.isPlaceOver
-  obtain ⟨k, hk, hk'⟩ := T.exists_apply_pair_eq_nsmul hN ha hl.notMem_bad hl.star_notMem_bad
+  obtain ⟨k, hk, hk'⟩ := T.exists_apply_pair_eq_nsmul (ha.trans (pow_dvd_pow _ hN.le))
+    (fun h ↦ hl.notMem_bad (T.subset h)) (fun h ↦ hl.star_notMem_bad (T.subset h))
     hP_data.isPlaceOver hP_data.tame_gen.1 hδ hz_coc hz_lc
   let p : SplitPrime (ℓ ^ N) (T.reductionKer M N) :=
     { prime := P, place := l.place, isPlaceOver := hP_data.isPlaceOver, frob := l.frob

@@ -157,6 +157,14 @@ abbrev Floors.hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Mat
     Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (T.fromBlocks 0 0 0)
 
+/-- Conjugate transpose interchanges the identity blocks pairing the two copies of `σ`
+and takes the conjugate transpose of the middle block. -/
+lemma Floors.conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [DecidableEq σ]
+    (T : Matrix μ μ R) : (Floors.hyperbolicGram σ T)ᴴ = Floors.hyperbolicGram σ Tᴴ := by
+  simp [Floors.hyperbolicGram, fromBlocks_conjTranspose,
+    conjTranspose_fromCols_eq_fromRows_conjTranspose,
+    conjTranspose_fromRows_eq_fromCols_conjTranspose]
+
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
 

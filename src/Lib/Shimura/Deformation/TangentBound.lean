@@ -178,6 +178,29 @@ lemma AgreeModEps.ringChar_smul_and_smul_eq_zero (hq : IsPullbackAlong (sqZeroRe
     have h_log : ω (c • (τ ≫ y)) = 0 := by simp [(hω h_tiny).map_smul, hρ, hc]
     simpa [mul_smul] using (hω (h_tiny.smul c)).smul_eq_zero_of_eq_zero h_log
 
+/-- Let `j : Spec C ⟶ x.groupScheme` land in the preimage of an étale chart `V` of the family.
+Then some point of `x'.groupScheme` over `j ≫ x.groupScheme.hom` agrees with `j` modulo `ε`. -/
+private lemma exists_agreeModEps_of_range_subset {C : CommRingCat}
+    (j : Spec C ⟶ ((Over.map x).obj x.groupScheme).left) {V : Y.total.left.Opens}
+    {z : Fin (abelianDim E D.Index) → Γ(Y.total.left, V)} (hV : IsEtaleChart Y.total.hom V z)
+    (hj_sub : Set.range j ⊆ ↑(x.toFamily.left ⁻¹ᵁ V)) :
+    ∃ y' : mk (j ≫ x.groupScheme.hom) ⟶ x'.groupScheme,
+      AgreeModEps hq' hq _ y' ((mk (j ≫ x.groupScheme.hom)).homMk j) := by
+  obtain ⟨B, ψ, b, h_sq, hψ, -, h_fac⟩ := exists_isReductionModEps (j ≫ x.groupScheme.hom)
+  -- Reduce `j` modulo `ε` and lift the result in the chart to a point of the family over `x'`,
+  -- with any lifts of its coordinates.
+  have hψ_onto : Function.Surjective ψ := hψ.coe_surjective
+  have h_base : (map ψ ≫ j ≫ x.toFamily.left) ≫ Y.total.hom =
+      Spec.map ψ ≫ (j ≫ x.groupScheme.hom) ≫ x' := by
+    simp [reassoc_of% h_sq, hq, hq']
+  obtain ⟨y, ⟨hy_red, -⟩, -⟩ :=
+    hV (t := (j ≫ x.groupScheme.hom) ≫ x') (map ψ ≫ j ≫ x.toFamily.left) _
+      (fun _ _ ↦ hj_sub ⟨_, rfl⟩) h_base (hψ_onto.comp_left _).choose_spec
+  refine ⟨x'.isGroupBaseChange.pointEquiv.symm y, fun _ _ t ↦ ?_⟩
+  obtain ⟨l, hl⟩ := h_fac t.w
+  ext
+  simp [pointEquiv, ← hl, hy_red]
+
 /-- Drinfeld's lifting lemma. Let `x`, `x'` deform `x₀` over `k[ε]`, and let `c` in `𝓞 E` kill all
 points of `x'.groupScheme` that vanish modulo `ε`. Then some homomorphism
 `F : x.groupScheme ⟶ x'.groupScheme` reduces to multiplication by `c`: composed with the inclusion
@@ -207,22 +230,6 @@ lemma drinfeld_lift (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
     fun a ↦ exists_affine_mem_range_and_range_subset (x := a)
       (U := x.toFamily.left ⁻¹ᵁ V _) (hV_mem _)
   choose C j hj_open hj_mem hj_sub using h_affine
-  have h_local (a : x.groupScheme.left) : ∃ y' : mk (j a ≫ x.groupScheme.hom) ⟶ x'.groupScheme,
-      AgreeModEps hq' hq _ y' ((mk (j a ≫ x.groupScheme.hom)).homMk (j a)) := by
-    obtain ⟨B, ψ, b, h_sq, hψ, -, h_fac⟩ := exists_isReductionModEps (j a ≫ x.groupScheme.hom)
-    -- Reduce `j a` modulo `ε` and lift the result in the chart to a point of the family over `x'`,
-    -- with any lifts of its coordinates.
-    have hψ_onto : Function.Surjective ψ := hψ.coe_surjective
-    have h_base : (map ψ ≫ j a ≫ x.toFamily.left) ≫ Y.total.hom =
-        Spec.map ψ ≫ (j a ≫ x.groupScheme.hom) ≫ x' := by
-      simp [reassoc_of% h_sq, hq, hq']
-    obtain ⟨y, ⟨hy_red, -⟩, -⟩ :=
-      hV _ (t := (j a ≫ x.groupScheme.hom) ≫ x') (map ψ ≫ j a ≫ x.toFamily.left) _
-        (fun _ _ ↦ hj_sub a ⟨_, rfl⟩) h_base (hψ_onto.comp_left _).choose_spec
-    refine ⟨x'.isGroupBaseChange.pointEquiv.symm y, fun _ _ t ↦ ?_⟩
-    obtain ⟨l, hl⟩ := h_fac t.w
-    ext
-    simp [pointEquiv, ← hl, hy_red]
   have h_sub {T : Over (Spec (of (TrivSqZeroExt k k)))} {y₁' : T ⟶ x'.groupScheme}
       {y₁ : T ⟶ x.groupScheme} {y₂' : T ⟶ x'.groupScheme} {y₂ : T ⟶ x.groupScheme}
       (h₁ : AgreeModEps hq' hq T y₁' y₁) (h₂ : AgreeModEps hq' hq T y₂' y₂) :
@@ -243,7 +250,8 @@ lemma drinfeld_lift (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
     zariskiPrecoverage_le_fpqcPrecoverage _
       ((Scheme.ofArrows_mem_precoverage_iff _).mpr ⟨fun a ↦ ⟨a, hj_mem a⟩, hj_open⟩)
   obtain ⟨F, hF_add, hF⟩ := exists_hom_of_rel (c • 𝟙 _) (AgreeModEps hq' hq _) h_nat h_sub h_ker
-    (.ofArrows _ j) h_cover fun _ _ ⟨a⟩ ↦ h_local a
+    (.ofArrows _ j) h_cover fun _ _ ⟨a⟩ ↦
+      exists_agreeModEps_of_range_subset hq hq' (j a) (hV _) (hj_sub a)
   have h_val (T : Over (Spec (of (TrivSqZeroExt k k)))) (y' : T ⟶ x'.groupScheme)
       (y : T ⟶ x.groupScheme) (h_agree : AgreeModEps hq' hq T y' y) : y ≫ F = c • y' := by
     simpa using hF T y' y h_agree

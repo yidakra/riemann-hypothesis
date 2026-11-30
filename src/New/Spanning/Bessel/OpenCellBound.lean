@@ -87,6 +87,25 @@ private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A :
   rw [card_fin]
   exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
 
+/-- The adjugate of a complex matrix of size `l + 1 ≤ M` with entries of norm at most `M ^ 2` has
+operator norm at most `M ^ 2 * (M ^ 4) ^ l`: its entries are minors of size `l`, up to sign. -/
+private lemma l2_opNorm_adjugate_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : ((l + 1 : ℕ) : ℝ) ≤ M)
+    {A : Matrix (Fin (l + 1)) (Fin (l + 1)) ℂ} (hA : ∀ a b, ‖A a b‖ ≤ M ^ 2) :
+    ‖A.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ l := by
+  have hM_pos : 0 < M := lt_of_lt_of_le (by positivity) hl
+  have h_adj (a b : Fin (l + 1)) : ‖A.adjugate a b‖ ≤ (M ^ 4) ^ l := by
+    rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
+      one_mul]
+    exact norm_det_le_of_entry_bound (A := A.submatrix b.succAbove a.succAbove)
+      ((Nat.cast_le.2 l.le_succ).trans hl) fun i j ↦ hA _ _
+  calc ‖A.adjugate‖ ≤ (card (Fin (l + 1)) : ℝ) * card (Fin (l + 1)) * (M ^ 4) ^ l :=
+        l2_opNorm_le_of_apply h_adj
+    _ = ((l + 1 : ℕ) : ℝ) * ((l + 1 : ℕ) : ℝ) * (M ^ 4) ^ l := by rw [card_fin]
+    _ ≤ M * M * (M ^ 4) ^ l :=
+        mul_le_mul_of_nonneg_right (mul_le_mul hl hl (Nat.cast_nonneg _) hM_pos.le)
+          (pow_nonneg (pow_nonneg hM_pos.le 4) _)
+    _ = M ^ 2 * (M ^ 4) ^ l := by rw [← sq]
+
 lemma oneSubNormSqInvCorner_le_one {𝔰 : Shape} (Z : 𝔰.FrameMatrix) : oneSubNormSqInvCorner Z ≤ 1 :=
   sub_le_self 1 (sq_nonneg _)
 
@@ -119,24 +138,11 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : �
         mul_le_of_le_one_right h_det_pos.le
           ((Real.sqrt_le_sqrt (oneSubNormSqInvCorner_le_one Z)).trans_eq Real.sqrt_one)
       exact (inv_anti₀ (mul_pos h_det_pos (Real.sqrt_pos.2 h_defect_pos)) h_le).trans h_inv
-    have h_adj (a b : Fin (𝔰.ϱ + 1)) : ‖Z.adjugate a b‖ ≤ (M ^ 4) ^ 𝔰.ϱ := by
-      rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
-        one_mul]
-      exact norm_det_le_of_entry_bound (A := Z.submatrix b.succAbove a.succAbove)
-        ((Nat.cast_le.2 𝔰.ϱ.le_succ).trans hM) fun i j ↦ hZ _ _
-    have h_adj_norm : ‖Z.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by
-      calc ‖Z.adjugate‖ ≤ (card (Fin (𝔰.ϱ + 1)) : ℝ) * card (Fin (𝔰.ϱ + 1)) * (M ^ 4) ^ 𝔰.ϱ :=
-            l2_opNorm_le_of_apply h_adj
-        _ = (𝔰.n : ℝ) * 𝔰.n * (M ^ 4) ^ 𝔰.ϱ := by rw [card_fin]
-        _ ≤ M * M * (M ^ 4) ^ 𝔰.ϱ :=
-            mul_le_mul_of_nonneg_right
-              (mul_le_mul hM hM (Nat.cast_nonneg _) hM_pos.le)
-              (pow_nonneg (pow_nonneg hM_pos.le 4) _)
-        _ = M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by rw [← sq]
     calc ‖Z⁻¹‖ = ‖Z.det‖⁻¹ * ‖Z.adjugate‖ := by
           rw [Z.inv_def, Ring.inverse_eq_inv', norm_smul, norm_inv]
       _ ≤ M * (M ^ 2 * (M ^ 4) ^ 𝔰.ϱ) :=
-          mul_le_mul h_det_inv h_adj_norm (norm_nonneg _) hM_pos.le
+          mul_le_mul h_det_inv (l2_opNorm_adjugate_le_of_entry_bound hM hZ) (norm_nonneg _)
+            hM_pos.le
       _ = M ^ (3 + 4 * 𝔰.ϱ) := by rw [← pow_mul, ← mul_assoc, ← pow_succ', ← pow_add]
       _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
   · calc (√(oneSubNormSqInvCorner Z))⁻¹ ≤ ‖Z.det‖ * M := by

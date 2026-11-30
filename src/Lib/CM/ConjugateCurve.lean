@@ -498,7 +498,7 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
   have hω_norm : 1 < ‖ω‖ := one_lt_norm_quadGen
   have hω_ne : ω ≠ 0 := norm_pos_iff.1 (one_pos.trans hω_norm)
   obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hω_mem)
-  have h_norm : ω * star ω = N := by simpa [(area_pos C.periodPair).ne'] using hN.2
+  have h_norm : ω * star ω = N := hN.mul_conj_eq
   have h_rescale : rescale ω (thetaQuotient C σ D - 1) = thetaQuotient C σ D ^ N - 1 := by
     have h_isog : D.IsIsogeny D.periodPair (σ ω) N := by
       simpa [hω_mem] using ⟨D.mul_mem_of_quadInt hω_mem, by simp [← h_norm]⟩

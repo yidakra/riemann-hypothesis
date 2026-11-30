@@ -180,6 +180,24 @@ lemma IsThetaProduct.theta_eq_one [DecidableEq n] {V : Space (P.E s) n ε} {C : 
   rw [Pi.zero_apply, zetaCoordThetaTranslate, h_coord0, ZeroMemClass.coe_zero, zero_mul,
     CMLattice.twistedTranslate, one_smul, thetaShift_zero, C.theta_zero, one_pow]
 
+/-- For `k < q₁` and `y` in `E`, `Ω / q₁` times minus the sum over the places `τ` of
+`Φ τ y * conj (Φ τ (ζ ^ k))` is `zetaCoord s k y * Ω`, `Φ τ` being the embedding at `τ`. -/
+private lemma div_mul_neg_sum_eq_zetaCoord_mul (Ω : ℂˣ) (k : Fin (P.q₁ s)) (y : P.E s) :
+    Ω.val / P.q₁ s * -∑ τ, Φ τ y * starRingEnd ℂ (Φ τ (P.ζ s ^ k.val)) =
+      P.zetaCoord s k y * Ω := by
+  have h_sum : (Algebra.trace P.K (P.E s) (y * star (P.ζ s ^ k.val)) : ℂ) =
+      ∑ τ : NumberField.InfinitePlace (P.E s),
+        Φ τ y * starRingEnd ℂ (Φ τ (P.ζ s ^ k.val)) := by
+    rw [coe_trace_eq_sum]
+    refine Finset.sum_congr rfl fun τ _ ↦ ?_
+    rw [map_mul, map_star_complex, ← starRingEnd_apply]
+  change _ = algebraMap P.K ℂ (P.zetaCoord s k y) * Ω
+  rw [zetaCoord, map_div₀ (algebraMap P.K ℂ), (algebraMap P.K ℂ).map_neg,
+    map_natCast (algebraMap P.K ℂ)]
+  change _ = -(Algebra.trace P.K (P.E s) (y * star (P.ζ s ^ k.val)) : ℂ) / P.q₁ s * Ω
+  rw [h_sum]
+  ring
+
 /-- Let `V` be standard and let `C` be a CM lattice of area `|Ω|² √d / 2` that contains a multiple
 `Ω e`. Then `V` has a theta product for `C`, `Ω` and `e`. -/
 lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
@@ -206,21 +224,6 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
   have h_scale : Ω.val * e / starRingEnd ℂ δ = Ω.val / P.q₁ s := by
     rw [hδ_coe, map_mul, map_natCast, map_natCast,
       mul_div_mul_right _ _ (Nat.cast_ne_zero.2 e.ne_zero)]
-  have h_coord (k : Fin (P.q₁ s)) (y : P.E s) :
-      Ω.val / P.q₁ s * -∑ τ, Φ τ y * starRingEnd ℂ (Φ τ (P.ζ s ^ k.val)) =
-        P.zetaCoord s k y * Ω := by
-    have h_sum : (Algebra.trace P.K (P.E s) (y * star (P.ζ s ^ k.val)) : ℂ) =
-        ∑ τ : NumberField.InfinitePlace (P.E s),
-          Φ τ y * starRingEnd ℂ (Φ τ (P.ζ s ^ k.val)) := by
-      rw [coe_trace_eq_sum]
-      refine Finset.sum_congr rfl fun τ _ ↦ ?_
-      rw [map_mul, map_star_complex, ← starRingEnd_apply]
-    change _ = algebraMap P.K ℂ (P.zetaCoord s k y) * Ω
-    rw [zetaCoord, map_div₀ (algebraMap P.K ℂ), (algebraMap P.K ℂ).map_neg,
-      map_natCast (algebraMap P.K ℂ)]
-    change _ = -(Algebra.trace P.K (P.E s) (y * star (P.ζ s ^ k.val)) : ℂ) / P.q₁ s * Ω
-    rw [h_sum]
-    ring
   have h_mon : C.monomialSection (1, 0, 0) = C.θ := by
     ext z
     simp only [monomialSection, Pi.mul_apply, pow_one, pow_zero, Pi.one_apply, mul_one]
@@ -238,7 +241,7 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
     refine Finset.prod_congr rfl fun j _ ↦
       (Finset.prod_congr rfl fun m _ ↦ ?_).trans
         (by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin])
-    rw [Pi.one_apply, h_mon, resolutionShift, h_scale, h_coord]
+    rw [Pi.one_apply, h_mon, resolutionShift, h_scale, div_mul_neg_sum_eq_zetaCoord_mul]
     rfl
 
 /-- A standard space has a theta product of level one for the lattice `cmPeriod 𝓞_K` of

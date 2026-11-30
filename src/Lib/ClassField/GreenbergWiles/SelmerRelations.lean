@@ -181,10 +181,8 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
 
 /-- A prime does not divide two coprime integers. -/
 lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
-    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal := fun hp ↦ by
-  obtain ⟨c, d, h_one⟩ : IsCoprime (q : 𝓞 F) p := hqp.cast
-  refine (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top ?_
-  simpa [h_one] using add_mem (v.asIdeal.mul_mem_left c hq) (v.asIdeal.mul_mem_left d hp)
+    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
+  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
 /-- Let `p ≠ 0` be prime to `m` and lie in no prime of `S`, and let the primes dividing `p` be
 unramified in the field of `U`. There is a multiple `q ≠ 0` of `m`, prime to `p`, that lies in all

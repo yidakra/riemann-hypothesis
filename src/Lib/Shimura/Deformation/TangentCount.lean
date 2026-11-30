@@ -484,10 +484,8 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
     obtain ⟨h_nonempty, -⟩ := Nat.card_ne_zero.mp h_card_ne
     simpa [placeTorsionMap] using h_nonempty
   have h_count : q ^ card D.Index = Nat.card ν.ker * q ^ finrank F (placeTorsion x k) := by
-    have h_index : ν.ker.index = Nat.card (placeTorsion x k) := by
-      rw [AddSubgroup.index_ker, ν.range_eq_top.mpr hν, AddSubgroup.card_top]
-    rw [← natCard_eq_pow_finrank, ← h_index, ν.ker.card_mul_index]
-    rw [card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
+    rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν,
+      card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
   have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) := by
     have h_lt_card : q ^ i < Nat.card ν.ker := by
       simpa using (fun h_le ↦ pow_eq_zero_of_le h_le hT.pow_eq_zero).mt hi

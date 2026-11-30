@@ -543,6 +543,29 @@ lemma IsFillingData.exists_step_sum_fiberPairing (hF : S.IsFillingData T F)
   · simp only [pair_inv _ _ k hk]
   · simp only [pair_eq _ _ e he, ENNReal.ofReal]
 
+omit ok in
+/-- There is a choice `A i b` of the coset of `(S.toPlaces T (n i))⁻¹ * b.out.val` in `Z` such that,
+when the reductions of the `n i` are distinct, the pairs `(b, A i b)` are distinct. -/
+private lemma IsFillingData.exists_injective_cosetPairs (hF : S.IsFillingData T F)
+    {Z : F.IntermediateGroup} {ι : Type} {n : ι → S.latticeStabilizer}
+    (h_inj : (fun i : ι ↦ S.reduction (n i)).Injective)
+    (hn : ∀ i : ι, S.toPlaces T (n i) ∈ Z.val) :
+    ∃ A : ι → Z.Cosets → Z.Cosets,
+      (∀ i b, (S.toPlaces T (n i))⁻¹ * b.out.val * (A i b).out.val⁻¹ ∈ F.congruenceSubgroup) ∧
+      (fun θ : ι × Z.Cosets ↦ (θ.2, A θ.1 θ.2)).Injective := by
+  classical
+  have h_coset (i : ι) (b : Z.Cosets) : ∃ b' : Z.Cosets,
+      (S.toPlaces T (n i))⁻¹ * b.out.val * b'.out.val⁻¹ ∈ F.congruenceSubgroup :=
+    (Z.exists_forall_mul_inv_mem_congruenceSubgroup_iff_eq (mul_mem (inv_mem (hn i)) b.out.2)).imp
+      fun b' hb' ↦ (hb' b').2 rfl
+  choose A hA using h_coset
+  refine ⟨A, hA, ?_⟩
+  rintro ⟨i, b⟩ ⟨k, _⟩ h_eq
+  obtain ⟨rfl, hAb⟩ := Prod.mk.inj h_eq
+  have h_red : S.reduction (n i) = S.reduction (n k) :=
+    (hF.reduction_eq_iff ..).2 (by simpa [hAb] using div_mem (hA i b) (hA k b))
+  rw [h_inj h_red]
+
 /-- Let the inverse of the level `M = S.ideleM` be integral off `T`, and let `F` be a filling datum
 at `T`. Let `Z` be a group between the congruence group `F.congruenceSubgroup` and the integral
 isometries at `T`. The heads `a p` (`p : J`) are sequences in `Eˣ`, with Weyl elements
@@ -580,11 +603,7 @@ lemma IsFillingData.sum_sq_norm_sum_cosetAmplitude_le_headSumNormSq [WeilData E]
   -- up to a constant, the squared norm of the class sum at the reduction of `n i`; these entries
   -- are distinct.
   intro R
-  have h_coset (i : ι) (b : Z.Cosets) : ∃ b' : Z.Cosets,
-      (S.toPlaces T (n i))⁻¹ * b.out.val * b'.out.val⁻¹ ∈ F.congruenceSubgroup :=
-    (Z.exists_forall_mul_inv_mem_congruenceSubgroup_iff_eq (mul_mem (inv_mem (hn i)) b.out.2)).imp
-      fun b' hb' ↦ (hb' b').2 rfl
-  choose A hA using h_coset
+  obtain ⟨A, hA, h_distinct⟩ := hF.exists_injective_cosetPairs h_inj hn
   let v (x : Z.Cosets × Z.Cosets) (p : J) : ℂ :=
     F.scaledOrbitalIntegral Z (Units.map (ratToPlaces T) ∘ a p)
     (S.toPlaces T (S.translateByClassReps c c' γ))⁻¹ x
@@ -607,12 +626,6 @@ lemma IsFillingData.sum_sq_norm_sum_cosetAmplitude_le_headSumNormSq [WeilData E]
     simp (disch := positivity) [norm_smul, ← Complex.ofReal_pow, mul_pow, Measure.real,
       ofReal_toReal (hF.groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one)]
     ring
-  have h_distinct : (fun θ : ι × Z.Cosets ↦ (θ.2, A θ.1 θ.2)).Injective := by
-    rintro ⟨i, b⟩ ⟨k, _⟩ h_eq
-    obtain ⟨rfl, hAb⟩ := Prod.mk.inj h_eq
-    have h_red : S.reduction (n i) = S.reduction (n k) :=
-      (hF.reduction_eq_iff ..).2 (by simpa [hAb] using div_mem (hA i b) (hA k b))
-    rw [h_inj h_red]
   calc
     _ = ∑ θ : ι × Z.Cosets, .ofReal (star (v (θ.2, A θ.1 θ.2)) ⬝ᵥ R *ᵥ v (θ.2, A θ.1 θ.2)).re := by
       simp only [sum_prod_type, h_entry, sum_const, card_univ, nsmul_eq_mul, mul_sum]

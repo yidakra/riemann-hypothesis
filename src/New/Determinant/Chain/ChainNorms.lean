@@ -569,6 +569,28 @@ theorem exists_triangleTransposedLift_adjoint_comm {P : Parameters} (D : Data P)
       rw [h_shift, map_smul, inner_smul_right, h_ascent]
     _ = _ := by simp only [Pi.mul_apply, mul_assoc]
 
+/-- Let `triangleTransposedLift z ϑ i 0 Φ Ψ` be adjoint to `triangleLift z ϑ i 0` up to
+`formNegEquiv`. If the copy of `v` in row `i + 1` is the transposed lift of the lift of the copy of
+the base form `y` in row `i`, then `⟪v, x⟫ = ⟪a y, a x⟫` for `a = triangleFirstLift`, so `v` is a
+base form and `v = 0` only if `y = 0`. -/
+private lemma mem_triangleBase_of_eq_triangleTransposedLift {P : Parameters} (D : Data P)
+    {z : Bool} {i : ℕ} (h : i < D.m) {ϑ : D.MFoldTwist} {Φ : D.EdgePoly z 0 (0 + 1)}
+    {Ψ : D.EdgeDatum z ϑ 0 (0 + 1)}
+    (h_adj : ∀ (y : D.TriangleForm z i 0) (x : D.TriangleForm z i 1),
+      ⟪x, D.triangleLift z ϑ i 0 y⟫ =
+        ⟪D.triangleTransposedLift z ϑ i 0 Φ Ψ x, formNegEquiv _ _ y⟫)
+    {y : D.triangleBase z} {v : D.TriangleForm z 0 0}
+    (hv : D.triangleNegEquiv z (i + 1) v =
+      D.triangleTransposedLift z ϑ i 0 Φ Ψ (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y))) :
+    v ∈ D.triangleBase z ∧ (v = 0 → y = 0) := by
+  have h_pair (x : D.TriangleForm z 0 0) :
+      ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y, D.triangleFirstLift z ϑ i x⟫ := by
+    rw [← (D.triangleNegEquiv z (i + 1)).inner_map_map, hv]
+    exact (h_adj (D.triangleNegEquiv z i x) _).symm
+  obtain ⟨C, h_lift⟩ := D.exists_hasSum_inner_triangleFirstLift z i h
+  obtain ⟨h_level, -⟩ := h_lift ϑ y
+  exact h_level v h_pair
+
 /-- There are linear maps `d`, the descents, from `(i, n + 1)` to `(i + 1, n)` with the following
 properties. With the theta lifts `triangleLift` from `(i, n)` to `(i, n + 1)`, the group orders
 `triangleGLCard` as weights and the embeddings `triangleEmbedding` at `(i, 0)` of the forms at
@@ -614,20 +636,6 @@ theorem exists_isTriangle {P : Parameters} (D : Data P) (z : Bool) :
     rw [inner_smul_right, inner_smul_right, div_eq_inv_mul, ← map_inv₀]
     -- the datum `e ϑ i (n + 1)` is by definition `nextDatum (e ϑ i n)`
     simpa only [RCLike.ofReal_natCast] using! h_comm ϑ (e ϑ i n) y x
-  -- With a = `triangleFirstLift`, let v be the form whose copy is d (a y). Then
-  -- ⟪v, x⟫ = ⟪a y, a x⟫, which gives the level of v and the injectivity.
-  have h_base (i : ℕ) (h : i < D.m) (ϑ : D.MFoldTwist) (y : D.triangleBase z)
-    (v : D.TriangleForm z 0 0)
-      (hv : D.triangleNegEquiv z (i + 1) v = d ϑ i 0
-        (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y))) :
-      v ∈ D.triangleBase z ∧ (v = 0 → y = 0) := by
-    have h_pair (x : D.TriangleForm z 0 0) :
-        ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y, D.triangleFirstLift z ϑ i x⟫ := by
-      rw [← (D.triangleNegEquiv z (i + 1)).inner_map_map, hv]
-      exact (h_adjoint i h ϑ (D.triangleNegEquiv z i x) _).symm
-    obtain ⟨C, h_lift⟩ := D.exists_hasSum_inner_triangleFirstLift z i h
-    obtain ⟨h_level, -⟩ := h_lift ϑ y
-    exact h_level v h_pair
   -- Nonzero weights, commuting squares, adjointness, return to the base and injectivity.
   refine ⟨d, ⟨fun ϑ n ↦ by exact_mod_cast (NeZero.ne (D.triangleGLCard z ϑ n)),
     fun i n h ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y hy ↦ ?_⟩, ?_⟩
@@ -637,9 +645,10 @@ theorem exists_isTriangle {P : Parameters} (D : Data P) (z : Bool) :
     exact h_adjoint i h ϑ (D.triangleEmbedding z i y)
   · obtain ⟨v, hv⟩ := (D.triangleNegEquiv z (i + 1)).surjective
       (d ϑ i 0 (D.triangleLift z ϑ i 0 (D.triangleEmbedding z i y)))
-    obtain ⟨hv_mem, -⟩ := h_base i h ϑ y v hv
+    obtain ⟨hv_mem, -⟩ := mem_triangleBase_of_eq_triangleTransposedLift D h (h_adjoint i h ϑ) hv
     exact ⟨⟨v, hv_mem⟩, hv⟩
-  · obtain ⟨-, h_inj⟩ := h_base i h ϑ y 0 (by rw [hy, map_zero])
+  · obtain ⟨-, h_inj⟩ := mem_triangleBase_of_eq_triangleTransposedLift D h (h_adjoint i h ϑ)
+      (by rw [hy, map_zero] : D.triangleNegEquiv z (i + 1) 0 = d ϑ i 0 (D.triangleLift z ϑ i 0 _))
     exact h_inj rfl
   · rintro rfl
     refine ⟨.one, .mul, fun i n h ↦ ?_, fun i n h ↦ ?_⟩
