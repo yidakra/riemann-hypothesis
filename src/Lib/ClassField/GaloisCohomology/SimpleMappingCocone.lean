@@ -33,6 +33,7 @@ def obj : ℤ → ModuleCat R
   | .ofNat 2 => S.X₃
   | _ => ModuleCat.of R PUnit
 
+/-- The two original differentials, extended by zero. -/
 def d : ∀ k, obj S k ⟶ obj S (k + 1)
   | .ofNat 0 => S.f
   | .ofNat 1 => S.g
@@ -51,6 +52,7 @@ def cochain := CochainComplex.of (obj S) (d S) (d_d S)
 
 variable {S} {T : ShortComplex (ModuleCat.{0} R)} (f : S ⟶ T)
 
+/-- The components of a map of three-term complexes, extended by zero. -/
 def component : ∀ k, obj S k ⟶ obj T k
   | .ofNat 0 => f.τ₁
   | .ofNat 1 => f.τ₂
@@ -98,6 +100,7 @@ local notation3 (prettyPrint := false) "U" => ∀ i, allowed A D L i
 local notation3 (prettyPrint := false) "C₁" => ∀ i, C(D i, A)
 local notation3 (prettyPrint := false) "C₂" => ∀ i, C(D i × D i, A)
 
+/-- Coboundaries of the global and local degree-zero cochains. -/
 def globalLocalD₀ : A × (ι → A) →ₗ[R] C(G, A) × (U) :=
   (((cochainOfCycle A).comp δ).comp (LinearMap.fst ..)).prod
     (LinearMap.pi fun i ↦ (localBoundary A D L i).comp ((LinearMap.proj i).comp (LinearMap.snd ..)))
@@ -109,6 +112,7 @@ def globalLocal : ShortComplex (ModuleCat R) :=
     intro p
     exact (differential_eq_zero_iff A _).mpr (δ p.1).property)
 
+/-- The product of the degree-zero local differentials. -/
 def localD₀ : (ι → A) →ₗ[R] C₁ :=
   LinearMap.pi fun i ↦ ((cochainOfCycle (Aᵥ i)).comp (δᵥ i)).comp (LinearMap.proj i)
 
@@ -121,13 +125,18 @@ def localCochains : ShortComplex (ModuleCat R) :=
     funext i
     exact (differential_eq_zero_iff (Aᵥ i) _).mpr (δᵥ i (t i)).property)
 
+/-- Restriction minus local inclusion on coefficient vectors. -/
 def difference₀ : A × (ι → A) →ₗ[R] (ι → A) :=
   LinearMap.pi fun i ↦ LinearMap.fst .. - (LinearMap.proj i).comp (LinearMap.snd ..)
 
+/-- Restriction minus local inclusion on 1-cochains. -/
 def difference₁ : C(G, A) × (U) →ₗ[R] C₁ :=
-  LinearMap.pi fun i ↦ (restrictCochain A D i).comp (LinearMap.fst ..) -
-    (cochainOfCycle (Aᵥ i)).comp ((allowed A D L i).subtype.comp ((LinearMap.proj i).comp (LinearMap.snd ..)))
+  LinearMap.pi fun i ↦
+    let u := (LinearMap.proj i).comp (LinearMap.snd R C(G, A) (U))
+    (restrictCochain A D i).comp (LinearMap.fst ..) -
+      (cochainOfCycle (Aᵥ i)).comp ((allowed A D L i).subtype.comp u)
 
+/-- Restriction of a continuous 2-cochain to a local subgroup. -/
 def restrictTwo (i : ι) : C(G × G, A) →ₗ[R] C(D i × D i, A) where
   toFun z := z.comp ⟨fun p ↦ (p.1.val, p.2.val), by fun_prop⟩
   map_add' _ _ := rfl
@@ -155,7 +164,9 @@ def difference : globalLocal A D L ⟶ localCochains A D where
     intro p
     funext i
     change differential (Aᵥ i) (_ - cochainOfCycle (Aᵥ i) (p.2 i).val) = _
-    rw [map_sub, (differential_eq_zero_iff (Aᵥ i) (cochainOfCycle (Aᵥ i) (p.2 i).val)).mpr (p.2 i).val.property, sub_zero]
+    have hz := (differential_eq_zero_iff (Aᵥ i) (cochainOfCycle (Aᵥ i) (p.2 i).val)).mpr
+      (p.2 i).val.property
+    rw [map_sub, hz, sub_zero]
     rfl
 
 /-- The integer-indexed restriction-minus-inclusion map on degrees zero through two. -/

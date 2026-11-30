@@ -105,7 +105,7 @@ theorem pairD_comm (i j : ℤ) (h : j - 1 = i)
     change (snd f).v j i (by lia) ((mappingCocone f).d i j x) =
       -(f.f i ((fst f).f i x)) - L.d (i - 1) i ((snd f).v i (i - 1) _ x) at e
     rw [e, map_neg]
-    abel
+    abel_nf
 
 /-- The isomorphism on the explicit indices `0, 1, 2` uses `pairEquiv` at each term. -/
 noncomputable def pairShortComplexIso' :
