@@ -2,6 +2,7 @@ module
 
 public import Lib.ClassField.GaloisCohomology.SimpleMappingCocone
 public import New.Congruences.Selmer.TiedLocalization
+public import New.Congruences.Selmer.TiedSimpleLocalConditions
 
 /-! # The degree-one Selmer fibre at finite tied level
 
@@ -89,6 +90,16 @@ def SelmerDatum.tiedSelmerFiberEquivClasses
   (SimpleFiber.mappingCoconeH1EquivKernel _ _ _).trans <|
     (LinearEquiv.ofEq _ _ (SimpleFiber.ker_localization_eq (Aₜ) (Sₜ) _ (fun w ↦ (Cₜ w).2))).trans
       (T.tiedGroupRingClassesEquivLocalizationKernel (M := M) hJ hIJ i B hV).symm
+
+/-- The same fibre H¹ is computed by restricting full homogeneous continuous cochains
+and quotienting by the H¹ images of the actual simple local subcomplexes. -/
+def SelmerDatum.tiedSelmerFiberEquivCochainKernel :
+    (T.tiedSelmerFiber (M := M) hJ hIJ i B).homology 1 ≃ₗ[Rₜ]
+      LinearMap.ker ((Aₜ).arithmeticSingularLocalization
+        (SimpleFiber.localGroup (Sₜ) (fun w ↦ (Cₜ w).1))
+        (SimpleFiber.localClasses (Aₜ) (Sₜ) (fun w ↦ (Cₜ w).1) (fun w ↦ (Cₜ w).2))) :=
+  (SimpleFiber.mappingCoconeH1EquivKernel _ _ _).trans
+    ((Aₜ).arithmeticLocalizationKernelEquiv _ _).symm
 
 /-- The normalized Selmer equations at an admissible tied polynomial point compute
 the degree-one cohomology of the simple Selmer fibre with those coefficients. -/
