@@ -2,7 +2,7 @@ module
 
 public import Lib.ClassField.GaloisCohomology.SimpleMappingCocone
 public import New.Congruences.Selmer.TiedLocalization
-public import New.Congruences.Selmer.TiedSimpleLocalConditions
+public import Lib.ClassField.GaloisCohomology.SimpleLocalConditions
 
 /-! # The degree-one Selmer fibre at finite tied level
 
